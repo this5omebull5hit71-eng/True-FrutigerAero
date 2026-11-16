@@ -199,7 +199,8 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 collisionAnim.restart();
-                                Hyprland.dispatch("workspace", wsBtn.modelData.toString());
+                                // Tu Hyprland usa config Lua: el dispatch va en formato hl.dsp.*
+                                Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsBtn.modelData + " })");
                             }
                         }
                     }
