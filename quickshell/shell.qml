@@ -23,9 +23,18 @@ PanelWindow {
     implicitHeight: 52
     color: "transparent"
 
-    // RENDIMIENTO: pon esto en false para desactivar la flotación continua
-    // (cualquier animación infinita obliga a redibujar el panel en cada frame)
-    property bool ambientMotion: true
+    // MODO GAMING: lo activa hypr/scripts/gamemode.sh con
+    //   quickshell ipc call bar gamemode true|false
+    // Pausa cava y la flotación para que la barra no gaste mientras juegas.
+    property bool gameMode: false
+    IpcHandler {
+        target: "bar"
+        function gamemode(on: bool): void { root.gameMode = on; }
+    }
+
+    // RENDIMIENTO: la flotación continua obliga a redibujar el panel en cada frame.
+    // Se apaga sola en modo gaming; cambia "!root.gameMode" por false para quitarla siempre.
+    property bool ambientMotion: !root.gameMode
 
     // ========================================================
     // DATOS REALES (todo por eventos, sin sondeo ni procesos extra)
@@ -238,8 +247,12 @@ PanelWindow {
                 id: cavaProcess
                 // RENDIMIENTO: 5 barras (solo se dibujan 5), 30 fps y sleep_timer
                 // para que cava deje de enviar datos tras 2 s de silencio
-                command: ["bash", "-c", "stdbuf -oL cava -p <(printf '[general]\\nbars=5\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
-                running: true
+                // "exec": bash se reemplaza por cava, así al pararlo se cierra cava
+                // y no queda un cava huérfano gastando CPU
+                command: ["bash", "-c", "exec stdbuf -oL cava -p <(printf '[general]\\nbars=5\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
+                // Se cierra en modo gaming y vuelve a arrancar al salir
+                running: !root.gameMode
+                onRunningChanged: if (!running) { bar0.val = 0; bar1.val = 0; bar2.val = 0; bar3.val = 0; bar4.val = 0; }
                 stdout: SplitParser {
                     onRead: (data) => {
                         let vals = data.trim().split(";");
