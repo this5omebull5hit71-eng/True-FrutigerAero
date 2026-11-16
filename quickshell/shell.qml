@@ -3,6 +3,10 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
+import Quickshell.Networking
 
 PanelWindow {
     id: root
@@ -18,6 +22,64 @@ PanelWindow {
 
     implicitHeight: 52
     color: "transparent"
+
+    // RENDIMIENTO: pon esto en false para desactivar la flotación continua
+    // (cualquier animación infinita obliga a redibujar el panel en cada frame)
+    property bool ambientMotion: true
+
+    // ========================================================
+    // DATOS REALES (todo por eventos, sin sondeo ni procesos extra)
+    // ========================================================
+
+    // --- Volumen (PipeWire) ---
+    property PwNode sink: Pipewire.defaultAudioSink
+    // Sin el tracker, las propiedades de audio del nodo no se rellenan
+    PwObjectTracker { objects: [root.sink] }
+    property string volText: {
+        if (!sink || !sink.audio) return "VOL --";
+        if (sink.audio.muted) return "MUTE";
+        return "VOL " + Math.round(sink.audio.volume * 100) + "%";
+    }
+
+    // --- Reproductor (MPRIS): el que esté sonando, o el primero ---
+    property var player: {
+        const ps = Mpris.players.values;
+        for (let i = 0; i < ps.length; i++)
+            if (ps[i].isPlaying) return ps[i];
+        return ps.length > 0 ? ps[0] : null;
+    }
+    property string trackText: {
+        if (!player) return "Sin reproducción";
+        const artist = player.trackArtist ? player.trackArtist + " - " : "";
+        return (player.isPlaying ? "▶ " : "⏸ ") + artist + (player.trackTitle || "Sin título");
+    }
+
+    // --- Red (NetworkManager vía Quickshell.Networking) ---
+    property var wifiDev: {
+        const ds = Networking.devices.values;
+        for (let i = 0; i < ds.length; i++)
+            if (ds[i].type === DeviceType.Wifi) return ds[i];
+        return null;
+    }
+    property bool wiredUp: {
+        const ds = Networking.devices.values;
+        for (let i = 0; i < ds.length; i++)
+            if (ds[i].type === DeviceType.Wired && ds[i].connected) return true;
+        return false;
+    }
+    property var wifiNet: {
+        if (!wifiDev) return null;
+        const ns = wifiDev.networks.values;
+        for (let i = 0; i < ns.length; i++)
+            if (ns[i].connected) return ns[i];
+        return null;
+    }
+    property string netText: {
+        if (wiredUp) return "ETH";
+        if (!Networking.wifiEnabled) return "WiFi: Off";
+        if (!wifiNet) return "WiFi: --";
+        return "WiFi: " + wifiNet.name + " " + Math.round(wifiNet.signalStrength * 100) + "%";
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -35,13 +97,12 @@ PanelWindow {
             clip: true
 
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1a00f2fe" } 
-                GradientStop { position: 0.4; color: "#05ffffff" } 
-                GradientStop { position: 1.0; color: "#26000000" } 
+                GradientStop { position: 0.0; color: "#1a00f2fe" }
+                GradientStop { position: 0.4; color: "#05ffffff" }
+                GradientStop { position: 1.0; color: "#26000000" }
             }
             border.width: 0
 
-            // Al cambiar el ancho de wsRow, la cápsula entera rebota
             Behavior on implicitWidth {
                 SpringAnimation { spring: 7.0; damping: 0.15 }
             }
@@ -51,9 +112,6 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 3
 
-                // ==============================================
-                // LÓGICA DE COLISIÓN GLOBAL (SQUASH & STRETCH)
-                // ==============================================
                 property int activeWs: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
                 
                 onActiveWsChanged: {
@@ -62,9 +120,7 @@ PanelWindow {
 
                 SequentialAnimation {
                     id: collisionAnim
-                    // 1. Aplastamiento rápido (los botones se chocan y superponen)
                     NumberAnimation { target: wsRow; property: "spacing"; to: -10; duration: 80; easing.type: Easing.OutQuad }
-                    // 2. Rebote de goma a su separación original
                     SpringAnimation { target: wsRow; property: "spacing"; to: 3; spring: 5.0; damping: 0.12 }
                 }
 
@@ -81,18 +137,16 @@ PanelWindow {
                         implicitHeight: 28
                         radius: 14
 
-                        // ==============================================
-                        // ANIMACIÓN DE FLOTACIÓN (ORGÁNICO)
-                        // ==============================================
                         property real floatY: 0
+                        // RENDIMIENTO: solo flota el workspace activo (antes flotaban los 5 siempre)
+                        onIsActiveChanged: if (!isActive) floatY = 0
                         SequentialAnimation on floatY {
                             loops: Animation.Infinite
-                            running: true
+                            running: root.ambientMotion && wsBtn.isActive
                             NumberAnimation { to: -1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
                             NumberAnimation { to: 1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
                         }
 
-                        // Aura exterior del botón activo
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: -1
@@ -104,26 +158,18 @@ PanelWindow {
                         }
 
                         gradient: Gradient {
-                            GradientStop { 
-                                position: 0.0 
-                                color: wsBtn.isActive ? "#cc00f2fe" : (wsBtn.isHovered ? "#3300f2fe" : "transparent")
-                            }
-                            GradientStop { 
-                                position: 1.0 
-                                color: wsBtn.isActive ? "#40003b5e" : (wsBtn.isHovered ? "#1a0077b6" : "transparent")
-                            }
+                            GradientStop { position: 0.0; color: wsBtn.isActive ? "#cc00f2fe" : (wsBtn.isHovered ? "#3300f2fe" : "transparent") }
+                            GradientStop { position: 1.0; color: wsBtn.isActive ? "#40003b5e" : (wsBtn.isHovered ? "#1a0077b6" : "transparent") }
                         }
-
                         border.color: wsBtn.isActive ? "#b300f2fe" : (wsBtn.isHovered ? "#4000f2fe" : "transparent")
                         border.width: 1
 
-                        // Sombra del texto flotante
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: 1
                             anchors.verticalCenterOffset: 1 + wsBtn.floatY
                             text: wsBtn.modelData
-                            color: "#40000000" 
+                            color: "#40000000"
                             font.bold: true
                             font.pixelSize: 13
                             font.family: "JetBrains Mono"
@@ -131,7 +177,6 @@ PanelWindow {
                             scale: textMain.scale
                         }
 
-                        // Texto principal con rebote 
                         Text {
                             id: textMain
                             anchors.centerIn: parent
@@ -141,32 +186,19 @@ PanelWindow {
                             font.bold: true
                             font.pixelSize: 13
                             font.family: "JetBrains Mono"
-                            
                             scale: wsBtn.isActive ? 1.25 : 1.0
-                            
-                            Behavior on scale {
-                                SpringAnimation { spring: 9.0; damping: 0.15 }
-                            }
+                            Behavior on scale { SpringAnimation { spring: 9.0; damping: 0.15 } }
                         }
 
-                        // Expansión del botón
-                        Behavior on implicitWidth {
-                            SpringAnimation {
-                                spring: 8.5
-                                damping: 0.12
-                                epsilon: 0.01
-                            }
-                        }
+                        Behavior on implicitWidth { SpringAnimation { spring: 8.5; damping: 0.12; epsilon: 0.01 } }
 
                         MouseArea {
                             id: wsMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-
                             onClicked: {
                                 collisionAnim.restart();
-                                // Se pasan el comando y el parámetro por separado
                                 Hyprland.dispatch("workspace", wsBtn.modelData.toString());
                             }
                         }
@@ -175,14 +207,18 @@ PanelWindow {
             }
         }
 
+        // ESPACIADOR IZQUIERDO (Para empujar el reproductor al centro exacto)
         Item { Layout.fillWidth: true }
 
         // ========================================================
-        // CENTRO: TÍTULO DE VENTANA
+        // CENTRO: REPRODUCTOR EXPANDIBLE Y CAVA REAL
         // ========================================================
         Rectangle {
+            id: mediaCapsule
+            property bool isExpanded: false
+
             implicitHeight: 40
-            implicitWidth: Math.min(windowTitleText.implicitWidth + 36, 420)
+            implicitWidth: isExpanded ? 340 : 70
             radius: 20
             clip: true
 
@@ -193,20 +229,94 @@ PanelWindow {
             }
             border.width: 0
 
-            Text {
-                id: windowTitleText
+            Behavior on implicitWidth {
+                SpringAnimation { spring: 7.0; damping: 0.15 }
+            }
+
+            Process {
+                id: cavaProcess
+                // RENDIMIENTO: 5 barras (solo se dibujan 5), 30 fps y sleep_timer
+                // para que cava deje de enviar datos tras 2 s de silencio
+                command: ["bash", "-c", "stdbuf -oL cava -p <(printf '[general]\\nbars=5\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
+                running: true
+                stdout: SplitParser {
+                    onRead: (data) => {
+                        let vals = data.trim().split(";");
+                        if (vals.length >= 5) {
+                            bar0.val = parseInt(vals[0]) || 0;
+                            bar1.val = parseInt(vals[1]) || 0;
+                            bar2.val = parseInt(vals[2]) || 0;
+                            bar3.val = parseInt(vals[3]) || 0;
+                            bar4.val = parseInt(vals[4]) || 0;
+                        }
+                    }
+                }
+            }
+
+            Row {
                 anchors.centerIn: parent
-                width: parent.width - 24
-                text: Hyprland.activeWindow ? Hyprland.activeWindow.title : "Hyprland Desktop"
-                color: "#ffffff"
-                font.bold: true
-                font.pixelSize: 12
-                font.family: "JetBrains Mono"
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
+                spacing: 12
+
+                // BARRAS DE CAVA REAL
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
+
+                    Rectangle { id: bar0; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
+                    Rectangle { id: bar1; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
+                    Rectangle { id: bar2; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
+                    Rectangle { id: bar3; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
+                    Rectangle { id: bar4; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
+                }
+
+                // CONTENIDO OCULTO (Expandible al dar clic)
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 12
+                    visible: mediaCapsule.implicitWidth > 100
+                    opacity: mediaCapsule.isExpanded ? 1.0 : 0.0
+
+                    Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.InOutQuad } }
+
+                    Text {
+                        text: root.trackText
+                        // Títulos largos: se cortan con "…" para no desbordar la cápsula
+                        width: Math.min(implicitWidth, 200)
+                        elide: Text.ElideRight
+                        color: "#ffffff"
+                        font.bold: true
+                        font.pixelSize: 12
+                        font.family: "JetBrains Mono"
+                    }
+
+                    Rectangle { width: 1; height: 14; color: "#40ffffff" }
+
+                    Text {
+                        text: root.volText
+                        color: "#00f2fe"
+                        font.bold: true
+                        font.pixelSize: 12
+                        font.family: "JetBrains Mono"
+                    }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                
+                Rectangle {
+                    anchors.fill: parent
+                    color: parent.containsMouse ? "#1affffff" : "transparent"
+                    radius: 20
+                }
+
+                onClicked: { mediaCapsule.isExpanded = !mediaCapsule.isExpanded; }
             }
         }
 
+        // ESPACIADOR DERECHO (Para equilibrar el centrado)
         Item { Layout.fillWidth: true }
 
         // ========================================================
@@ -231,7 +341,7 @@ PanelWindow {
                 spacing: 14
 
                 Text {
-                    text: "VOL 60%"
+                    text: root.volText
                     color: "#ffffff"
                     font.bold: true
                     font.pixelSize: 12
@@ -239,7 +349,7 @@ PanelWindow {
                 }
 
                 Text {
-                    text: "WiFi: Connected"
+                    text: root.netText
                     color: "#b0e8ff"
                     font.bold: true
                     font.pixelSize: 12
@@ -253,10 +363,10 @@ PanelWindow {
                     radius: 13
 
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#4000a3e0" } 
-                        GradientStop { position: 1.0; color: "#2000629b" } 
+                        GradientStop { position: 0.0; color: "#4000a3e0" }
+                        GradientStop { position: 1.0; color: "#2000629b" }
                     }
-                    border.color: "#40ffffff" 
+                    border.color: "#40ffffff"
                     border.width: 1
 
                     Text {
@@ -272,9 +382,7 @@ PanelWindow {
                             interval: 1000
                             running: true
                             repeat: true
-                            onTriggered: {
-                                clockText.text = Qt.formatDateTime(new Date(), "hh:mm - dd/MM");
-                            }
+                            onTriggered: { clockText.text = Qt.formatDateTime(new Date(), "hh:mm - dd/MM"); }
                         }
                     }
                 }
