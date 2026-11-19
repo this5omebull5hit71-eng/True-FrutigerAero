@@ -41,35 +41,58 @@ PanelWindow {
     property bool ambientMotion: !root.gameMode
 
     // ========================================================
-    // CÁPSULA DE CRISTAL (estilo Frutiger Aero / liquid glass)
-    //  - fondo semitransparente: Hyprland lo desenfoca detrás (blur)
-    //  - reflejo blanco en la mitad superior (el "gel" típico de Aero)
-    //  - borde fino blanco-aqua
+    // ESTILO "DARK AERO · SOLO CIAN" (variante C de las maquetas)
+    // Colores en QML: #AARRGGBB (la transparencia va DELANTE, al revés que en CSS)
     // ========================================================
+    readonly property color neon: "#00f2fe"
+
+    // Halo de neón "falso": un anillo fino alrededor del padre.
+    // Dos anillos (cerca y lejos, cada vez más transparentes) imitan el brillo
+    // sin efectos de desenfoque, así casi no gasta GPU.
+    component Halo: Rectangle {
+        property real spread: 2
+        anchors.fill: parent
+        anchors.margins: -spread
+        radius: parent.radius + spread
+        color: "transparent"
+        border.width: 1
+        border.color: "#5900f2fe"
+    }
+
+    // CÁPSULA DE CRISTAL
+    //  - fondo oscuro muy transparente (~30 %): lo que se ve es tu fondo con blur de Hyprland
+    //  - brillo cian que sube desde abajo (canto iluminado)
+    //  - borde neón + halo exterior
+    //  - reflejo: una línea fina arriba, en vez del velo blanco grande
     component GlassCapsule: Rectangle {
         implicitHeight: 40
         radius: height / 2
-        clip: true
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#3d0d2233" }
-            GradientStop { position: 1.0; color: "#5c0088b0" }
+            GradientStop { position: 0.0;  color: "#4d03101c" }
+            GradientStop { position: 0.6;  color: "#4d03101c" }
+            GradientStop { position: 1.0;  color: "#6600a0c8" }
         }
         border.width: 1
-        border.color: "#66c8f6ff"
+        border.color: "#bf00f2fe"
 
+        Halo { spread: 1; border.color: "#5900f2fe" }
+        Halo { spread: 3; border.color: "#1a00f2fe" }
+
+        // Reflejo especular: línea blanca que se desvanece hacia los lados
         Rectangle {
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
-            height: parent.height * 0.46
-            radius: height / 2
+            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 1 }
+            height: 1
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#59ffffff" }
-                GradientStop { position: 1.0; color: "#06ffffff" }
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#00ffffff" }
+                GradientStop { position: 0.5; color: "#ccffffff" }
+                GradientStop { position: 1.0; color: "#00ffffff" }
             }
         }
     }
 
-    // Barra de cava: degradado blanco -> aqua, como luz dentro del cristal.
-    // Altura máx. 6 + 16*1.6 ≈ 32 px, cabe en la cápsula de 40 (antes se salía).
+    // Barra de cava: tubo de luz blanco -> cian, con halo.
+    // Altura máx. 6 + 16*1.6 ≈ 32 px, cabe en la cápsula de 40.
     component CavaBar: Rectangle {
         property int val: 0
         anchors.verticalCenter: parent.verticalCenter
@@ -77,10 +100,11 @@ PanelWindow {
         height: 6 + (val * 1.6)
         radius: 2
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f2ffffff" }
-            GradientStop { position: 0.4; color: "#7fefff" }
-            GradientStop { position: 1.0; color: "#00a8d8" }
+            GradientStop { position: 0.0; color: "#ffffff" }
+            GradientStop { position: 0.4; color: "#00f2fe" }
+            GradientStop { position: 1.0; color: "#0077a8" }
         }
+        Halo { spread: 1; border.color: "#4000f2fe" }
     }
 
     // ========================================================
@@ -225,14 +249,17 @@ PanelWindow {
                             NumberAnimation { to: 1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
                         }
 
-                        // Botón activo = "gel" aqua de Aero; hover = cristal tenue
+                        // Botón activo = "gel" cian con halo; hover = cristal tenue
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: wsBtn.isActive ? "#a6f4ff" : (wsBtn.isHovered ? "#3300f2fe" : "transparent") }
-                            GradientStop { position: 0.5; color: wsBtn.isActive ? "#22c4ee" : (wsBtn.isHovered ? "#2200b4d8" : "transparent") }
-                            GradientStop { position: 1.0; color: wsBtn.isActive ? "#0a7fbf" : (wsBtn.isHovered ? "#1a0077b6" : "transparent") }
+                            GradientStop { position: 0.0;  color: wsBtn.isActive ? "#9ff7ff" : (wsBtn.isHovered ? "#3300f2fe" : "transparent") }
+                            GradientStop { position: 0.55; color: wsBtn.isActive ? "#00c8e8" : (wsBtn.isHovered ? "#2200b4d8" : "transparent") }
+                            GradientStop { position: 1.0;  color: wsBtn.isActive ? "#0086b0" : (wsBtn.isHovered ? "#1a0077b6" : "transparent") }
                         }
-                        border.color: wsBtn.isActive ? "#e6ffffff" : (wsBtn.isHovered ? "#5900f2fe" : "transparent")
+                        border.color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#8000f2fe" : "transparent")
                         border.width: 1
+
+                        Halo { visible: wsBtn.isActive; spread: 1; border.color: "#b300f2fe" }
+                        Halo { visible: wsBtn.isActive; spread: 3; border.color: "#3300f2fe" }
 
                         // Reflejo superior del gel (solo en el activo)
                         Rectangle {
@@ -241,8 +268,8 @@ PanelWindow {
                             height: parent.height * 0.45
                             radius: height / 2
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#b3ffffff" }
-                                GradientStop { position: 1.0; color: "#14ffffff" }
+                                GradientStop { position: 0.0; color: "#c0ffffff" }
+                                GradientStop { position: 1.0; color: "#10ffffff" }
                             }
                         }
 
@@ -264,7 +291,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: wsBtn.floatY - (wsBtn.isOccupied && !wsBtn.isActive ? 2 : 0)
                             text: wsBtn.modelData
-                            color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#d8f6ff" : (wsBtn.isOccupied ? "#c0ecff" : "#66b0e8ff"))
+                            color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#e6faff" : (wsBtn.isOccupied ? "#d4f6ff" : "#6fb4c8"))
                             font.bold: true
                             font.pixelSize: 13
                             font.family: root.fontFam
@@ -272,14 +299,15 @@ PanelWindow {
                             Behavior on scale { SpringAnimation { spring: 9.0; damping: 0.15 } }
                         }
 
-                        // Puntito: el workspace tiene ventanas abiertas
+                        // Puntito LED: el workspace tiene ventanas abiertas
                         Rectangle {
                             visible: wsBtn.isOccupied && !wsBtn.isActive
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 3
                             width: 4; height: 4; radius: 2
-                            color: "#00f2fe"
+                            color: "#bffcff"
+                            Halo { spread: 1; border.color: "#9900f2fe" }
                         }
 
                         Behavior on implicitWidth { SpringAnimation { spring: 8.5; damping: 0.12; epsilon: 0.01 } }
@@ -341,6 +369,13 @@ PanelWindow {
                 }
             }
 
+            // Recorte solo del contenido: la cápsula ya no recorta
+            // (si no, también cortaría su propio halo)
+            Item {
+                anchors.fill: parent
+                anchors.margins: 1
+                clip: true
+
             Row {
                 anchors.centerIn: parent
                 spacing: 14
@@ -374,6 +409,7 @@ PanelWindow {
                     font.pixelSize: 12
                     font.family: root.fontFam
                 }
+            }
             }
 
             MouseArea {
@@ -412,14 +448,17 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.volIcon
-                        color: root.volMuted ? "#80b0e8ff" : "#00f2fe"
+                        color: root.volMuted ? "#806fb4c8" : root.neon
+                        // Contorno cian translúcido = brillo suave del icono
+                        style: Text.Outline
+                        styleColor: "#4000f2fe"
                         font.pixelSize: 16
                         font.family: root.fontFam
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.volText
-                        color: "#ffffff"
+                        color: "#e6faff"
                         font.bold: true
                         font.pixelSize: 12
                         font.family: root.fontFam
@@ -432,7 +471,9 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.netIcon
-                        color: "#00f2fe"
+                        color: root.neon
+                        style: Text.Outline
+                        styleColor: "#4000f2fe"
                         font.pixelSize: 16
                         font.family: root.fontFam
                     }
@@ -441,45 +482,34 @@ PanelWindow {
                         text: root.netText
                         width: Math.min(implicitWidth, 120)
                         elide: Text.ElideRight
-                        color: "#d8f6ff"
+                        color: "#e6faff"
                         font.bold: true
                         font.pixelSize: 12
                         font.family: root.fontFam
                     }
                 }
 
-                // Reloj: pastilla "gel" dentro de la cápsula
+                // Reloj: pastilla de cristal cian con halo y dígitos que brillan
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitHeight: 30
                     implicitWidth: clockText.implicitWidth + 22
                     radius: height / 2
-                    clip: true
 
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#8c5fdcff" }
-                        GradientStop { position: 1.0; color: "#8c0070b0" }
-                    }
-                    border.color: "#b3ffffff"
+                    color: "#8c003c5a"
+                    border.color: "#e600f2fe"
                     border.width: 1
 
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
-                        height: parent.height * 0.45
-                        radius: height / 2
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#80ffffff" }
-                            GradientStop { position: 1.0; color: "#0affffff" }
-                        }
-                    }
+                    Halo { spread: 1; border.color: "#6600f2fe" }
+                    Halo { spread: 3; border.color: "#1a00f2fe" }
 
                     Text {
                         id: clockText
                         anchors.centerIn: parent
                         text: Qt.formatDateTime(sysClock.date, "hh:mm - dd/MM")
                         color: "#ffffff"
-                        style: Text.Raised
-                        styleColor: "#4d003a5c"
+                        style: Text.Outline
+                        styleColor: "#5900f2fe"
                         font.bold: true
                         font.pixelSize: 12
                         font.family: root.fontFam
