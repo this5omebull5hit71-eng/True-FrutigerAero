@@ -345,26 +345,29 @@ PanelWindow {
                 SpringAnimation { spring: 7.0; damping: 0.15 }
             }
 
+            // ============ NÚMERO DE BARRAS DE CAVA ============
+            // Cambia solo este número: cava, la lectura y el dibujo se ajustan solos.
+            readonly property int cavaBars: 10
+            // Alturas actuales (0-16) que manda cava, una por barra
+            property var cavaVals: []
+
             Process {
                 id: cavaProcess
-                // RENDIMIENTO: 5 barras (solo se dibujan 5), 30 fps y sleep_timer
-                // para que cava deje de enviar datos tras 2 s de silencio
-                // "exec": bash se reemplaza por cava, así al pararlo se cierra cava
-                // y no queda un cava huérfano gastando CPU
-                command: ["bash", "-c", "exec stdbuf -oL cava -p <(printf '[general]\\nbars=5\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
+                // RENDIMIENTO: 30 fps y sleep_timer para que cava deje de enviar
+                // datos tras 2 s de silencio.
+                // "exec": bash se reemplaza por cava, así al pararlo se cierra cava.
+                // "setpriv --pdeathsig TERM": si Quickshell muere (Super+R, pkill,
+                // recarga), el kernel cierra cava también y no quedan huérfanos.
+                command: ["bash", "-c", "exec setpriv --pdeathsig TERM stdbuf -oL cava -p <(printf '[general]\\nbars=" + mediaCapsule.cavaBars + "\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
                 // Se cierra en modo gaming y vuelve a arrancar al salir
                 running: !root.gameMode
-                onRunningChanged: if (!running) { bar0.val = 0; bar1.val = 0; bar2.val = 0; bar3.val = 0; bar4.val = 0; }
+                onRunningChanged: if (!running) mediaCapsule.cavaVals = []
                 stdout: SplitParser {
+                    // Cada línea de cava es "n;n;n;...;" -> lista de números
                     onRead: (data) => {
-                        let vals = data.trim().split(";");
-                        if (vals.length >= 5) {
-                            bar0.val = parseInt(vals[0]) || 0;
-                            bar1.val = parseInt(vals[1]) || 0;
-                            bar2.val = parseInt(vals[2]) || 0;
-                            bar3.val = parseInt(vals[3]) || 0;
-                            bar4.val = parseInt(vals[4]) || 0;
-                        }
+                        const vals = data.trim().split(";").filter(s => s !== "").map(s => parseInt(s) || 0);
+                        if (vals.length >= mediaCapsule.cavaBars)
+                            mediaCapsule.cavaVals = vals.slice(0, mediaCapsule.cavaBars);
                     }
                 }
             }
@@ -385,11 +388,14 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 32
                     spacing: 3
-                    CavaBar { id: bar0 }
-                    CavaBar { id: bar1 }
-                    CavaBar { id: bar2 }
-                    CavaBar { id: bar3 }
-                    CavaBar { id: bar4 }
+                    // Repeater: crea tantas barras como diga cavaBars
+                    Repeater {
+                        model: mediaCapsule.cavaBars
+                        CavaBar {
+                            required property int index
+                            val: mediaCapsule.cavaVals[index] || 0
+                        }
+                    }
                 }
 
                 // Canción (aparece al expandir con clic)
