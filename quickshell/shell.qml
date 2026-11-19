@@ -37,7 +37,7 @@ PanelWindow {
         function gamemode(on: bool): void { root.gameMode = on; }
     }
 
-    // Animaciones de rebote (solo al cambiar algo; ninguna es infinita)
+    // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)
     property bool ambientMotion: !root.gameMode
 
     // ========================================================
@@ -214,13 +214,15 @@ PanelWindow {
                         implicitHeight: 28
                         radius: 14
 
-                        // Rebote corto al activarse (antes: flotación infinita)
+                        // Flotación continua del número activo (se apaga en modo gaming).
+                        // RENDIMIENTO: al ser infinita, redibuja la barra en cada frame.
                         property real floatY: 0
-                        onIsActiveChanged: if (isActive && root.ambientMotion) bounce.restart()
-                        SequentialAnimation {
-                            id: bounce
-                            NumberAnimation { target: wsBtn; property: "floatY"; to: -3; duration: 110; easing.type: Easing.OutQuad }
-                            SpringAnimation { target: wsBtn; property: "floatY"; to: 0; spring: 6.0; damping: 0.18 }
+                        onIsActiveChanged: if (!isActive) floatY = 0
+                        SequentialAnimation on floatY {
+                            loops: Animation.Infinite
+                            running: root.ambientMotion && wsBtn.isActive
+                            NumberAnimation { to: -1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
                         }
 
                         // Botón activo = "gel" aqua de Aero; hover = cristal tenue
