@@ -44,26 +44,29 @@ hl.config({
     }
 })
 
------- Rofi ------
-
-hl.config({
-    layerrule = {
-        "blur, rofi",
-        "ignorezero, rofi"
-    }
+----------------------------------------------------------------------------------------
+-- BLUR DE CAPAS (barra, lanzador y notificaciones) — API Lua hl.layer_rule
+--   blur         = desenfoca lo que hay detrás
+--   ignore_alpha = no desenfoca los píxeles con opacidad menor que este valor
+--                  (así solo hay blur detrás de las cápsulas, no en el hueco transparente)
+----------------------------------------------------------------------------------------
+hl.layer_rule({
+    name  = "blur-quickshell",
+    match = { namespace = "^quickshell$" },
+    blur  = true,
+    ignore_alpha = 0.1,
 })
 
+hl.layer_rule({
+    name  = "blur-rofi",
+    match = { namespace = "^rofi$" },
+    blur  = true,
+    ignore_alpha = true,
+})
 
----------- Dunst ----------
-
-hl.config({
-    layerrule = {
-        -- Reglas para Rofi (ya las tenías)
-        "blur, rofi",
-        "ignorezero, rofi",
-
-        -- Reglas para Dunst
-        "blur, dunst",
-        "ignorezero, dunst"
-    }
+hl.layer_rule({
+    name  = "blur-dunst",
+    match = { namespace = "^dunst$" },
+    blur  = true,
+    ignore_alpha = true,
 })
