@@ -12,6 +12,7 @@ PanelWindow {
     id: root
 
     WlrLayershell.layer: WlrLayer.Top
+    // El blur lo pone Hyprland con hl.layer_rule (hypr/WindowRules.lua) usando este nombre
     WlrLayershell.namespace: "quickshell"
 
     anchors {
@@ -23,32 +24,85 @@ PanelWindow {
     implicitHeight: 52
     color: "transparent"
 
+    // Fuente única: JetBrains Mono + iconos Nerd Font
+    readonly property string fontFam: "JetBrainsMono Nerd Font"
+    function icon(code) { return String.fromCodePoint(code); }
+
     // MODO GAMING: lo activa hypr/scripts/gamemode.sh con
     //   quickshell ipc call bar gamemode true|false
-    // Pausa cava y la flotación para que la barra no gaste mientras juegas.
+    // Pausa cava y las animaciones para que la barra no gaste mientras juegas.
     property bool gameMode: false
     IpcHandler {
         target: "bar"
         function gamemode(on: bool): void { root.gameMode = on; }
     }
 
-    // RENDIMIENTO: la flotación continua obliga a redibujar el panel en cada frame.
-    // Se apaga sola en modo gaming; cambia "!root.gameMode" por false para quitarla siempre.
+    // Animaciones de rebote (solo al cambiar algo; ninguna es infinita)
     property bool ambientMotion: !root.gameMode
+
+    // ========================================================
+    // CÁPSULA DE CRISTAL (estilo Frutiger Aero / liquid glass)
+    //  - fondo semitransparente: Hyprland lo desenfoca detrás (blur)
+    //  - reflejo blanco en la mitad superior (el "gel" típico de Aero)
+    //  - borde fino blanco-aqua
+    // ========================================================
+    component GlassCapsule: Rectangle {
+        implicitHeight: 40
+        radius: height / 2
+        clip: true
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#3d0d2233" }
+            GradientStop { position: 1.0; color: "#5c0088b0" }
+        }
+        border.width: 1
+        border.color: "#66c8f6ff"
+
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
+            height: parent.height * 0.46
+            radius: height / 2
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#59ffffff" }
+                GradientStop { position: 1.0; color: "#06ffffff" }
+            }
+        }
+    }
+
+    // Barra de cava: degradado blanco -> aqua, como luz dentro del cristal.
+    // Altura máx. 6 + 16*1.6 ≈ 32 px, cabe en la cápsula de 40 (antes se salía).
+    component CavaBar: Rectangle {
+        property int val: 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: 4
+        height: 6 + (val * 1.6)
+        radius: 2
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#f2ffffff" }
+            GradientStop { position: 0.4; color: "#7fefff" }
+            GradientStop { position: 1.0; color: "#00a8d8" }
+        }
+    }
 
     // ========================================================
     // DATOS REALES (todo por eventos, sin sondeo ni procesos extra)
     // ========================================================
 
+    // --- Reloj: SystemClock solo avisa cuando cambia el minuto ---
+    SystemClock { id: sysClock; precision: SystemClock.Minutes }
+
     // --- Volumen (PipeWire) ---
     property PwNode sink: Pipewire.defaultAudioSink
     // Sin el tracker, las propiedades de audio del nodo no se rellenan
     PwObjectTracker { objects: [root.sink] }
-    property string volText: {
-        if (!sink || !sink.audio) return "VOL --";
-        if (sink.audio.muted) return "MUTE";
-        return "VOL " + Math.round(sink.audio.volume * 100) + "%";
+    property int volPct: sink && sink.audio ? Math.round(sink.audio.volume * 100) : -1
+    property bool volMuted: sink && sink.audio ? sink.audio.muted : false
+    property string volIcon: {
+        if (volMuted || volPct === 0) return icon(0xF075F);   // altavoz tachado
+        if (volPct < 34) return icon(0xF057F);                 // bajo
+        if (volPct < 67) return icon(0xF0580);                 // medio
+        return icon(0xF057E);                                  // alto
     }
+    property string volText: volPct < 0 ? "--" : (volMuted ? "Mute" : volPct + "%")
 
     // --- Reproductor (MPRIS): el que esté sonando, o el primero ---
     property var player: {
@@ -58,9 +112,9 @@ PanelWindow {
         return ps.length > 0 ? ps[0] : null;
     }
     property string trackText: {
-        if (!player) return "Sin reproducción";
+        if (!player) return icon(0xF0388) + "  Sin reproducción";
         const artist = player.trackArtist ? player.trackArtist + " - " : "";
-        return (player.isPlaying ? "▶ " : "⏸ ") + artist + (player.trackTitle || "Sin título");
+        return icon(player.isPlaying ? 0xF040A : 0xF03E4) + "  " + artist + (player.trackTitle || "Sin título");
     }
 
     // --- Red (NetworkManager vía Quickshell.Networking) ---
@@ -83,11 +137,36 @@ PanelWindow {
             if (ns[i].connected) return ns[i];
         return null;
     }
+    property string netIcon: {
+        if (wiredUp) return icon(0xF0200);                          // cable
+        if (!Networking.wifiEnabled || !wifiNet) return icon(0xF092D); // WiFi apagado
+        const s = wifiNet.signalStrength;                           // 0..1
+        if (s < 0.25) return icon(0xF091F);
+        if (s < 0.5)  return icon(0xF0922);
+        if (s < 0.75) return icon(0xF0925);
+        return icon(0xF0928);
+    }
     property string netText: {
-        if (wiredUp) return "ETH";
-        if (!Networking.wifiEnabled) return "WiFi: Off";
-        if (!wifiNet) return "WiFi: --";
-        return "WiFi: " + wifiNet.name + " " + Math.round(wifiNet.signalStrength * 100) + "%";
+        if (wiredUp) return "Ethernet";
+        if (!Networking.wifiEnabled) return "Off";
+        return wifiNet ? wifiNet.name : "--";
+    }
+
+    // --- Workspaces: 1-5 siempre, y del 6 al 9 solo si existen ---
+    property var wsIds: {
+        const ids = [1, 2, 3, 4, 5];
+        const ws = Hyprland.workspaces.values;
+        for (let i = 0; i < ws.length; i++)
+            if (ws[i].id > 5 && ws[i].id <= 9) ids.push(ws[i].id);
+        return ids.sort((a, b) => a - b);
+    }
+    // Workspaces con al menos una ventana (para el puntito)
+    property var wsOccupied: {
+        const o = {};
+        const ws = Hyprland.workspaces.values;
+        for (let i = 0; i < ws.length; i++)
+            if (ws[i].toplevels.values.length > 0) o[ws[i].id] = true;
+        return o;
     }
 
     RowLayout {
@@ -96,21 +175,11 @@ PanelWindow {
         anchors.rightMargin: 16
 
         // ========================================================
-        // IZQUIERDA: CÁPSULA WORKSPACES (COLISIÓN CARTOON + FLOTACIÓN)
+        // IZQUIERDA: WORKSPACES (COLISIÓN CARTOON + REBOTE)
         // ========================================================
-        Rectangle {
+        GlassCapsule {
             id: wsCapsule
-            implicitHeight: 40
-            implicitWidth: wsRow.implicitWidth + 24
-            radius: 20
-            clip: true
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1a00f2fe" }
-                GradientStop { position: 0.4; color: "#05ffffff" }
-                GradientStop { position: 1.0; color: "#26000000" }
-            }
-            border.width: 0
+            implicitWidth: wsRow.implicitWidth + 16
 
             Behavior on implicitWidth {
                 SpringAnimation { spring: 7.0; damping: 0.15 }
@@ -122,10 +191,8 @@ PanelWindow {
                 spacing: 3
 
                 property int activeWs: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-                
-                onActiveWsChanged: {
-                    collisionAnim.restart()
-                }
+
+                onActiveWsChanged: if (root.ambientMotion) collisionAnim.restart()
 
                 SequentialAnimation {
                     id: collisionAnim
@@ -134,54 +201,58 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: [1, 2, 3, 4, 5]
+                    model: root.wsIds
 
                     Rectangle {
                         id: wsBtn
                         required property int modelData
                         property bool isActive: wsRow.activeWs === modelData
                         property bool isHovered: wsMouse.containsMouse
+                        property bool isOccupied: root.wsOccupied[modelData] === true
 
-                        implicitWidth: wsBtn.isActive ? 54 : (wsBtn.isHovered ? 34 : 28)
+                        implicitWidth: isActive ? 54 : (isHovered ? 34 : 28)
                         implicitHeight: 28
                         radius: 14
 
+                        // Rebote corto al activarse (antes: flotación infinita)
                         property real floatY: 0
-                        // RENDIMIENTO: solo flota el workspace activo (antes flotaban los 5 siempre)
-                        onIsActiveChanged: if (!isActive) floatY = 0
-                        SequentialAnimation on floatY {
-                            loops: Animation.Infinite
-                            running: root.ambientMotion && wsBtn.isActive
-                            NumberAnimation { to: -1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
+                        onIsActiveChanged: if (isActive && root.ambientMotion) bounce.restart()
+                        SequentialAnimation {
+                            id: bounce
+                            NumberAnimation { target: wsBtn; property: "floatY"; to: -3; duration: 110; easing.type: Easing.OutQuad }
+                            SpringAnimation { target: wsBtn; property: "floatY"; to: 0; spring: 6.0; damping: 0.18 }
                         }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: -1
-                            radius: parent.radius + 1
-                            color: "transparent"
-                            border.color: wsBtn.isActive ? "#5900f2fe" : "transparent"
-                            border.width: 1
-                            visible: wsBtn.isActive
-                        }
-
+                        // Botón activo = "gel" aqua de Aero; hover = cristal tenue
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: wsBtn.isActive ? "#cc00f2fe" : (wsBtn.isHovered ? "#3300f2fe" : "transparent") }
-                            GradientStop { position: 1.0; color: wsBtn.isActive ? "#40003b5e" : (wsBtn.isHovered ? "#1a0077b6" : "transparent") }
+                            GradientStop { position: 0.0; color: wsBtn.isActive ? "#a6f4ff" : (wsBtn.isHovered ? "#3300f2fe" : "transparent") }
+                            GradientStop { position: 0.5; color: wsBtn.isActive ? "#22c4ee" : (wsBtn.isHovered ? "#2200b4d8" : "transparent") }
+                            GradientStop { position: 1.0; color: wsBtn.isActive ? "#0a7fbf" : (wsBtn.isHovered ? "#1a0077b6" : "transparent") }
                         }
-                        border.color: wsBtn.isActive ? "#b300f2fe" : (wsBtn.isHovered ? "#4000f2fe" : "transparent")
+                        border.color: wsBtn.isActive ? "#e6ffffff" : (wsBtn.isHovered ? "#5900f2fe" : "transparent")
                         border.width: 1
 
+                        // Reflejo superior del gel (solo en el activo)
+                        Rectangle {
+                            visible: wsBtn.isActive
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
+                            height: parent.height * 0.45
+                            radius: height / 2
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#b3ffffff" }
+                                GradientStop { position: 1.0; color: "#14ffffff" }
+                            }
+                        }
+
+                        // Sombra del número activo
                         Text {
                             anchors.centerIn: parent
-                            anchors.horizontalCenterOffset: 1
                             anchors.verticalCenterOffset: 1 + wsBtn.floatY
                             text: wsBtn.modelData
-                            color: "#40000000"
+                            color: "#66003a5c"
                             font.bold: true
                             font.pixelSize: 13
-                            font.family: "JetBrains Mono"
+                            font.family: root.fontFam
                             visible: wsBtn.isActive
                             scale: textMain.scale
                         }
@@ -189,14 +260,24 @@ PanelWindow {
                         Text {
                             id: textMain
                             anchors.centerIn: parent
-                            anchors.verticalCenterOffset: wsBtn.floatY
+                            anchors.verticalCenterOffset: wsBtn.floatY - (wsBtn.isOccupied && !wsBtn.isActive ? 2 : 0)
                             text: wsBtn.modelData
-                            color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#b0e8ff" : "#66b0e8ff")
+                            color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#d8f6ff" : (wsBtn.isOccupied ? "#c0ecff" : "#66b0e8ff"))
                             font.bold: true
                             font.pixelSize: 13
-                            font.family: "JetBrains Mono"
+                            font.family: root.fontFam
                             scale: wsBtn.isActive ? 1.25 : 1.0
                             Behavior on scale { SpringAnimation { spring: 9.0; damping: 0.15 } }
+                        }
+
+                        // Puntito: el workspace tiene ventanas abiertas
+                        Rectangle {
+                            visible: wsBtn.isOccupied && !wsBtn.isActive
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            width: 4; height: 4; radius: 2
+                            color: "#00f2fe"
                         }
 
                         Behavior on implicitWidth { SpringAnimation { spring: 8.5; damping: 0.12; epsilon: 0.01 } }
@@ -207,7 +288,6 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                collisionAnim.restart();
                                 // Tu Hyprland usa config Lua: el dispatch va en formato hl.dsp.*
                                 Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsBtn.modelData + " })");
                             }
@@ -223,21 +303,13 @@ PanelWindow {
         // ========================================================
         // CENTRO: REPRODUCTOR EXPANDIBLE Y CAVA REAL
         // ========================================================
-        Rectangle {
+        GlassCapsule {
             id: mediaCapsule
             property bool isExpanded: false
 
-            implicitHeight: 40
-            implicitWidth: isExpanded ? 340 : 70
-            radius: 20
-            clip: true
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1a00f2fe" }
-                GradientStop { position: 0.4; color: "#05ffffff" }
-                GradientStop { position: 1.0; color: "#26000000" }
-            }
-            border.width: 0
+            implicitWidth: isExpanded
+                ? cavaRow.width + 14 + Math.min(trackLabel.implicitWidth, 260) + 36
+                : cavaRow.width + 40
 
             Behavior on implicitWidth {
                 SpringAnimation { spring: 7.0; damping: 0.15 }
@@ -269,49 +341,36 @@ PanelWindow {
 
             Row {
                 anchors.centerIn: parent
-                spacing: 12
+                spacing: 14
 
-                // BARRAS DE CAVA REAL
                 Row {
+                    id: cavaRow
                     anchors.verticalCenter: parent.verticalCenter
+                    height: 32
                     spacing: 3
-
-                    Rectangle { id: bar0; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
-                    Rectangle { id: bar1; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
-                    Rectangle { id: bar2; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
-                    Rectangle { id: bar3; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
-                    Rectangle { id: bar4; property int val: 0; width: 4; height: 6 + (val * 2.2); radius: 2; color: "#00f2fe" }
+                    CavaBar { id: bar0 }
+                    CavaBar { id: bar1 }
+                    CavaBar { id: bar2 }
+                    CavaBar { id: bar3 }
+                    CavaBar { id: bar4 }
                 }
 
-                // CONTENIDO OCULTO (Expandible al dar clic)
-                Row {
+                // Canción (aparece al expandir con clic)
+                Text {
+                    id: trackLabel
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 12
-                    visible: mediaCapsule.implicitWidth > 100
+                    visible: mediaCapsule.isExpanded || opacity > 0
                     opacity: mediaCapsule.isExpanded ? 1.0 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
 
-                    Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.InOutQuad } }
-
-                    Text {
-                        text: root.trackText
-                        // Títulos largos: se cortan con "…" para no desbordar la cápsula
-                        width: Math.min(implicitWidth, 200)
-                        elide: Text.ElideRight
-                        color: "#ffffff"
-                        font.bold: true
-                        font.pixelSize: 12
-                        font.family: "JetBrains Mono"
-                    }
-
-                    Rectangle { width: 1; height: 14; color: "#40ffffff" }
-
-                    Text {
-                        text: root.volText
-                        color: "#00f2fe"
-                        font.bold: true
-                        font.pixelSize: 12
-                        font.family: "JetBrains Mono"
-                    }
+                    text: root.trackText
+                    // Títulos largos: se cortan con "…" para no desbordar la cápsula
+                    width: Math.min(implicitWidth, 260)
+                    elide: Text.ElideRight
+                    color: "#ffffff"
+                    font.bold: true
+                    font.pixelSize: 12
+                    font.family: root.fontFam
                 }
             }
 
@@ -319,14 +378,14 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
-                
+
                 Rectangle {
                     anchors.fill: parent
-                    color: parent.containsMouse ? "#1affffff" : "transparent"
-                    radius: 20
+                    color: parent.containsMouse ? "#14ffffff" : "transparent"
+                    radius: height / 2
                 }
 
-                onClicked: { mediaCapsule.isExpanded = !mediaCapsule.isExpanded; }
+                onClicked: mediaCapsule.isExpanded = !mediaCapsule.isExpanded
             }
         }
 
@@ -336,68 +395,92 @@ PanelWindow {
         // ========================================================
         // DERECHA: ESTADO DEL SISTEMA
         // ========================================================
-        Rectangle {
-            implicitHeight: 40
-            implicitWidth: sysRow.implicitWidth + 28
-            radius: 20
-            clip: true
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1a00f2fe" }
-                GradientStop { position: 0.4; color: "#05ffffff" }
-                GradientStop { position: 1.0; color: "#26000000" }
-            }
-            border.width: 0
+        GlassCapsule {
+            implicitWidth: sysRow.implicitWidth + 16
 
             Row {
                 id: sysRow
                 anchors.centerIn: parent
                 spacing: 14
 
-                Text {
-                    text: root.volText
-                    color: "#ffffff"
-                    font.bold: true
-                    font.pixelSize: 12
-                    font.family: "JetBrains Mono"
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    leftPadding: 8
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.volIcon
+                        color: root.volMuted ? "#80b0e8ff" : "#00f2fe"
+                        font.pixelSize: 16
+                        font.family: root.fontFam
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.volText
+                        color: "#ffffff"
+                        font.bold: true
+                        font.pixelSize: 12
+                        font.family: root.fontFam
+                    }
                 }
 
-                Text {
-                    text: root.netText
-                    color: "#b0e8ff"
-                    font.bold: true
-                    font.pixelSize: 12
-                    font.family: "JetBrains Mono"
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.netIcon
+                        color: "#00f2fe"
+                        font.pixelSize: 16
+                        font.family: root.fontFam
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.netText
+                        width: Math.min(implicitWidth, 120)
+                        elide: Text.ElideRight
+                        color: "#d8f6ff"
+                        font.bold: true
+                        font.pixelSize: 12
+                        font.family: root.fontFam
+                    }
                 }
 
+                // Reloj: pastilla "gel" dentro de la cápsula
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitHeight: 26
-                    implicitWidth: clockText.implicitWidth + 18
-                    radius: 13
+                    implicitHeight: 30
+                    implicitWidth: clockText.implicitWidth + 22
+                    radius: height / 2
+                    clip: true
 
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#4000a3e0" }
-                        GradientStop { position: 1.0; color: "#2000629b" }
+                        GradientStop { position: 0.0; color: "#8c5fdcff" }
+                        GradientStop { position: 1.0; color: "#8c0070b0" }
                     }
-                    border.color: "#40ffffff"
+                    border.color: "#b3ffffff"
                     border.width: 1
+
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
+                        height: parent.height * 0.45
+                        radius: height / 2
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#80ffffff" }
+                            GradientStop { position: 1.0; color: "#0affffff" }
+                        }
+                    }
 
                     Text {
                         id: clockText
                         anchors.centerIn: parent
-                        text: Qt.formatDateTime(new Date(), "hh:mm - dd/MM")
+                        text: Qt.formatDateTime(sysClock.date, "hh:mm - dd/MM")
                         color: "#ffffff"
+                        style: Text.Raised
+                        styleColor: "#4d003a5c"
                         font.bold: true
                         font.pixelSize: 12
-                        font.family: "JetBrains Mono"
-
-                        Timer {
-                            interval: 1000
-                            running: true
-                            repeat: true
-                            onTriggered: { clockText.text = Qt.formatDateTime(new Date(), "hh:mm - dd/MM"); }
-                        }
+                        font.family: root.fontFam
                     }
                 }
             }
