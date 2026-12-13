@@ -61,12 +61,19 @@ hl.layer_rule({
     name  = "blur-rofi",
     match = { namespace = "^rofi$" },
     blur  = true,
-    ignore_alpha = true,
+    ignore_alpha = 0.1,
 })
 
 hl.layer_rule({
     name  = "blur-dunst",
-    match = { namespace = "^dunst$" },
+    match = { namespace = "^notifications$" },   -- así se llama la capa de dunst
     blur  = true,
-    ignore_alpha = true,
+    ignore_alpha = 0.1,
+})
+
+hl.layer_rule({
+    name  = "blur-wlogout",
+    match = { namespace = "^logout_dialog$" },
+    blur  = true,
+    ignore_alpha = 0.1,
 })
