@@ -56,6 +56,12 @@ Responde en español.
 - Reglas de ventana: `hl.window_rule({ name, match = { class/title }, float, center, pin, opacity = "0.80 0.70", size/move = { "(monitor_w*0.5)", ... } })`. El formato `windowrulev2` en texto se ignora.
 - Probar una acción: `hyprctl dispatch 'hl.dsp.window.center()'`.
 
+## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
+- Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
+- Categorías, orden e iconos en `catInfo`; los gestos (no salen en `hyprctl binds`) van a mano en `extras`.
+- Lo abre `hl.dsp.global("quickshell:keys")` → `GlobalShortcut` en shell.qml. Probar: `hyprctl dispatch 'hl.dsp.global("quickshell:keys")'` (alterna).
+- Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
+
 ## Pendientes conocidos
 - Dolphin: texto oscuro sobre fondo oscuro (tema de Kvantum ya transparente; no sumarle `opacity`). Además ENVs.lua pide `qt5ct` y lo instalado es `qt6ct`.
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).

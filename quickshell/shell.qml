@@ -258,6 +258,27 @@ PanelWindow {
         return o;
     }
 
+    // ========================================================
+    // MENÚ DE ATAJOS (Super + H) — el dibujo está en KeysMenu.qml
+    // Solo existe mientras está abierto: cerrado no gasta memoria ni CPU.
+    // Hyprland lo llama con hl.dsp.global("quickshell:keys")
+    // ========================================================
+    GlobalShortcut {
+        name: "keys"
+        description: "Menú de atajos"
+        onPressed: {
+            if (keysLoader.active) keysLoader.item.close();
+            else keysLoader.active = true;
+        }
+    }
+    LazyLoader {
+        id: keysLoader
+        KeysMenu {
+            animate: root.ambientMotion
+            onFinished: Qt.callLater(() => keysLoader.active = false)
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 16

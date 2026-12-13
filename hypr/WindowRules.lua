@@ -92,3 +92,11 @@ hl.layer_rule({
     blur  = true,
     ignore_alpha = 0.1,
 })
+
+-- Menú de atajos (Super + H)
+hl.layer_rule({
+    name  = "blur-atajos",
+    match = { namespace = "^quickshell-keys$" },
+    blur  = true,
+    ignore_alpha = 0.1,
+})
