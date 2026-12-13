@@ -16,6 +16,7 @@ Responde en español.
 - `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
 - `rofi/`, `dunst/` → lanzador y notificaciones.
+- `wlogout/` → menú de apagado (`layout` = botones y acciones, `style.css` = aspecto; de momento los de fábrica). No está enlazado en `~/.config`: la barra le pasa las rutas con `-l` y `-C`.
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
 - `zsh/.zshrc`
@@ -43,8 +44,10 @@ Responde en español.
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
 - WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
 - Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena o el primero).
+- Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
 
 ## Pendientes conocidos
+- wlogout: "Lock" no hace nada (usa `loginctl lock-session` y no hay hypridle escuchando; falta también `hyprlock.conf`) e "Hibernate" no está disponible (solo hay swap en zram).
 - `WindowRules.lua`: las reglas de capas ya usan `hl.layer_rule`. Las de ventanas de kitty/dolphin siguen en texto (`windowrulev2 = {...}`): Hyprland las acepta sin error pero puede ignorarlas. Migrar a `hl.window_rule(...)` cuando se sepa el nombre de los campos de blur/opacidad.
 - Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.

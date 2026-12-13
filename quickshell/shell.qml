@@ -181,6 +181,14 @@ PanelWindow {
     }
     property string briIcon: icon(briPct < 34 ? 0xF00DE : (briPct < 67 ? 0xF00DF : 0xF00E0))
 
+    // --- Menú de apagado (wlogout) ---
+    // Usa la configuración del repo: wlogout/layout (botones) y wlogout/style.css (aspecto).
+    // execDetached: wlogout queda independiente y no se cierra si se reinicia la barra.
+    readonly property string wlogoutDir: Quickshell.env("HOME") + "/True-Frutiger-Glass/wlogout/"
+    function openPowerMenu() {
+        Quickshell.execDetached(["wlogout", "-l", wlogoutDir + "layout", "-C", wlogoutDir + "style.css"]);
+    }
+
     // --- Reproductor (MPRIS): el que esté sonando, o el primero ---
     property var player: {
         const ps = Mpris.players.values;
@@ -637,6 +645,34 @@ PanelWindow {
                         font.family: root.fontFam
                     }
                 }
+            }
+        }
+
+        // ========================================================
+        // EXTREMO DERECHO: BOTÓN DE ENCENDIDO (abre wlogout)
+        // ========================================================
+        GlassCapsule {
+            id: powerCapsule
+            Layout.leftMargin: 6
+            implicitWidth: 40   // igual que el alto = círculo
+            border.color: powerMouse.containsMouse ? "#ffffff" : "#bf00f2fe"
+
+            Text {
+                anchors.centerIn: parent
+                text: root.icon(0xF0425)
+                color: powerMouse.containsMouse ? "#ffffff" : root.neon
+                style: Text.Outline
+                styleColor: "#4000f2fe"
+                font.pixelSize: 18
+                font.family: root.fontFam
+            }
+
+            MouseArea {
+                id: powerMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openPowerMenu()
             }
         }
     }
