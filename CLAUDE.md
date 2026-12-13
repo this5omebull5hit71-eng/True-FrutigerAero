@@ -53,6 +53,11 @@ Responde en español.
 - `hypridle` (hypr/hypridle.conf): solo bloquea al suspender o con `loginctl lock-session`; no hay tiempo de inactividad.
 - Portapapeles: `wl-paste --watch cliphist store` + `hypr/scripts/clipboard.sh` (Super+Shift+V, rofi). Requiere el paquete `cliphist`. Historial sin cifrar en `~/.cache/cliphist`.
 
+## Rofi (rofi/config.rasi)
+- Mismo estilo cian que la barra; lo comparten el buscador de apps (Super+D) y el portapapeles.
+- `@theme "/dev/null"` es imprescindible: sin él rofi mezcla su tema de fábrica (filas crema, texto oscuro).
+- Para probar el portapapeles sin mostrar lo copiado de verdad, poner un `cliphist` falso delante en el PATH.
+
 ## Ventanas (hypr/Keybinds.lua, sección 4)
 - Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.
 - Super+F completa, Shift+F maximiza, V flota, C centra, P fija (C y P solo flotantes), J gira la división, Alt+Tab ventana siguiente.

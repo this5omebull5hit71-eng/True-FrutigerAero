@@ -1,19 +1,38 @@
+/* ROFI — buscador de apps (Super + D) e historial del portapapeles (Super + Shift + V)
+   Estilo dark aero cian, a juego con la barra y el menú de atajos.
+   Colores: rgba(R, G, B, %). El blur lo pone Hyprland (WindowRules.lua, capa "rofi"). */
+
 configuration {
     modi: "drun,run";
     show-icons: true;
+    icon-theme: "breeze-dark";
     font: "JetBrainsMono Nerd Font 11";
-    display-drun: "✨ Apps";
-    drun-display-format: "{icon} {name}";
+    display-drun: "󰀻";
+    display-run: "󰆍";
+    drun-display-format: "{name}";
+    drun-match-fields: "name,generic,keywords";   /* no busca en el comando */
+    /* Ratón: la fila se marca al pasar por encima y se abre con un solo clic */
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
 }
 
+/* Descarta el tema de fábrica: sin esto rofi lo mezcla con este y salen filas
+   color crema y texto oscuro. Tiene que ir antes de los estilos. */
+@theme "/dev/null"
+
 * {
-    /* Variables de color y cristal */
-    background: rgba(0, 0, 0, 0.4);
-    background-alt: rgba(255, 255, 255, 0.1);
-    foreground: #ffffff;
-    accent: rgba(51, 204, 255, 0.5); /* Azul Frutiger */
-    border-color: rgba(0, 255, 153, 0.6); /* Verde menta */
-    
+    neon:       #00f2fe;
+    neon-borde: rgba(0, 242, 254, 75%);
+    neon-suave: rgba(0, 242, 254, 25%);
+    texto:      rgba(255, 255, 255, 90%);
+    texto-bajo: rgba(255, 255, 255, 45%);
+    fondo:      rgba(3, 16, 28, 65%);
+    fondo-caja: rgba(0, 10, 18, 45%);
+
+    /* Todo transparente salvo lo que se pinte abajo */
+    background-color: transparent;
+    text-color: @texto;
     border: 0;
     margin: 0;
     padding: 0;
@@ -21,67 +40,70 @@ configuration {
 }
 
 window {
-    width: 450px;
-    border-radius: 12px;
-    border: 2px solid;
-    border-color: @border-color;
-    background-color: @background;
+    width: 520px;
+    border: 1px solid;
+    border-color: @neon-borde;
+    border-radius: 22px;
+    background-color: @fondo;
+    /* Canto inferior iluminado, como las cápsulas de la barra */
+    background-image: linear-gradient(to bottom, rgba(0, 160, 200, 0%), rgba(0, 160, 200, 0%), rgba(0, 160, 200, 30%));
 }
 
 mainbox {
-    background-color: transparent;
-    padding: 15px;
+    padding: 18px;
+    spacing: 14px;
+    children: [ inputbar, message, listview ];
 }
 
+/* Cápsula de búsqueda */
 inputbar {
-    children: [prompt, entry];
-    background-color: @background-alt;
-    border-radius: 8px;
-    padding: 10px;
-    margin: 0 0 15px 0;
+    children: [ prompt, entry, num-filtered-rows ];
+    background-color: @fondo-caja;
+    border: 1px solid;
+    border-color: @neon-borde;
+    border-radius: 20px;
+    padding: 10px 16px;
+    spacing: 12px;
 }
-
-prompt {
-    background-color: transparent;
-    text-color: @foreground;
-    padding: 0 10px 0 0;
-}
-
+prompt { text-color: @neon; vertical-align: 0.5; }
 entry {
-    background-color: transparent;
-    text-color: @foreground;
-    placeholder: "Buscar...";
-    placeholder-color: rgba(255, 255, 255, 0.4);
+    placeholder: "Escribe para buscar…";
+    placeholder-color: @texto-bajo;
+    cursor-color: @neon;
+    vertical-align: 0.5;
 }
+num-filtered-rows { text-color: @texto-bajo; expand: false; vertical-align: 0.5; }
 
 listview {
-    background-color: transparent;
     columns: 1;
-    lines: 7;
+    lines: 8;
     spacing: 4px;
     scrollbar: false;
+    fixed-height: true;
 }
 
 element {
-    background-color: transparent;
-    text-color: @foreground;
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 8px 12px;
+    spacing: 12px;
+    border: 1px solid;
+    border-color: transparent;
+    border-radius: 12px;
+    cursor: pointer;
 }
-
-element.selected {
-    background-color: @accent;
-    text-color: #ffffff;
+/* Fila marcada: cristal cian con borde neón */
+element selected {
+    background-color: @neon-suave;
+    border-color: @neon-borde;
 }
-
-element-icon {
-    background-color: transparent;
-    size: 24px;
-    margin: 0 10px 0 0;
-}
-
+element-icon { size: 24px; background-color: transparent; cursor: inherit; }
 element-text {
     background-color: transparent;
     text-color: inherit;
     vertical-align: 0.5;
+    highlight: bold #00f2fe;   /* letras que coinciden con la búsqueda */
+    cursor: inherit;
 }
+
+message { padding: 4px 12px; }
+error-message { padding: 18px; }
+textbox { text-color: @texto; }
