@@ -16,7 +16,8 @@ Responde en español.
 - `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
 - `rofi/`, `dunst/` → lanzador y notificaciones.
-- `wlogout/` → menú de apagado (`layout` = botones y acciones, `style.css` = aspecto; de momento los de fábrica). No está enlazado en `~/.config`: la barra le pasa las rutas con `-l` y `-C`.
+- `wlogout/` → menú de apagado (`layout` = botones y acciones, `style.css` = aspecto en CSS de GTK3, `icons/` = SVG propios). No está enlazado en `~/.config`: la barra le pasa las rutas con `-l` y `-C`, y los márgenes en px (pensados para 1366x768).
+- `hypr/hyprlock.conf` → pantalla de bloqueo (formato `.conf`, no Lua). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
 - `zsh/.zshrc`
@@ -34,6 +35,7 @@ Responde en español.
 - Estilo "dark aero · solo cian" (variante C elegida por el usuario): `GlassCapsule` = fondo oscuro ~30 % opaco + brillo cian abajo + borde neón + línea de reflejo fina arriba. Halos con el componente `Halo` (anillos de 1 px cada vez más transparentes; sin MultiEffect para no gastar GPU). Workspace activo y reloj con halo; puntitos tipo LED.
 - Colores QML: `#AARRGGBB` (alfa delante; en CSS va detrás).
 - El blur lo pone Hyprland con `hl.layer_rule` (namespace `quickshell`, `ignore_alpha = 0.1`): el fondo de las cápsulas debe tener opacidad > 0.1 o no se desenfoca. `blur.size = 1` en Theme.lua da el blur sutil que quiere el usuario (es global: subirlo afecta a todas las ventanas).
+- En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: dunst = `notifications`, wlogout = `logout_dialog`. Se ven con `hyprctl layers`.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`.
 - Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
@@ -47,7 +49,8 @@ Responde en español.
 - Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
 
 ## Pendientes conocidos
-- wlogout: "Lock" no hace nada (usa `loginctl lock-session` y no hay hypridle escuchando; falta también `hyprlock.conf`) e "Hibernate" no está disponible (solo hay swap en zram).
+- Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
+- Suspender no bloquea la pantalla (no hay hypridle).
 - `WindowRules.lua`: las reglas de capas ya usan `hl.layer_rule`. Las de ventanas de kitty/dolphin siguen en texto (`windowrulev2 = {...}`): Hyprland las acepta sin error pero puede ignorarlas. Migrar a `hl.window_rule(...)` cuando se sepa el nombre de los campos de blur/opacidad.
 - Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.

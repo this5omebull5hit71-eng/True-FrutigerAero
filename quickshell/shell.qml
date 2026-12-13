@@ -186,7 +186,11 @@ PanelWindow {
     // execDetached: wlogout queda independiente y no se cierra si se reinicia la barra.
     readonly property string wlogoutDir: Quickshell.env("HOME") + "/True-Frutiger-Glass/wlogout/"
     function openPowerMenu() {
-        Quickshell.execDetached(["wlogout", "-l", wlogoutDir + "layout", "-C", wlogoutDir + "style.css"]);
+        Quickshell.execDetached(["wlogout",
+            "-l", wlogoutDir + "layout", "-C", wlogoutDir + "style.css",
+            "-b", "5",                  // 5 botones en una sola fila
+            // Márgenes en px, pensados para la pantalla de 1366x768
+            "-L", "193", "-R", "193", "-T", "286", "-B", "286"]);
     }
 
     // --- Reproductor (MPRIS): el que esté sonando, o el primero ---
