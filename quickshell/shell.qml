@@ -380,6 +380,34 @@ PanelWindow {
             }
         }
 
+        // ========================================================
+        // IA PERSONAL (FUTURO) — de momento SOLO VISUAL, no hace nada
+        // Dibujo: assets/ai-mask.svg (máscara agrietada con ojo de estrella)
+        //
+        // TODO, cuando exista la IA:
+        //   1. Clic: añadir aquí dentro un MouseArea que abra su panel/chat:
+        //        MouseArea {
+        //            anchors.fill: parent
+        //            cursorShape: Qt.PointingHandCursor
+        //            onClicked: { /* abrir el panel de la IA */ }
+        //        }
+        //   2. Estados: cambiar border.color o la opacidad según si está
+        //      escuchando, pensando o en reposo.
+        // ========================================================
+        GlassCapsule {
+            id: aiCapsule
+            Layout.leftMargin: 6
+            implicitWidth: 40   // igual que el alto = círculo
+
+            Image {
+                anchors.centerIn: parent
+                width: 26; height: 26
+                source: "assets/ai-mask.svg"
+                sourceSize: Qt.size(52, 52)   // al doble, para que se vea nítida
+                smooth: true
+            }
+        }
+
         // ESPACIADOR IZQUIERDO (Para empujar el reproductor al centro exacto)
         Item { Layout.fillWidth: true }
 
