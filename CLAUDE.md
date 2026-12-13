@@ -51,7 +51,7 @@ Responde en español.
 ## Servicios de arranque (hypr/Startup.lua)
 - Agente de permisos: `polkit-kde-authentication-agent-1`, lanzado sin `QT_STYLE_OVERRIDE` (con `kvantum` las apps QtQuick fallan: "module kvantum is not installed"). Probar: `pkexec true`.
 - `hypridle` (hypr/hypridle.conf): solo bloquea al suspender o con `loginctl lock-session`; no hay tiempo de inactividad.
-- Portapapeles: `wl-paste --watch cliphist store` + `hypr/scripts/clipboard.sh` (Super+Alt+V, rofi). Requiere el paquete `cliphist`. Historial sin cifrar en `~/.cache/cliphist`.
+- Portapapeles: `wl-paste --watch cliphist store` + `hypr/scripts/clipboard.sh` (Super+Shift+V, rofi). Requiere el paquete `cliphist`. Historial sin cifrar en `~/.cache/cliphist`.
 
 ## Ventanas (hypr/Keybinds.lua, sección 4)
 - Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.

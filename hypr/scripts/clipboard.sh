@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Historial del portapapeles (Super + Alt + V): lista en rofi lo copiado y lo vuelve a copiar.
+# Historial del portapapeles (Super + Shift + V): lista en rofi lo copiado y lo vuelve a copiar.
 # Lo guarda cliphist (Startup.lua lanza "wl-paste --watch cliphist store").
 # Ojo: el historial queda en ~/.cache/cliphist, sin cifrar. La primera opción lo borra.
 

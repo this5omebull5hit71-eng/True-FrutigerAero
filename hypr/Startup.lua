@@ -8,7 +8,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("env -u QT_STYLE_OVERRIDE QT_QUICK_CONTROLS_STYLE=Fusion /usr/lib/polkit-kde-authentication-agent-1")
     -- Bloquea la pantalla antes de suspender (hypr/hypridle.conf)
     hl.exec_cmd("hypridle")
-    -- Historial del portapapeles, texto e imágenes (Super + Alt + V). Guarda los últimos 100.
+    -- Historial del portapapeles, texto e imágenes (Super + Shift + V). Guarda los últimos 100.
     hl.exec_cmd("command -v cliphist && exec wl-paste --type text  --watch cliphist -max-items 100 store")
     hl.exec_cmd("command -v cliphist && exec wl-paste --type image --watch cliphist -max-items 100 store")
 end)
