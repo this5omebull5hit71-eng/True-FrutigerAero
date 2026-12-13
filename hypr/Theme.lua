@@ -47,6 +47,8 @@ hl.config({
             ignore_opacity    = true,  -- CRUCIAL: Mantiene el blur visible sin importar la transparencia del tema
             vibrancy          = 0.0,   -- Ajustado en 0.0 elimina la sobreexposición de luz blanca saturada
             vibrancy_darkness = 0.9,   -- Mantiene el contraste oscuro para leer bien la terminal
+            popups            = false, -- RENDIMIENTO: sin blur en menús contextuales/tooltips
+            special           = false, -- RENDIMIENTO: sin blur extra en el workspace especial
         },
     },
 
@@ -70,6 +72,12 @@ hl.config({
         force_default_wallpaper = -1,    -- Desactiva el fondo por defecto de Hyprland (-1 usa el sistema)
         disable_hyprland_logo   = false, -- Muestra/oculta el logo o mascota de Hyprland al inicio
 	font_family             = "JetBrainsMono Nerd Font",
+    },
+
+    -- RENDIMIENTO: juegos/vídeo en pantalla completa se envían directo a la pantalla
+    -- sin pasar por el compositor (2 = automático, solo cuando la app lo soporta)
+    render = {
+        direct_scanout = 2,
     },
 
     -- Configuración de periféricos de entrada (Teclado y Touchpad)

@@ -1,0 +1,53 @@
+# True-Frutiger-Glass
+
+Rice de escritorio con estética **Frutiger Aero + liquid glass** para Arch Linux con Hyprland.
+Responde en español.
+
+## Hardware (importante para el rendimiento)
+- Intel Core i5 vPro de 8.ª generación, gráficos integrados (sin GPU dedicada)
+- 16 GB de RAM
+- Prioriza efectos baratos: evita animaciones infinitas, blur en exceso y redibujados continuos.
+
+## Estructura del repo
+- `hypr/` → config de Hyprland **en Lua** (API `hl.*`, no el formato `.conf` clásico).
+  - `hyprland.lua` hace `require` de: Monitors, ENVs, Startup, Theme, Animations, Keybinds, WindowRules.
+  - `scripts/gamemode.sh` → modo gaming (Super+G, se alterna): activa Feral GameMode (`gamemoded -r`), apaga blur/animaciones, cierra `waywallen-layer-shell` (el renderer se apaga solo), pausa la barra por IPC (`quickshell ipc call bar gamemode true|false`: cava + flotación), dunst y hypridle. Estado en `$XDG_RUNTIME_DIR/hypr_gamemode.state`.
+  - Ojo al matar procesos: usar `pgrep/pkill -x <nombre corto>` (máx. 15 letras, p. ej. `waywallen-layer`), nunca `-f`, que coincide con el propio comando.
+- `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
+- `waybar/` → barra antigua; **no se inicia** en Startup.lua.
+- `rofi/`, `dunst/` → lanzador y notificaciones.
+- `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
+- `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
+- `zsh/.zshrc`
+
+## Enlaces simbólicos
+- `~/.config/hypr` → `~/True-Frutiger-Glass/hypr` (editar en el repo = editar la config real).
+
+## Cómo probar cambios
+- Hyprland: `hyprctl reload` y luego `hyprctl configerrors` (debe salir vacío).
+  - Ojo: algunas claves del formato `.conf` no existen en la API Lua (p. ej. `misc.vfr` da error). Verifica siempre con `configerrors`.
+- Quickshell: `pkill quickshell; quickshell` (o Super+R) y revisa los errores QML en la salida.
+- Capturas para revisar el look: `grim ~/captura.png` (o `grim -g "$(slurp)"`).
+
+## Estado de la barra (quickshell/shell.qml)
+- Estilo "dark aero · solo cian" (variante C elegida por el usuario): `GlassCapsule` = fondo oscuro ~30 % opaco + brillo cian abajo + borde neón + línea de reflejo fina arriba. Halos con el componente `Halo` (anillos de 1 px cada vez más transparentes; sin MultiEffect para no gastar GPU). Workspace activo y reloj con halo; puntitos tipo LED.
+- Colores QML: `#AARRGGBB` (alfa delante; en CSS va detrás).
+- El blur lo pone Hyprland con `hl.layer_rule` (namespace `quickshell`, `ignore_alpha = 0.1`): el fondo de las cápsulas debe tener opacidad > 0.1 o no se desenfoca. `blur.size = 1` en Theme.lua da el blur sutil que quiere el usuario (es global: subirlo afecta a todas las ventanas).
+- Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
+- Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`.
+- Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
+- Icono de IA personal (`aiCapsule`, a la izquierda de los workspaces; dibujo en `quickshell/assets/ai-mask.svg`): solo visual por ahora. El usuario quiere convertirlo en su IA personal más adelante; los pasos están en un TODO en el QML.
+- Visualizador cava: real (30 fps, sleep_timer=2). Nº de barras = `cavaBars` en `mediaCapsule` (ahora 10): se pasa a cava y un `Repeater` dibuja las barras. Lanzado con `exec setpriv --pdeathsig TERM ...` para que no queden cava huérfanos al reiniciar Quickshell.
+- Reloj: real (`SystemClock`, precisión de minutos).
+- Volumen: real (Quickshell.Services.Pipewire, `root.volText`).
+- Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
+- WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
+- Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena o el primero).
+
+## Pendientes conocidos
+- `WindowRules.lua`: las reglas de capas ya usan `hl.layer_rule`. Las de ventanas de kitty/dolphin siguen en texto (`windowrulev2 = {...}`): Hyprland las acepta sin error pero puede ignorarlas. Migrar a `hl.window_rule(...)` cuando se sepa el nombre de los campos de blur/opacidad.
+- Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
+- El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
+
+## Git
+- Rama `main`, remoto en GitHub. Haz commits pequeños y descriptivos.
