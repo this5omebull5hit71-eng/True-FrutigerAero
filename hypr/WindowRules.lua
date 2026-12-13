@@ -29,19 +29,34 @@ hl.window_rule({
 })
 
 ----------------------------------------------------------------------------------------
--- REGLAS DE CRISTAL / BLUR (KITTY & DOLPHIN)
+-- CRISTAL EN KITTY Y DOLPHIN: no necesitan regla. El blur se aplica a toda ventana
+--   transparente (Theme.lua) y ellas ponen su transparencia (kitty: background_opacity;
+--   Dolphin: tema de Kvantum). Añadir opacity aquí hace ilegible el texto de Dolphin.
 ----------------------------------------------------------------------------------------
-hl.config({
-    windowrulev2 = {
-        -- Reglas para la terminal Kitty
-        "blur, class:^(kitty)$",
-        "ignorezero, class:^(kitty)$",
-        
-        -- Reglas para el gestor de archivos Dolphin (Blur + Opacidad de Cristal)
-        "blur, class:^(org.kde.dolphin)$",
-        "ignorezero, class:^(org.kde.dolphin)$",
-        "opacity 0.80 0.70, class:^(org.kde.dolphin)$"
-    }
+
+----------------------------------------------------------------------------------------
+-- VENTANAS QUE SE ABREN FLOTANDO Y CENTRADAS (diálogos y ajustes pequeños)
+----------------------------------------------------------------------------------------
+local flotantes = {
+    { name = "float-dialogos",  match = { title = "^(Open File|Open Folder|Select a File|Save As|File Upload|Abrir archivo|Abrir carpeta|Guardar como).*" } },
+    { name = "float-portal",    match = { class = "^(xdg-desktop-portal-gtk|org.freedesktop.impl.portal.desktop.kde)$" } },
+    { name = "float-bluetooth", match = { class = "^(blueman-manager|.blueman-manager-wrapped)$" } },
+    { name = "float-audio",     match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol)$" } },
+    { name = "float-red",       match = { class = "^nm-connection-editor$" } },
+    { name = "float-polkit",    match = { class = "^org.kde.polkit-kde-authentication-agent-1$" } },
+}
+for _, r in ipairs(flotantes) do
+    hl.window_rule({ name = r.name, match = r.match, float = true, center = true })
+end
+
+-- Vídeo en ventanita (Picture-in-Picture): flotante, fijo en todos los workspaces, abajo a la derecha
+hl.window_rule({
+    name  = "pip",
+    match = { title = "^([Pp]icture.in.[Pp]icture|Imagen en imagen).*" },
+    float = true,
+    pin   = true,
+    size  = { "(monitor_w*0.28)", "(monitor_h*0.28)" },
+    move  = { "(monitor_w*0.70)", "(monitor_h*0.67)" },
 })
 
 ----------------------------------------------------------------------------------------

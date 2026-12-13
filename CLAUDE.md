@@ -48,10 +48,18 @@ Responde en español.
 - Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena o el primero).
 - Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
 
+## Ventanas (hypr/Keybinds.lua, sección 4)
+- Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.
+- Super+F completa, Shift+F maximiza, V flota, C centra, P fija (C y P solo flotantes), J gira la división, Alt+Tab ventana siguiente.
+- Super+T grupo (pestañas), Super+Tab pestaña siguiente. Super+S cajón (workspace especial `cajon`), Super+Alt+S envía la ventana allí sin abrirlo.
+- Super + rueda y 3 dedos en el touchpad cambian de workspace. Ocupados: Super+M sale de la sesión al instante.
+- Reglas de ventana: `hl.window_rule({ name, match = { class/title }, float, center, pin, opacity = "0.80 0.70", size/move = { "(monitor_w*0.5)", ... } })`. El formato `windowrulev2` en texto se ignora.
+- Probar una acción: `hyprctl dispatch 'hl.dsp.window.center()'`.
+
 ## Pendientes conocidos
+- Dolphin: texto oscuro sobre fondo oscuro (tema de Kvantum ya transparente; no sumarle `opacity`). Además ENVs.lua pide `qt5ct` y lo instalado es `qt6ct`.
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - Suspender no bloquea la pantalla (no hay hypridle).
-- `WindowRules.lua`: las reglas de capas ya usan `hl.layer_rule`. Las de ventanas de kitty/dolphin siguen en texto (`windowrulev2 = {...}`): Hyprland las acepta sin error pero puede ignorarlas. Migrar a `hl.window_rule(...)` cuando se sepa el nombre de los campos de blur/opacidad.
 - Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
 

@@ -17,7 +17,14 @@ hl.config({
             inactive_border = "rgba(595959aa)",
         },
 
-        resize_on_border = false, -- Desactiva redimensionar ventanas arrastrando sus bordes
+        resize_on_border = true,  -- Permite cambiar el tamaño arrastrando el borde, sin tecla
+        -- Imán: las ventanas flotantes se pegan a los bordes y entre ellas al arrastrarlas
+        snap = {
+            enabled      = true,
+            window_gap   = 10,   -- Distancia (px) a otra ventana a partir de la que se pega
+            monitor_gap  = 10,   -- Lo mismo con el borde de la pantalla
+            respect_gaps = true, -- Deja los mismos huecos que las ventanas en mosaico
+        },
         allow_tearing    = false, -- Desactiva el "tearing" de pantalla (evita fallos visuales)
         layout           = "dwindle", -- Algoritmo de organización (Dwindle organiza ventanas en espiral)
     },
@@ -49,6 +56,22 @@ hl.config({
             vibrancy_darkness = 0.9,   -- Mantiene el contraste oscuro para leer bien la terminal
             popups            = false, -- RENDIMIENTO: sin blur en menús contextuales/tooltips
             special           = false, -- RENDIMIENTO: sin blur extra en el workspace especial
+        },
+    },
+
+    -- Grupos (Super + T): barra de pestañas en cian, como el resto del rice
+    group = {
+        col = {
+            border_active   = "rgba(00f2feee)",
+            border_inactive = "rgba(595959aa)",
+        },
+        groupbar = {
+            font_size  = 10,
+            text_color = "rgba(ffffffff)",
+            col = {
+                active   = "rgba(00f2fecc)",
+                inactive = "rgba(0a1a2299)",
+            },
         },
     },
 
