@@ -128,6 +128,59 @@ PanelWindow {
     }
     property string volText: volPct < 0 ? "--" : (volMuted ? "Mute" : volPct + "%")
 
+    // --- Brillo de pantalla (intel_backlight) ---
+    // Se LEE vigilando el archivo del kernel (sin sondeo) y se CAMBIA con
+    // brightnessctl, porque ese archivo solo lo puede escribir root.
+    readonly property string briDir: "/sys/class/backlight/intel_backlight/"
+    readonly property int briMin: 5        // % mínimo: evita dejar la pantalla en negro
+    property int briPct: -1                // % que se muestra (-1 = sin datos)
+    property int briSent: -1               // último % enviado a brightnessctl
+    property real briAccum: 0              // scroll acumulado que aún no llega al 1 %
+
+    FileView { id: briMaxFile; path: root.briDir + "max_brightness"; blockLoading: true }
+    FileView {
+        id: briFile
+        path: root.briDir + "brightness"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.readBrightness()
+    }
+    function readBrightness() {
+        // Mientras haces scroll manda el valor local; si no, el número saltaría
+        if (briProc.running) return;
+        const max = parseInt(briMaxFile.text());
+        const cur = parseInt(briFile.text());
+        if (max > 0 && !isNaN(cur)) briPct = Math.round(cur * 100 / max);
+    }
+
+    // Un solo proceso a la vez: si sigues haciendo scroll, al terminar envía el último valor
+    Process {
+        id: briProc
+        onExited: {
+            if (root.briPct !== root.briSent) root.sendBrightness();
+            else briFile.reload();
+        }
+    }
+    function sendBrightness() {
+        if (briProc.running) return;
+        briSent = briPct;
+        briProc.command = ["brightnessctl", "-q", "-d", "intel_backlight", "set", briPct + "%"];
+        briProc.running = true;
+    }
+    // delta: 120 = una muesca de ratón = 5 %. El touchpad manda deltas pequeños y se suman.
+    function scrollBrightness(delta) {
+        if (briPct < 0) return;
+        briAccum += delta / 24;
+        const step = Math.trunc(briAccum);
+        if (step === 0) return;
+        briAccum -= step;
+        const next = Math.max(briMin, Math.min(100, briPct + step));
+        if (next === briPct) return;
+        briPct = next;
+        sendBrightness();
+    }
+    property string briIcon: icon(briPct < 34 ? 0xF00DE : (briPct < 67 ? 0xF00DF : 0xF00E0))
+
     // --- Reproductor (MPRIS): el que esté sonando, o el primero ---
     property var player: {
         const ps = Mpris.players.values;
@@ -468,6 +521,41 @@ PanelWindow {
                         font.bold: true
                         font.pixelSize: 12
                         font.family: root.fontFam
+                    }
+                }
+
+                // Brillo: scroll (rueda o dos dedos en el touchpad) para subir/bajar
+                MouseArea {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.briPct >= 0
+                    implicitWidth: briRow.implicitWidth
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                    onWheel: (wheel) => root.scrollBrightness(wheel.angleDelta.y)
+                    onExited: root.briAccum = 0
+
+                    Row {
+                        id: briRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.briIcon
+                            color: parent.parent.containsMouse ? "#bffcff" : root.neon
+                            style: Text.Outline
+                            styleColor: "#4000f2fe"
+                            font.pixelSize: 16
+                            font.family: root.fontFam
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.briPct + "%"
+                            color: "#e6faff"
+                            font.bold: true
+                            font.pixelSize: 12
+                            font.family: root.fontFam
+                        }
                     }
                 }
 
