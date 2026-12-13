@@ -11,7 +11,7 @@ Responde en español.
 ## Estructura del repo
 - `hypr/` → config de Hyprland **en Lua** (API `hl.*`, no el formato `.conf` clásico).
   - `hyprland.lua` hace `require` de: Monitors, ENVs, Startup, Theme, Animations, Keybinds, WindowRules.
-  - `scripts/gamemode.sh` → modo gaming (Super+G, se alterna): activa Feral GameMode (`gamemoded -r`), apaga blur/animaciones, cierra `waywallen-layer-shell` (el renderer se apaga solo), pausa la barra por IPC (`quickshell ipc call bar gamemode true|false`: cava + flotación), dunst y hypridle. Estado en `$XDG_RUNTIME_DIR/hypr_gamemode.state`.
+  - `scripts/gamemode.sh` → modo gaming (Super+G, se alterna): activa Feral GameMode (`gamemoded -r`), apaga blur/animaciones, cierra `waywallen-layer-shell` (el renderer se apaga solo), pausa la barra por IPC (`quickshell ipc call bar gamemode true|false`: cava + flotación) y dunst. No pausa hypridle: suspender jugando dejaría la sesión sin bloquear. Estado en `$XDG_RUNTIME_DIR/hypr_gamemode.state`.
   - Ojo al matar procesos: usar `pgrep/pkill -x <nombre corto>` (máx. 15 letras, p. ej. `waywallen-layer`), nunca `-f`, que coincide con el propio comando.
 - `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
@@ -48,6 +48,11 @@ Responde en español.
 - Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena o el primero).
 - Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
 
+## Servicios de arranque (hypr/Startup.lua)
+- Agente de permisos: `polkit-kde-authentication-agent-1`, lanzado sin `QT_STYLE_OVERRIDE` (con `kvantum` las apps QtQuick fallan: "module kvantum is not installed"). Probar: `pkexec true`.
+- `hypridle` (hypr/hypridle.conf): solo bloquea al suspender o con `loginctl lock-session`; no hay tiempo de inactividad.
+- Portapapeles: `wl-paste --watch cliphist store` + `hypr/scripts/clipboard.sh` (Super+Alt+V, rofi). Requiere el paquete `cliphist`. Historial sin cifrar en `~/.cache/cliphist`.
+
 ## Ventanas (hypr/Keybinds.lua, sección 4)
 - Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.
 - Super+F completa, Shift+F maximiza, V flota, C centra, P fija (C y P solo flotantes), J gira la división, Alt+Tab ventana siguiente.
@@ -63,9 +68,8 @@ Responde en español.
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
 ## Pendientes conocidos
-- Dolphin: texto oscuro sobre fondo oscuro (tema de Kvantum ya transparente; no sumarle `opacity`). Además ENVs.lua pide `qt5ct` y lo instalado es `qt6ct`.
+- Dolphin: texto oscuro sobre fondo oscuro (tema de Kvantum ya transparente; no sumarle `opacity`). ENVs.lua pide `qt5ct`, y es correcto: qt6ct también responde a ese nombre.
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
-- Suspender no bloquea la pantalla (no hay hypridle).
 - Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
 

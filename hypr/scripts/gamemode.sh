@@ -7,7 +7,8 @@
 #   3. Fondo animado   -> se cierra waywallen-layer-shell (waywallen apaga el renderer solo)
 #   4. Barra           -> Quickshell pausa cava y la flotación del workspace
 #   5. Notificaciones  -> dunst en pausa (se guardan y salen al terminar)
-#   6. hypridle        -> en pausa, para que no se bloquee la pantalla jugando con mando
+#
+# hypridle sigue activo: solo bloquea al suspender, no por inactividad.
 #
 # No toca nada que use el juego: ni audio (PipeWire), ni red, ni Steam, ni la GPU.
 # El estado vive en $XDG_RUNTIME_DIR, que se borra al reiniciar.
@@ -50,12 +51,6 @@ enable_gamemode() {
 
     # 5. Notificaciones
     command -v dunstctl >/dev/null 2>&1 && dunstctl set-paused true
-
-    # 6. hypridle
-    if pgrep -x hypridle >/dev/null 2>&1; then
-        pkill -STOP -x hypridle
-        echo "hypridle_stopped" >> "$STATE_FILE"
-    fi
 }
 
 disable_gamemode() {
@@ -78,9 +73,6 @@ disable_gamemode() {
 
     # 5. Notificaciones
     command -v dunstctl >/dev/null 2>&1 && dunstctl set-paused false
-
-    # 6. hypridle
-    grep -q "hypridle_stopped" "$STATE_FILE" && pkill -CONT -x hypridle
 
     rm -f "$STATE_FILE"
     notify "Modo Gaming" "DESACTIVADO: entorno restaurado." "video-display"
