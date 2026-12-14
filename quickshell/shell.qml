@@ -39,6 +39,8 @@ PanelWindow {
         function media(): void { root.toggleMedia(); }
         // Lo mismo con el calendario
         function calendar(): void { root.toggleCalendar(); }
+        // Historial de avisos
+        function notifs(): void { root.toggleNotifs(); }
     }
 
     // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)
@@ -299,11 +301,16 @@ PanelWindow {
     // PANEL DEL REPRODUCTOR — el dibujo está en MediaPanel.qml
     // Como el menú de atajos: cerrado no existe.
     // ========================================================
-    function toggleMedia() {
-        if (calLoader.active) calLoader.item.close();   // un panel a la vez
-        if (mediaLoader.active) mediaLoader.item.close();
-        else mediaLoader.active = true;
+    // Un panel a la vez: abrir uno cierra los otros
+    function togglePanel(loader) {
+        for (const l of [mediaLoader, calLoader, notifLoader])
+            if (l !== loader && l.active) l.item.close();
+        if (loader.active) loader.item.close();
+        else loader.active = true;
     }
+    function toggleMedia() { togglePanel(mediaLoader); }
+    function toggleCalendar() { togglePanel(calLoader); }
+    function toggleNotifs() { togglePanel(notifLoader); }
     LazyLoader {
         id: mediaLoader
         MediaPanel {
@@ -315,11 +322,6 @@ PanelWindow {
     }
 
     // CALENDARIO (clic en la fecha) — el dibujo está en CalendarPanel.qml
-    function toggleCalendar() {
-        if (mediaLoader.active) mediaLoader.item.close();
-        if (calLoader.active) calLoader.item.close();
-        else calLoader.active = true;
-    }
     LazyLoader {
         id: calLoader
         CalendarPanel {
@@ -328,6 +330,27 @@ PanelWindow {
             animate: root.ambientMotion
             centerX: clockPill.mapToItem(null, clockPill.width / 2, 0).x
             onFinished: Qt.callLater(() => calLoader.active = false)
+        }
+    }
+
+    // ========================================================
+    // NOTIFICACIONES — NotifStore (datos), NotifPopups (los que saltan),
+    // NotifPanel (historial) y NotifCard (la tarjeta)
+    // ========================================================
+    NotifStore { id: notifs; gameMode: root.gameMode; panelOpen: notifLoader.active }
+    LazyLoader {
+        active: notifs.popups.length > 0
+        NotifPopups { store: notifs; animate: root.ambientMotion }
+    }
+    LazyLoader {
+        id: notifLoader
+        NotifPanel {
+            store: notifs
+            now: sysClock.date
+            barWindow: root
+            animate: root.ambientMotion
+            centerX: bellMouse.mapToItem(null, bellMouse.width / 2, 0).x
+            onFinished: Qt.callLater(() => notifLoader.active = false)
         }
     }
 
@@ -644,6 +667,40 @@ PanelWindow {
                             font.pixelSize: 12
                             font.family: root.fontFam
                         }
+                    }
+                }
+
+                // Campana: clic izq. = historial de avisos, clic der. = no molestar
+                MouseArea {
+                    id: bellMouse
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: bellIcon.implicitWidth
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: (m) => {
+                        if (m.button === Qt.RightButton) notifs.dnd = !notifs.dnd;
+                        else root.toggleNotifs();
+                    }
+                    Text {
+                        id: bellIcon
+                        anchors.centerIn: parent
+                        text: root.icon(notifs.dnd ? 0xF009B : 0xF009A)
+                        color: bellMouse.containsMouse ? "#bffcff" : (notifs.dnd ? "#806fb4c8" : root.neon)
+                        style: Text.Outline
+                        styleColor: "#4000f2fe"
+                        font.pixelSize: 16
+                        font.family: root.fontFam
+                    }
+                    // Puntito LED: hay avisos sin ver
+                    Rectangle {
+                        visible: notifs.unread > 0
+                        x: parent.width - 4; y: 10
+                        width: 6; height: 6; radius: 3
+                        color: "#ffffff"
+                        Halo { spread: 1; border.color: "#e600f2fe" }
+                        Halo { spread: 2; border.color: "#6600f2fe" }
                     }
                 }
 

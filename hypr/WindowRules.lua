@@ -101,8 +101,9 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name  = "blur-dunst",
-    match = { namespace = "^notifications$" },   -- así se llama la capa de dunst
+    name  = "blur-avisos",
+    match = { namespace = "^quickshell-notif$" },   -- quickshell/NotifPopups.qml
+    no_anim = true,   -- la animación ya la pone Quickshell
     blur  = true,
     ignore_alpha = 0.1,
 })

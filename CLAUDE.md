@@ -11,11 +11,11 @@ Responde en español.
 ## Estructura del repo
 - `hypr/` → config de Hyprland **en Lua** (API `hl.*`, no el formato `.conf` clásico).
   - `hyprland.lua` hace `require` de: Monitors, ENVs, Startup, Theme, Animations, Keybinds, WindowRules.
-  - `scripts/gamemode.sh` → modo gaming (Super+G, se alterna): activa Feral GameMode (`gamemoded -r`), apaga blur/animaciones, cierra `waywallen-layer-shell` (el renderer se apaga solo), pausa la barra por IPC (`quickshell ipc call bar gamemode true|false`: cava + flotación) y dunst. No pausa hypridle: suspender jugando dejaría la sesión sin bloquear. Estado en `$XDG_RUNTIME_DIR/hypr_gamemode.state`.
+  - `scripts/gamemode.sh` → modo gaming (Super+G, se alterna): activa Feral GameMode (`gamemoded -r`), apaga blur/animaciones, cierra `waywallen-layer-shell` (el renderer se apaga solo), pausa la barra por IPC (`quickshell ipc call bar gamemode true|false`: cava, flotación y avisos). No pausa hypridle: suspender jugando dejaría la sesión sin bloquear. Estado en `$XDG_RUNTIME_DIR/hypr_gamemode.state`.
   - Ojo al matar procesos: usar `pgrep/pkill -x <nombre corto>` (máx. 15 letras, p. ej. `waywallen-layer`), nunca `-f`, que coincide con el propio comando.
 - `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
-- `rofi/`, `dunst/` → lanzador y notificaciones.
+- `rofi/` → lanzador. `dunst/` → notificaciones antiguas, **sin uso** (ahora las hace Quickshell).
 - `wlogout/` → menú de apagado (`layout` = botones y acciones, `style.css` = aspecto en CSS de GTK3, `icons/` = SVG propios). No está enlazado en `~/.config`: la barra le pasa las rutas con `-l` y `-C`, y los márgenes en px (pensados para 1366x768).
 - `hypr/hyprlock.conf` → pantalla de bloqueo (formato `.conf`, no Lua). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
@@ -35,7 +35,7 @@ Responde en español.
 - Estilo "dark aero · solo cian" (variante C elegida por el usuario): `GlassCapsule` = fondo oscuro ~30 % opaco + brillo cian abajo + borde neón + línea de reflejo fina arriba. Halos con el componente `Halo` (anillos de 1 px cada vez más transparentes; sin MultiEffect para no gastar GPU). Workspace activo y reloj con halo; puntitos tipo LED.
 - Colores QML: `#AARRGGBB` (alfa delante; en CSS va detrás).
 - El blur lo pone Hyprland con `hl.layer_rule` (namespace `quickshell`, `ignore_alpha = 0.1`): el fondo de las cápsulas debe tener opacidad > 0.1 o no se desenfoca. `blur.size = 1` en Theme.lua da el blur sutil que quiere el usuario (es global: subirlo afecta a todas las ventanas).
-- En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: dunst = `notifications`, wlogout = `logout_dialog`. Se ven con `hyprctl layers`.
+- En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: avisos = `quickshell-notif`, wlogout = `logout_dialog`. Se ven con `hyprctl layers`.
 - `mediaCapsule` (centro) va fuera del `RowLayout`, con `anchors.centerIn: parent`, para quedar centrada en la pantalla aunque los lados midan distinto.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`.
@@ -94,6 +94,13 @@ Responde en español.
 ## Clics en la barra
 - Workspace: izq. = ir, der. = btop (`barra-btop`, flotante y sin tomar el foco). Volumen: izq. = pavucontrol, der. = silenciar, scroll = ±5 %. Red: nmtui (`barra-nmtui`). Fecha: calendario. Centro: reproductor.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`; pavucontrol va oscuro con `GTK_THEME`.
+
+## Notificaciones (quickshell/Notif*.qml)
+- `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial, sobre GlassPanel), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.
+- Todo en cian; los urgentes en rojo suave y no caducan. En modo gaming no salta ninguno: van al historial.
+- dunst está enmascarado (`systemctl --user mask --now dunst.service`): si no, D-Bus lo arranca solo y le quita el puesto a Quickshell. Hay que repetirlo en una instalación nueva. Volver a dunst: `unmask` y quitar `NotifStore` de shell.qml.
+- Seguridad: los textos van en `PlainText` y solo se cargan imágenes locales; un aviso nunca descarga nada. `expireTimeout` llega en milisegundos.
+- Probar clics en un workspace vacío (8): si la zona de clic falla, atraviesan a la ventana de debajo.
 
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".

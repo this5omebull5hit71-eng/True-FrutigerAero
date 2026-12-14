@@ -6,7 +6,7 @@
 #   2. Hyprland        -> sin animaciones, blur, sombras, bordes redondeados ni huecos
 #   3. Fondo animado   -> se cierra waywallen-layer-shell (waywallen apaga el renderer solo)
 #   4. Barra           -> Quickshell pausa cava y la flotación del workspace
-#   5. Notificaciones  -> dunst en pausa (se guardan y salen al terminar)
+#   5. Notificaciones  -> no saltan: van al historial de la campana (lo hace el paso 4)
 #
 # hypridle sigue activo: solo bloquea al suspender, no por inactividad.
 #
@@ -46,11 +46,8 @@ enable_gamemode() {
         echo "waywallen_stopped" >> "$STATE_FILE"
     fi
 
-    # 4. Barra: pausa cava y animaciones por IPC
+    # 4. Barra: pausa cava, animaciones y avisos por IPC
     quickshell ipc call bar gamemode true >/dev/null 2>&1
-
-    # 5. Notificaciones
-    command -v dunstctl >/dev/null 2>&1 && dunstctl set-paused true
 }
 
 disable_gamemode() {
@@ -70,9 +67,6 @@ disable_gamemode() {
 
     # 4. Barra
     quickshell ipc call bar gamemode false >/dev/null 2>&1
-
-    # 5. Notificaciones
-    command -v dunstctl >/dev/null 2>&1 && dunstctl set-paused false
 
     rm -f "$STATE_FILE"
     notify "Modo Gaming" "DESACTIVADO: entorno restaurado." "video-display"
