@@ -10,7 +10,7 @@ hl.on("hyprland.start", function ()
         ["gtk-theme"]    = "Adwaita-dark",
         ["accent-color"] = "teal",          -- lo más parecido al cian que ofrece GNOME
         ["icon-theme"]   = "breeze-dark",   -- los mismos iconos que Dolphin
-        ["cursor-theme"] = "Chrome Glass Remastered",
+        ["cursor-theme"] = "TrueFrutiger-Gota",
         ["cursor-size"]  = "32",
         ["font-name"]    = "JetBrainsMono Nerd Font 10",
     }) do

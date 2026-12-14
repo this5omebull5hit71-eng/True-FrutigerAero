@@ -74,8 +74,9 @@ Responde en español.
 - Enlaces: `~/.config/Kvantum` → `kvantum/`; `~/.config/kdeglobals`, `~/.config/qt6ct/qt6ct.conf` y `~/.local/share/color-schemes/TrueFrutiger.colors` → `qt/`. En `~/.config/dolphinrc`: `[UiSettings] ColorScheme=TrueFrutiger` (no está en el repo).
 - No sumar `opacity` de Hyprland: la transparencia ya la pone el tema. Probar: `kvantumpreview`. Los cambios se ven al reabrir la app.
 
-## Cursor y apps GTK (gtk/, hypr/ENVs.lua, hypr/Startup.lua)
-- Cursor: **Chrome Glass Remastered** v2.0.0, 32 px (elegido por el usuario: https://www.gnome-look.org/p/2381050). Va en `~/.local/share/icons/`, **no en el repo**: el dibujo es de RPGFX y la licencia MIT solo cubre el código. Instalar: descargar `ChromeGlassRemastered-linux.tar.xz` de https://github.com/mikedigriz/Chrome-Glass-Remastered-cursors/releases y `tar -xf` en esa carpeta. Cambiar en caliente: `hyprctl setcursor "Nombre" 32`.
+## Cursor y apps GTK (cursor/, gtk/, hypr/ENVs.lua, hypr/Startup.lua)
+- Cursor: **Gota de cristal** (`TrueFrutiger-Gota`, 32 px), dibujo propio elegido por el usuario (probó Chrome Glass Remastered, plateado, y no le gustó). Todo sale de `cursor/crear.py`: dibuja 25 formas y las instala en `~/.local/share/icons/` como hyprcursor (Hyprland) y Xcursor (apps). Tarda ~25 s; en una instalación nueva hay que ejecutarlo una vez. Ver cambios: `python3 cursor/crear.py` y `hyprctl setcursor TrueFrutiger-Gota 32`.
+- Al añadir una forma, poner en `CURSORES` la punta (cuadrícula de 32) y los otros nombres con que la piden las apps. Capturar con cursor: `grim -c`.
 - El nombre del cursor está en ENVs.lua, Startup.lua y los dos `settings.ini`.
 - Apps GTK: Adwaita oscuro por `gsettings` (Startup.lua) + `gtk/gtk-3.0/gtk.css` y `gtk/gtk-4.0/gtk.css` con los colores cian. Enlaces: `~/.config/gtk-3.0` y `~/.config/gtk-4.0` → `gtk/`.
 - Probar: `pavucontrol` (GTK4), `zenity --question --text hola` (libadwaita), `cpu-x` (GTK3; pinta parte de sus colores). wlogout también es GTK3: comprobar que no cambia.

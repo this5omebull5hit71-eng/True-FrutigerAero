@@ -18,11 +18,10 @@ hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct") 
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 
--- 4. Cursor: flecha de cristal plateada (Chrome Glass Remastered). No está en el repo porque
---    el dibujo es de su autor; cómo instalarlo: CLAUDE.md, "Cursor y apps GTK".
---    HYPRCURSOR_* lo usa Hyprland y XCURSOR_* las apps. 32 px es su tamaño original.
-hl.env("XCURSOR_THEME",    "Chrome Glass Remastered")
-hl.env("HYPRCURSOR_THEME", "Chrome Glass Remastered")
+-- 4. Cursor: "Gota de cristal", dibujado para este rice. Se crea con: python3 cursor/crear.py
+--    HYPRCURSOR_* lo usa Hyprland y XCURSOR_* las apps.
+hl.env("XCURSOR_THEME",    "TrueFrutiger-Gota")
+hl.env("HYPRCURSOR_THEME", "TrueFrutiger-Gota")
 hl.env("XCURSOR_SIZE",     "32")
 hl.env("HYPRCURSOR_SIZE",  "32")
 
