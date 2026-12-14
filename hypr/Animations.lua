@@ -19,6 +19,9 @@ hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, da
 -- Animaciones
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,    bezier = "default" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
+-- Giro del borde "luz viva" (Theme.lua). speed va en décimas de segundo: 60 = una vuelta cada 6 s.
+-- style = "loop" gira sin parar; sin él, solo gira al cambiar de ventana.
+hl.animation({ leaf = "borderangle",   enabled = true,  speed = 60,   bezier = "linear",       style = "loop" })
 hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "easy" })
 hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "easy",         style = "popin 87%" })
 hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.49, bezier = "linear",       style = "popin 87%" })
@@ -34,3 +37,15 @@ hl.animation({ leaf = "workspaces",    enabled = true,  speed = 1.94, bezier = "
 hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 1.21, bezier = "almostLinear", style = "fade" })
 hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
 hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
+
+-- El giro del borde se para al recargar la config (y al salir del modo gaming) y no vuelve
+-- hasta cambiar de ventana. Re-enfocar la ventana activa lo arranca otra vez.
+hl.on("config.reloaded", function()
+    hl.timer(function()
+        local w = hl.get_active_window()
+        if not w then return end
+        local pos = hl.get_cursor_pos()  -- enfocar lleva el cursor al centro: se devuelve a su sitio
+        hl.dispatch(hl.dsp.focus({ window = w }))
+        if pos then hl.dispatch(hl.dsp.cursor.move({ x = pos.x, y = pos.y })) end
+    end, { timeout = 300, type = "oneshot" })
+end)

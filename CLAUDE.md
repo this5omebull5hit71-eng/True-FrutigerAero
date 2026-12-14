@@ -73,6 +73,11 @@ Responde en español.
 - Reglas de ventana: `hl.window_rule({ name, match = { class/title }, float, center, pin, opacity = "0.80 0.70", size/move = { "(monitor_w*0.5)", ... } })`. El formato `windowrulev2` en texto se ignora.
 - Probar una acción: `hyprctl dispatch 'hl.dsp.window.center()'`.
 
+## Borde "luz viva" (elegido por el usuario para la Beta)
+- Theme.lua: degradado blanco-cian-azul de 3 px, esquinas de 14 px y `decoration.glow`. Máximo ~10 colores por degradado (con más salen colores basura).
+- Animations.lua: `borderangle` en bucle, una vuelta cada 6 s. Se para al recargar; un `hl.on("config.reloaded")` re-enfoca la ventana activa para arrancarlo y devuelve el cursor a su sitio.
+- Con el fondo animado casi no suma gasto (GPU 67→68 %). El modo gaming lo apaga.
+
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
 - Categorías, orden e iconos en `catInfo`; los gestos (no salen en `hyprctl binds`) van a mano en `extras`.

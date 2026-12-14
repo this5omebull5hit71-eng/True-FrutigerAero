@@ -37,7 +37,7 @@ enable_gamemode() {
 
     # 2. Efectos de Hyprland (API Lua)
     hyprctl eval "hl.config({ animations = { enabled = false } })" >/dev/null 2>&1
-    hyprctl eval "hl.config({ decoration = { blur = { enabled = false }, shadow = { enabled = false }, rounding = 0 } })" >/dev/null 2>&1
+    hyprctl eval "hl.config({ decoration = { blur = { enabled = false }, shadow = { enabled = false }, glow = { enabled = false }, rounding = 0 } })" >/dev/null 2>&1
     hyprctl eval "hl.config({ general = { gaps_in = 0, gaps_out = 0, border_size = 1 } })" >/dev/null 2>&1
 
     # 3. Fondo animado ("waywallen-layer" = nombre corto de waywallen-layer-shell)

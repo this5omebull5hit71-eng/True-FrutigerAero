@@ -2,19 +2,25 @@
 -- TEMAS, COLORES Y APARIENCIA (LOOK AND FEEL - HYPRLAND)
 ----------------------------------------------------------------------------------------
 
+-- BORDE "LUZ VIVA": un reflejo blanco que recorre el canto de la ventana activa.
+-- El giro está en Animations.lua (borderangle). Máximo ~10 colores: con más salen colores basura.
+local luzViva = {
+    colors = { "rgba(ffffffff)", "rgba(00f2feff)", "rgba(00506aff)", "rgba(00506aff)", "rgba(00f2feff)" },
+    angle  = 45,
+}
+local bordeApagado = "rgba(1c4a5a99)"  -- ventanas sin foco: azul apagado, quieto
+
 hl.config({
     -- Configuración general del gestor de ventanas y bordes
     general = {
         gaps_in  = 5,    -- Espacio interno entre ventanas vecinas (en píxeles)
         gaps_out = 20,   -- Espacio externo entre las ventanas y los bordes de la pantalla
 
-        border_size = 2, -- Grosor del borde de las ventanas (en píxeles)
+        border_size = 3, -- Grosor del borde de las ventanas (en píxeles)
 
         col = {
-            -- Borde activo: degradado de azul claro a verde menta en ángulo de 45°
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
-            -- Borde inactivo: gris semitransparente para ventanas sin foco
-            inactive_border = "rgba(595959aa)",
+            active_border   = luzViva,
+            inactive_border = bordeApagado,
         },
 
         resize_on_border = true,  -- Permite cambiar el tamaño arrastrando el borde, sin tecla
@@ -31,11 +37,20 @@ hl.config({
 
     -- Decoraciones visuales: Sombras, redondeo y efecto de cristal (Blur)
     decoration = {
-        rounding       = 10, -- Redondeo de las esquinas de las ventanas (en píxeles)
+        rounding       = 14, -- Redondeo de las esquinas de las ventanas (en píxeles)
         rounding_power = 2,  -- Suavizado de la curva de las esquinas (2 es el estándar orgánico)
 
         active_opacity   = 1.0, -- Opacidad base de ventanas activas (1.0 = 100% visible)
         inactive_opacity = 1.0, -- Opacidad base de ventanas inactivas
+
+        -- Resplandor neón alrededor de la ventana activa (como el halo de la barra)
+        glow = {
+            enabled        = true,
+            range          = 14,                -- Alcance en píxeles
+            render_power   = 3,                 -- Caída: más alto = se apaga antes
+            color          = "rgba(00f2fe77)",
+            color_inactive = "rgba(00000000)",  -- Sin foco, sin resplandor
+        },
 
         -- Configuración de las sombras bajo las ventanas
         shadow = {
@@ -62,8 +77,8 @@ hl.config({
     -- Grupos (Super + T): barra de pestañas en cian, como el resto del rice
     group = {
         col = {
-            border_active   = "rgba(00f2feee)",
-            border_inactive = "rgba(595959aa)",
+            border_active   = luzViva,
+            border_inactive = bordeApagado,
         },
         groupbar = {
             font_size  = 10,
