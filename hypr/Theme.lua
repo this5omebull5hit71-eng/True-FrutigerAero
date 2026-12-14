@@ -14,7 +14,9 @@ hl.config({
     -- Configuración general del gestor de ventanas y bordes
     general = {
         gaps_in  = 5,    -- Espacio interno entre ventanas vecinas (en píxeles)
-        gaps_out = 20,   -- Espacio externo entre las ventanas y los bordes de la pantalla
+        -- Espacio entre las ventanas y los bordes de la pantalla (en píxeles).
+        -- Arriba menos: la barra ya deja su propio hueco.
+        gaps_out = { top = 4, right = 10, bottom = 10, left = 10 },
 
         border_size = 3, -- Grosor del borde de las ventanas (en píxeles)
 
