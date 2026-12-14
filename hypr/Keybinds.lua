@@ -6,7 +6,6 @@
 local mainMod     = "SUPER"
 local terminal    = "kitty"
 local fileManager = "dolphin"
-local menu        = "rofi -show drun -show-icons"
 local browser     = "flatpak run app.zen_browser.zen"
 
 -- DESCRIPCIONES: el menú de atajos (Super + H, quickshell/KeysMenu.qml) lee esta lista en vivo.
@@ -18,11 +17,11 @@ hl.bind(mainMod .. " + H",      hl.dsp.global("quickshell:keys"), { description 
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal),        { description = "Aplicaciones: Terminal (Kitty)" })
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser),         { description = "Aplicaciones: Navegador (Zen)" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager),     { description = "Aplicaciones: Archivos (Dolphin)" })
-hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd(menu),            { description = "Aplicaciones: Buscar y abrir apps" })
+hl.bind(mainMod .. " + D",      hl.dsp.global("quickshell:apps"), { description = "Aplicaciones: Buscar y abrir apps" })
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close(),            { description = "Ventana: Cerrar" })
 hl.bind(mainMod .. " + V",      hl.dsp.window.float({ action = "toggle" }), { description = "Ventana: Flotante sí/no" })
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("grim -g \"$(slurp)\" - | wl-copy"), { description = "Sistema: Copiar captura de una zona" })
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("/home/true/True-Frutiger-Glass/hypr/scripts/clipboard.sh"), { description = "Sistema: Historial de lo copiado" })
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.global("quickshell:clipboard"), { description = "Sistema: Historial de lo copiado" })
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("/home/true/True-Frutiger-Glass/hypr/scripts/gamemode.sh"), { description = "Sistema: Modo gaming sí/no" })
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("sh -c 'pkill quickshell && quickshell'"), { description = "Sistema: Reiniciar la barra" })
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), { description = "Sistema: Cerrar sesión (¡al instante!)" })

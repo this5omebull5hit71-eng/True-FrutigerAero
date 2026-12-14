@@ -125,6 +125,15 @@ hl.layer_rule({
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 
+-- Burbuja: buscador de apps y portapapeles (quickshell/BubbleMenu.qml)
+hl.layer_rule({
+    name  = "blur-burbuja",
+    match = { namespace = "^quickshell-bubble$" },
+    blur  = true,
+    ignore_alpha = 0.1,
+    no_anim = true,   -- la animación ya la pone Quickshell
+})
+
 -- Menú de atajos (Super + H)
 hl.layer_rule({
     name  = "blur-atajos",

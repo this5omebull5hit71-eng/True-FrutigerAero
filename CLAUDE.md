@@ -15,7 +15,7 @@ Responde en español.
   - Ojo al matar procesos: usar `pgrep/pkill -x <nombre corto>` (máx. 15 letras, p. ej. `waywallen-layer`), nunca `-f`, que coincide con el propio comando.
 - `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
-- `rofi/` → lanzador. `dunst/` → notificaciones antiguas, **sin uso** (ahora las hace Quickshell).
+- `rofi/` → lanzador antiguo, **sin atajo** (lo sustituye la burbuja de Quickshell; queda de reserva). `dunst/` → notificaciones antiguas, **sin uso** (ahora las hace Quickshell).
 - `wlogout/` → menú de apagado (`layout` = botones y acciones, `style.css` = aspecto en CSS de GTK3, `icons/` = SVG propios). No está enlazado en `~/.config`: la barra le pasa las rutas con `-l` y `-C`, y los márgenes en px (pensados para 1366x768).
 - `hypr/hyprlock.conf` → pantalla de bloqueo (formato `.conf`, no Lua). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
@@ -52,10 +52,17 @@ Responde en español.
 ## Servicios de arranque (hypr/Startup.lua)
 - Agente de permisos: `polkit-kde-authentication-agent-1`, lanzado sin `QT_STYLE_OVERRIDE` (con `kvantum` las apps QtQuick fallan: "module kvantum is not installed"). Probar: `pkexec true`.
 - `hypridle` (hypr/hypridle.conf): solo bloquea al suspender o con `loginctl lock-session`; no hay tiempo de inactividad.
-- Portapapeles: `wl-paste --watch cliphist store` + `hypr/scripts/clipboard.sh` (Super+Shift+V, rofi). Requiere el paquete `cliphist`. Historial sin cifrar en `~/.cache/cliphist`.
+- Portapapeles: `wl-paste --watch cliphist store` + `quickshell/ClipMenu.qml` (Super+Shift+V). `hypr/scripts/clipboard.sh` es la versión antigua con rofi. Requiere el paquete `cliphist`. Historial sin cifrar en `~/.cache/cliphist`.
 
-## Rofi (rofi/config.rasi)
-- Mismo estilo cian que la barra; lo comparten el buscador de apps (Super+D) y el portapapeles.
+## Burbuja: buscador de apps y portapapeles (quickshell/BubbleMenu.qml)
+- Pedido por el usuario: sube desde el borde de abajo como una burbuja a punto de despegarse, pero queda pegada por un cuello. No cambiarla por un deslizamiento ni un popin.
+- Toda la forma sale de `rise` (lo que ha subido): hasta `bodyH` es una cúpula; lo que sobra estira el cuello. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `belly` (panza) y `spring/damping` (rebote).
+- `AppMenu.qml` (Super+D, `quickshell:apps`): ordena por uso (`Quickshell.statePath("apps.json")`, copiado de rofi la primera vez). `ClipMenu.qml` (Super+Shift+V, `quickshell:clipboard`): cliphist; el texto va siempre como argumento, nunca dentro del comando.
+- En reposo no gasta nada extra. No usar `count` como `id` dentro de una lista: tapa el `count` del ListView.
+- Para probar el portapapeles, poner `cliphist` y `wl-copy` falsos en el PATH y no capturar el real.
+
+## Rofi (rofi/config.rasi) — de reserva
+- Mismo estilo cian que la barra.
 - `@theme "/dev/null"` es imprescindible: sin él rofi mezcla su tema de fábrica (filas crema, texto oscuro).
 - Movimiento: lo pone Hyprland (`layersIn` con el muelle `gota` + `animation = "popin 1%"` en la regla `blur-rofi`), no rofi. El modo gaming lo apaga.
 - `reflejo` (línea fina de arriba) es una caja vacía de 1 px con degradado; el resto va en `contenido`.

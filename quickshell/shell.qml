@@ -298,6 +298,34 @@ PanelWindow {
     }
 
     // ========================================================
+    // BURBUJA: buscador de apps (Super + D) y portapapeles (Super + Shift + V)
+    // La forma está en BubbleMenu.qml; los datos, en AppMenu.qml y ClipMenu.qml.
+    // ========================================================
+    function toggleBubble(loader, other) {
+        if (other.active) other.item.close();
+        if (loader.active) loader.item.close();
+        else loader.active = true;
+    }
+    GlobalShortcut {
+        name: "apps"
+        description: "Buscador de apps"
+        onPressed: root.toggleBubble(appLoader, clipLoader)
+    }
+    GlobalShortcut {
+        name: "clipboard"
+        description: "Historial de lo copiado"
+        onPressed: root.toggleBubble(clipLoader, appLoader)
+    }
+    LazyLoader {
+        id: appLoader
+        AppMenu { animate: root.ambientMotion; onFinished: Qt.callLater(() => appLoader.active = false) }
+    }
+    LazyLoader {
+        id: clipLoader
+        ClipMenu { animate: root.ambientMotion; onFinished: Qt.callLater(() => clipLoader.active = false) }
+    }
+
+    // ========================================================
     // PANEL DEL REPRODUCTOR — el dibujo está en MediaPanel.qml
     // Como el menú de atajos: cerrado no existe.
     // ========================================================
