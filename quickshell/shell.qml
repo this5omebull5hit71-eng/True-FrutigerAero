@@ -37,6 +37,8 @@ PanelWindow {
         function gamemode(on: bool): void { root.gameMode = on; }
         // Abre o cierra el panel del reproductor: quickshell ipc call bar media
         function media(): void { root.toggleMedia(); }
+        // Lo mismo con el calendario
+        function calendar(): void { root.toggleCalendar(); }
     }
 
     // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)
@@ -127,6 +129,16 @@ PanelWindow {
         if (volPct < 34) return icon(0xF057F);                 // bajo
         if (volPct < 67) return icon(0xF0580);                 // medio
         return icon(0xF057E);                                  // alto
+    }
+    // Scroll sobre el altavoz. 120 de delta = 5 %, igual que el brillo. Tope: 100 %.
+    property real volAccum: 0
+    function scrollVolume(delta) {
+        if (volPct < 0) return;
+        volAccum += delta / 24;
+        const step = Math.trunc(volAccum);
+        if (step === 0) return;
+        volAccum -= step;
+        sink.audio.volume = Math.max(0, Math.min(100, volPct + step)) / 100;
     }
     property string volText: volPct < 0 ? "--" : (volMuted ? "Mute" : volPct + "%")
 
@@ -288,6 +300,7 @@ PanelWindow {
     // Como el menú de atajos: cerrado no existe.
     // ========================================================
     function toggleMedia() {
+        if (calLoader.active) calLoader.item.close();   // un panel a la vez
         if (mediaLoader.active) mediaLoader.item.close();
         else mediaLoader.active = true;
     }
@@ -299,6 +312,46 @@ PanelWindow {
             animate: root.ambientMotion
             onFinished: Qt.callLater(() => mediaLoader.active = false)
         }
+    }
+
+    // CALENDARIO (clic en la fecha) — el dibujo está en CalendarPanel.qml
+    function toggleCalendar() {
+        if (mediaLoader.active) mediaLoader.item.close();
+        if (calLoader.active) calLoader.item.close();
+        else calLoader.active = true;
+    }
+    LazyLoader {
+        id: calLoader
+        CalendarPanel {
+            today: sysClock.date
+            barWindow: root
+            animate: root.ambientMotion
+            centerX: clockPill.mapToItem(null, clockPill.width / 2, 0).x
+            onFinished: Qt.callLater(() => calLoader.active = false)
+        }
+    }
+
+    // ========================================================
+    // APPS FLOTANTES QUE ABRE LA BARRA (btop, pavucontrol, nmtui)
+    // Una sola ventana de cada una: si ya está delante, otro clic la cierra; si está
+    // en otro workspace, la trae. Tamaño y foco: hypr/WindowRules.lua ("barra-...").
+    // ========================================================
+    function toggleApp(appId, command) {
+        const t = Hyprland.toplevels.values.find(t => t.wayland && t.wayland.appId === appId);
+        const ws = Hyprland.focusedWorkspace;
+        if (!t) Quickshell.execDetached(command);
+        else if (!ws || (t.workspace && t.workspace.id === ws.id)) t.wayland.close();
+        else Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + ws.id + ', window = "address:0x' + t.address + '" })');
+    }
+    // Programa de terminal en una ventana de kitty con nombre propio (sin preguntar al cerrar)
+    function toggleTerm(appId, command) {
+        toggleApp(appId, ["kitty", "--class", appId, "-o", "confirm_os_window_close=0"].concat(command));
+    }
+    function openBtop() { toggleTerm("barra-btop", ["btop"]); }
+    function openAudio() { toggleApp("org.pulseaudio.pavucontrol", ["env", "GTK_THEME=Adwaita:dark", "pavucontrol"]); }
+    // NEWT_COLORS: colores de nmtui (texto,fondo); de fábrica es azul y rojo
+    function openNetwork() {
+        toggleTerm("barra-nmtui", ["env", "NEWT_COLORS=root=white,default;window=white,default;border=cyan,default;shadow=black,default;title=brightcyan,default;button=black,cyan;actbutton=black,brightcyan;compactbutton=white,default;checkbox=white,default;actcheckbox=black,cyan;entry=white,default;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,cyan;sellistbox=brightcyan,default;actsellistbox=black,brightcyan;textbox=white,default;acttextbox=black,cyan;helpline=cyan,default;roottext=cyan,default;emptyscale=black,default;fullscale=black,cyan", "nmtui"]);
     }
 
     RowLayout {
@@ -453,7 +506,10 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: (m) => {
+                                // Clic derecho en cualquier número: btop
+                                if (m.button === Qt.RightButton) { root.openBtop(); return; }
                                 // Tu Hyprland usa config Lua: el dispatch va en formato hl.dsp.*
                                 Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsBtn.modelData + " })");
                             }
@@ -476,29 +532,47 @@ PanelWindow {
             Row {
                 id: sysRow
                 anchors.centerIn: parent
+                leftPadding: 8
                 spacing: 14
 
-                Row {
+                // Volumen: clic izq. = mezclador (pavucontrol), clic der. = silenciar, scroll = subir/bajar
+                MouseArea {
+                    id: volMouse
                     anchors.verticalCenter: parent.verticalCenter
-                    leftPadding: 8
-                    spacing: 6
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.volIcon
-                        color: root.volMuted ? "#806fb4c8" : root.neon
-                        // Contorno cian translúcido = brillo suave del icono
-                        style: Text.Outline
-                        styleColor: "#4000f2fe"
-                        font.pixelSize: 16
-                        font.family: root.fontFam
+                    implicitWidth: volRow.implicitWidth
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: (m) => {
+                        if (m.button === Qt.LeftButton) root.openAudio();
+                        else if (root.volPct >= 0) root.sink.audio.muted = !root.sink.audio.muted;
                     }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.volText
-                        color: "#e6faff"
-                        font.bold: true
-                        font.pixelSize: 12
-                        font.family: root.fontFam
+                    onWheel: (wheel) => root.scrollVolume(wheel.angleDelta.y)
+                    onExited: root.volAccum = 0
+
+                    Row {
+                        id: volRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.volIcon
+                            color: volMouse.containsMouse ? "#bffcff" : (root.volMuted ? "#806fb4c8" : root.neon)
+                            // Contorno cian translúcido = brillo suave del icono
+                            style: Text.Outline
+                            styleColor: "#4000f2fe"
+                            font.pixelSize: 16
+                            font.family: root.fontFam
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.volText
+                            color: "#e6faff"
+                            font.bold: true
+                            font.pixelSize: 12
+                            font.family: root.fontFam
+                        }
                     }
                 }
 
@@ -537,39 +611,53 @@ PanelWindow {
                     }
                 }
 
-                Row {
+                // Red: clic = nmtui (elegir WiFi)
+                MouseArea {
+                    id: netMouse
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.netIcon
-                        color: root.neon
-                        style: Text.Outline
-                        styleColor: "#4000f2fe"
-                        font.pixelSize: 16
-                        font.family: root.fontFam
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.netText
-                        width: Math.min(implicitWidth, 120)
-                        elide: Text.ElideRight
-                        color: "#e6faff"
-                        font.bold: true
-                        font.pixelSize: 12
-                        font.family: root.fontFam
+                    implicitWidth: netRow.implicitWidth
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openNetwork()
+
+                    Row {
+                        id: netRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.netIcon
+                            color: netMouse.containsMouse ? "#bffcff" : root.neon
+                            style: Text.Outline
+                            styleColor: "#4000f2fe"
+                            font.pixelSize: 16
+                            font.family: root.fontFam
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.netText
+                            width: Math.min(implicitWidth, 120)
+                            elide: Text.ElideRight
+                            color: "#e6faff"
+                            font.bold: true
+                            font.pixelSize: 12
+                            font.family: root.fontFam
+                        }
                     }
                 }
 
                 // Reloj: pastilla de cristal cian con halo y dígitos que brillan
+                // Clic: calendario
                 Rectangle {
+                    id: clockPill
                     anchors.verticalCenter: parent.verticalCenter
                     implicitHeight: 30
                     implicitWidth: clockText.implicitWidth + 22
                     radius: height / 2
 
-                    color: "#8c003c5a"
-                    border.color: "#e600f2fe"
+                    color: clockMouse.containsMouse ? "#b3006a8c" : "#8c003c5a"
+                    border.color: clockMouse.containsMouse ? "#ffffff" : "#e600f2fe"
                     border.width: 1
 
                     Halo { spread: 1; border.color: "#6600f2fe" }
@@ -585,6 +673,14 @@ PanelWindow {
                         font.bold: true
                         font.pixelSize: 12
                         font.family: root.fontFam
+                    }
+
+                    MouseArea {
+                        id: clockMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggleCalendar()
                     }
                 }
             }

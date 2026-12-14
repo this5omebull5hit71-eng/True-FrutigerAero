@@ -49,6 +49,27 @@ for _, r in ipairs(flotantes) do
     hl.window_rule({ name = r.name, match = r.match, float = true, center = true })
 end
 
+-- Apps que abre la barra (quickshell/shell.qml, "APPS FLOTANTES")
+hl.window_rule({
+    name  = "barra-btop",      -- clic derecho en un workspace
+    match = { class = "^barra-btop$" },
+    float = true, center = true,
+    size  = { "(monitor_w*0.75)", "(monitor_h*0.75)" },
+    no_initial_focus = true,   -- se abre sin quitar el foco a lo que estás usando
+})
+hl.window_rule({
+    name  = "barra-nmtui",     -- clic en la red (esta sí toma el foco: se usa con el teclado)
+    match = { class = "^barra-nmtui$" },
+    float = true, center = true,
+    size  = { "(monitor_w*0.45)", "(monitor_h*0.62)" },
+})
+
+hl.window_rule({
+    name  = "barra-audio",     -- clic en el volumen
+    match = { class = "^org.pulseaudio.pavucontrol$" },
+    size  = { "(monitor_w*0.5)", "(monitor_h*0.6)" },
+})
+
 -- Vídeo en ventanita (Picture-in-Picture): flotante, fijo en todos los workspaces, abajo a la derecha
 hl.window_rule({
     name  = "pip",
@@ -93,10 +114,10 @@ hl.layer_rule({
     ignore_alpha = 0.1,
 })
 
--- Panel del reproductor (clic en la cápsula central de la barra)
+-- Paneles que caen de la barra: reproductor y calendario (quickshell/GlassPanel.qml)
 hl.layer_rule({
-    name  = "blur-reproductor",
-    match = { namespace = "^quickshell-media$" },
+    name  = "blur-paneles",
+    match = { namespace = "^quickshell-panel$" },
     blur  = true,
     ignore_alpha = 0.1,
     no_anim = true,   -- la animación ya la pone Quickshell

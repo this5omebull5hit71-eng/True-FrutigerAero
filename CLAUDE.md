@@ -86,8 +86,14 @@ Responde en español.
 
 ## Movimiento y panel del reproductor (quickshell/)
 - Muelles compartidos: `Gota.qml` (paneles; misma física que la curva `gota` de Hyprland, valores / 62.5) y `Gotita.qml` (piezas pequeñas, más rebote). Usarlos en todo lo nuevo; al cerrar, `InOutCubic` de 180 ms sin rebote.
-- `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe. Capa `quickshell-media`.
-- Probar: `quickshell ipc call bar media` (alterna). Los textos del reproductor van en `Text.PlainText`: los pone la web.
+- `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe.
+- `CalendarPanel.qml`: clic en la fecha. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`).
+- `GlassPanel.qml`: base de los dos (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
+- Probar: `quickshell ipc call bar media` y `... bar calendar` (alternan). Una captura no basta: hay que comprobar los clics de verdad (p. ej. con `zwlr_virtual_pointer_v1`). Los textos del reproductor van en `Text.PlainText`: los pone la web.
+
+## Clics en la barra
+- Workspace: izq. = ir, der. = btop (`barra-btop`, flotante y sin tomar el foco). Volumen: izq. = pavucontrol, der. = silenciar, scroll = ±5 %. Red: nmtui (`barra-nmtui`). Fecha: calendario. Centro: reproductor.
+- `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`; pavucontrol va oscuro con `GTK_THEME`.
 
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
