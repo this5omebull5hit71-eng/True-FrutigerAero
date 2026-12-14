@@ -79,7 +79,8 @@ Responde en español.
 - Con el fondo animado casi no suma gasto (GPU 67→68 %). El modo gaming lo apaga.
 
 ## Movimiento "gota de agua" (elegido por el usuario para la Beta)
-- Muelles en Animations.lua: `gota` (abrir), `gotaSuave` (mover, tamaño, cajón) y `ola` (workspaces, casi sin rebote: con más, toda la pantalla oscila). Cerrar usa `quick`, sin rebote. Reutilizar esta idea en la barra, rofi y menús.
+- Muelles en Animations.lua: `gota` (abrir), `gotaSuave` (mover, tamaño, cajón) y `ola` (workspaces, casi sin rebote: con más, toda la pantalla oscila). Cerrar usa `easeInOutCubic`, sin rebote. Reutilizar esta idea en la barra, rofi y menús.
+- Abrir/cerrar es una fusión pedida por el usuario: `popin 1%` (nace de un punto) + fundido (`fadeIn/fadeOut`) + rebote. Estilos que acepta esta versión para ventanas: `popin N%`, `slide [top|bottom|left|right]`, `gnomed`.
 - `decoration.wobble` en Theme.lua: la ventana se deforma al moverla. Suma ~10 puntos de CPU solo mientras se mueve, nada en reposo. El modo gaming lo apaga.
 - Para ver una animación: `grim -l 0` en bucle sobre una ventana de prueba en el workspace 8.
 

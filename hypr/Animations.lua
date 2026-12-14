@@ -15,7 +15,7 @@ hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}   
 hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}    } })
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
 -- GOTA DE AGUA: muelles. Menos dampening = más rebote; más stiffness = más rápido.
-hl.curve("gota",           { type = "spring", mass = 1, stiffness = 220, dampening = 17 })  -- rebote visible: abrir
+hl.curve("gota",           { type = "spring", mass = 1, stiffness = 220, dampening = 21 })  -- rebote visible: abrir (las ventanas grandes rozan la barra un instante; con menos de 21, más)
 hl.curve("gotaSuave",      { type = "spring", mass = 1, stiffness = 230, dampening = 21 })  -- rebote leve: mover, cambiar tamaño
 hl.curve("ola",            { type = "spring", mass = 1, stiffness = 200, dampening = 24 })  -- casi sin rebote: workspaces
 
@@ -26,11 +26,13 @@ hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "
 -- style = "loop" gira sin parar; sin él, solo gira al cambiar de ventana.
 hl.animation({ leaf = "borderangle",   enabled = true,  speed = 60,   bezier = "linear",       style = "loop" })
 hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "gotaSuave" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "gota",         style = "popin 70%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.8,  bezier = "quick",        style = "popin 80%" })  -- cerrar: rápido y sin rebote
+-- Abrir y cerrar = FUSIÓN: la forma (windowsIn/Out: nace de un punto y rebota) y la
+-- transparencia (fadeIn/Out: se funde) van a la vez. popin 1% = desde un punto; 70% = casi su tamaño.
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "gota",         style = "popin 1%" })
+hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 3,    bezier = "easeInOutCubic", style = "popin 1%" })  -- cerrar: sin rebote, para que no se sienta lento
 hl.animation({ leaf = "windowsMove",   enabled = true,  speed = 4.79, spring = "gotaSuave" })
-hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.46, bezier = "almostLinear" })
+hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 3.5,  bezier = "almostLinear" })
+hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 3,    bezier = "almostLinear" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
 hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "fade" })
