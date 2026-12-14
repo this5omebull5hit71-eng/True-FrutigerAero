@@ -74,6 +74,12 @@ Responde en español.
 - Enlaces: `~/.config/Kvantum` → `kvantum/`; `~/.config/kdeglobals`, `~/.config/qt6ct/qt6ct.conf` y `~/.local/share/color-schemes/TrueFrutiger.colors` → `qt/`. En `~/.config/dolphinrc`: `[UiSettings] ColorScheme=TrueFrutiger` (no está en el repo).
 - No sumar `opacity` de Hyprland: la transparencia ya la pone el tema. Probar: `kvantumpreview`. Los cambios se ven al reabrir la app.
 
+## Cursor y apps GTK (gtk/, hypr/ENVs.lua, hypr/Startup.lua)
+- Cursor: **Chrome Glass Remastered** v2.0.0, 32 px (elegido por el usuario: https://www.gnome-look.org/p/2381050). Va en `~/.local/share/icons/`, **no en el repo**: el dibujo es de RPGFX y la licencia MIT solo cubre el código. Instalar: descargar `ChromeGlassRemastered-linux.tar.xz` de https://github.com/mikedigriz/Chrome-Glass-Remastered-cursors/releases y `tar -xf` en esa carpeta. Cambiar en caliente: `hyprctl setcursor "Nombre" 32`.
+- El nombre del cursor está en ENVs.lua, Startup.lua y los dos `settings.ini`.
+- Apps GTK: Adwaita oscuro por `gsettings` (Startup.lua) + `gtk/gtk-3.0/gtk.css` y `gtk/gtk-4.0/gtk.css` con los colores cian. Enlaces: `~/.config/gtk-3.0` y `~/.config/gtk-4.0` → `gtk/`.
+- Probar: `pavucontrol` (GTK4), `zenity --question --text hola` (libadwaita), `cpu-x` (GTK3; pinta parte de sus colores). wlogout también es GTK3: comprobar que no cambia.
+
 ## Ventanas (hypr/Keybinds.lua, sección 4)
 - Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.
 - Super+F completa, Shift+F maximiza, V flota, C centra, P fija (C y P solo flotantes), J gira la división, Alt+Tab ventana siguiente.
@@ -102,7 +108,7 @@ Responde en español.
 
 ## Clics en la barra
 - Workspace: izq. = ir, der. = btop (`barra-btop`, flotante y sin tomar el foco). Volumen: izq. = pavucontrol, der. = silenciar, scroll = ±5 %. Red: nmtui (`barra-nmtui`). Fecha: calendario. Centro: reproductor.
-- `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`; pavucontrol va oscuro con `GTK_THEME`.
+- `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
 
 ## Notificaciones (quickshell/Notif*.qml)
 - `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial, sobre GlassPanel), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.
@@ -118,7 +124,6 @@ Responde en español.
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
 ## Pendientes conocidos
-- Cursor y apps GTK siguen con el aspecto de fábrica (Adwaita claro).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.

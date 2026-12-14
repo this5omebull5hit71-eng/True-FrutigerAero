@@ -399,7 +399,7 @@ PanelWindow {
         toggleApp(appId, ["kitty", "--class", appId, "-o", "confirm_os_window_close=0"].concat(command));
     }
     function openBtop() { toggleTerm("barra-btop", ["btop"]); }
-    function openAudio() { toggleApp("org.pulseaudio.pavucontrol", ["env", "GTK_THEME=Adwaita:dark", "pavucontrol"]); }
+    function openAudio() { toggleApp("org.pulseaudio.pavucontrol", ["pavucontrol"]); }
     // NEWT_COLORS: colores de nmtui (texto,fondo); de fábrica es azul y rojo
     function openNetwork() {
         toggleTerm("barra-nmtui", ["env", "NEWT_COLORS=root=white,default;window=white,default;border=cyan,default;shadow=black,default;title=brightcyan,default;button=black,cyan;actbutton=black,brightcyan;compactbutton=white,default;checkbox=white,default;actcheckbox=black,cyan;entry=white,default;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,cyan;sellistbox=brightcyan,default;actsellistbox=black,brightcyan;textbox=white,default;acttextbox=black,cyan;helpline=cyan,default;roottext=cyan,default;emptyscale=black,default;fullscale=black,cyan", "nmtui"]);

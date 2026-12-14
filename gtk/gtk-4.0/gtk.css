@@ -1,0 +1,88 @@
+/* APPS GTK4 y libadwaita — estilo dark aero cian, a juego con la barra y Dolphin.
+   Va encima de Adwaita oscuro (lo elige hypr/Startup.lua). El blur lo pone Hyprland
+   a toda ventana transparente. Los cambios se ven al reabrir la app. */
+@define-color neon      #00f2fe;
+@define-color fondo     rgba(3, 16, 28, 0.86);      /* ventana: cristal oscuro */
+@define-color fondo_cab rgba(0, 46, 66, 0.55);      /* cabecera */
+@define-color hueco     rgba(0, 10, 18, 0.50);      /* listas y campos de texto */
+@define-color solido    #071c29;                    /* menús: casi opacos, para leerlos bien */
+@define-color borde     rgba(0, 242, 254, 0.35);
+@define-color marca     rgba(0, 242, 254, 0.24);    /* lo seleccionado */
+@define-color texto     #e6faff;
+
+/* libadwaita (las apps de GNOME) se colorea con estas variables */
+:root {
+  --accent-color: #00f2fe;  --accent-bg-color: #0096bc;  --accent-fg-color: #ffffff;
+  --window-bg-color: rgba(3, 16, 28, 0.86);    --window-fg-color: #e6faff;
+  --view-bg-color: rgba(0, 10, 18, 0.50);      --view-fg-color: #e6faff;
+  --headerbar-bg-color: rgba(0, 46, 66, 0.55); --headerbar-fg-color: #e6faff;
+  --headerbar-backdrop-color: rgba(0, 30, 44, 0.45);
+  --sidebar-bg-color: rgba(0, 10, 18, 0.50);   --sidebar-fg-color: #e6faff;
+  --sidebar-backdrop-color: rgba(0, 10, 18, 0.40);
+  --card-bg-color: rgba(0, 180, 216, 0.12);    --card-fg-color: #e6faff;
+  --dialog-bg-color: #071c29;  --dialog-fg-color: #e6faff;
+  --popover-bg-color: #071c29; --popover-fg-color: #e6faff;
+}
+
+window.background:not(.dialog-host), window.dialog, window.messagedialog { background-color: @fondo; color: @texto; }
+headerbar, .titlebar:not(headerbar) {
+  background: @fondo_cab; color: @texto;
+  border-bottom: 1px solid @borde; box-shadow: none;
+}
+
+/* Listas, textos y barra lateral: huecos oscuros sobre el cristal */
+.view, iconview, columnview, listview, treeview.view, textview > text, list, list > row, viewport, stack { background-color: transparent; color: @texto; }
+scrolledwindow, frame { border-color: alpha(@neon, 0.18); }
+.sidebar, placessidebar { background-color: @hueco; }
+
+/* Lo seleccionado */
+.view:selected, treeview.view:selected, row:selected, listview > row:selected, textview > text > selection, entry > text > selection, label > selection { background-color: @marca; color: #ffffff; }
+
+/* Botones */
+button {
+  background: alpha(@neon, 0.10); color: @texto;
+  border: 1px solid alpha(@neon, 0.28); border-radius: 10px;
+  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
+}
+button:hover { background: alpha(@neon, 0.22); border-color: alpha(@neon, 0.7); }
+button:active, button:checked { background: alpha(@neon, 0.34); border-color: @neon; color: #ffffff; }
+button:disabled { background: alpha(@neon, 0.04); border-color: alpha(@neon, 0.10); color: alpha(@texto, 0.4); }
+button.flat:not(:hover):not(:active):not(:checked) { background: transparent; border-color: transparent; }
+button.suggested-action { background: linear-gradient(to bottom, #35d6ec, #0086b0); border-color: alpha(white, 0.7); color: #ffffff; }
+button.suggested-action:hover { background: linear-gradient(to bottom, #6ce9f8, #009cc8); }
+button.destructive-action { background: alpha(#ff6b7a, 0.35); border-color: #ff6b7a; color: #ffffff; }
+
+/* Campos de texto */
+entry, spinbutton:not(.vertical) {
+  background: @hueco; color: @texto;
+  border: 1px solid alpha(@neon, 0.35); border-radius: 10px; box-shadow: none;
+}
+entry:focus-within, spinbutton:focus-within { border-color: @neon; outline-color: alpha(@neon, 0.4); }
+
+/* Pestañas, barras deslizantes, interruptores y casillas */
+notebook > header { background: transparent; border-color: alpha(@neon, 0.2); box-shadow: none; }
+notebook > header tab { color: alpha(@texto, 0.75); background: transparent; }
+notebook > header tab:checked { color: #ffffff; box-shadow: inset 0 -3px @neon; }
+notebook, notebook > stack { background: transparent; }
+scale > trough, progressbar > trough, levelbar > trough { background: alpha(white, 0.14); border-color: transparent; box-shadow: none; }
+scale > trough > highlight, progressbar > trough > progress, levelbar > trough > block.filled {
+  background: linear-gradient(to right, #0077a8, @neon); border-color: transparent;
+}
+scale > trough > slider { background: linear-gradient(to bottom, #ffffff, #8fe6f2); border: 1px solid #0086b0; border-radius: 50%; box-shadow: none; }
+switch { background: alpha(white, 0.14); border-color: alpha(@neon, 0.3); box-shadow: none; }
+switch:checked { background: linear-gradient(to right, #0086b0, #00c8e8); }
+check:checked, radio:checked, check:indeterminate { background: #00a8cc; border-color: @neon; color: #ffffff; box-shadow: none; }
+scrollbar, scrollbar > range > trough { background: transparent; border-color: transparent; }
+scrollbar slider { background: alpha(@neon, 0.35); }
+scrollbar slider:hover { background: alpha(@neon, 0.65); }
+
+/* Franjas de aviso */
+infobar, infobar > revealer > box { background: rgba(0, 70, 96, 0.75); color: @texto; border-color: @borde; text-shadow: none; }
+infobar label { color: @texto; }
+
+/* Menús emergentes */
+popover > contents, popover > arrow { background: @solido; color: @texto; border: 1px solid @borde; border-radius: 12px; box-shadow: none; }
+modelbutton:hover, popover listview > row:hover { background: @marca; color: #ffffff; }
+tooltip, tooltip.background { background: @solido; color: @texto; border: 1px solid @borde; border-radius: 8px; }
+separator { background: alpha(@neon, 0.15); }
+link, button.link { color: @neon; }

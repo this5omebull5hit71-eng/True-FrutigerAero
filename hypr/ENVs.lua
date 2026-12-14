@@ -18,9 +18,13 @@ hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct") 
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 
--- 4. Tamaño y renderizado del Cursor
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- 4. Cursor: flecha de cristal plateada (Chrome Glass Remastered). No está en el repo porque
+--    el dibujo es de su autor; cómo instalarlo: CLAUDE.md, "Cursor y apps GTK".
+--    HYPRCURSOR_* lo usa Hyprland y XCURSOR_* las apps. 32 px es su tamaño original.
+hl.env("XCURSOR_THEME",    "Chrome Glass Remastered")
+hl.env("HYPRCURSOR_THEME", "Chrome Glass Remastered")
+hl.env("XCURSOR_SIZE",     "32")
+hl.env("HYPRCURSOR_SIZE",  "32")
 
 -- 5. Forzar Wayland en navegadores (como Firefox o Chrome/Opera)
 hl.env("MOZ_ENABLE_WAYLAND", "1")
