@@ -78,6 +78,11 @@ Responde en español.
 - Animations.lua: `borderangle` en bucle, una vuelta cada 6 s. Se para al recargar; un `hl.on("config.reloaded")` re-enfoca la ventana activa para arrancarlo y devuelve el cursor a su sitio.
 - Con el fondo animado casi no suma gasto (GPU 67→68 %). El modo gaming lo apaga.
 
+## Movimiento "gota de agua" (elegido por el usuario para la Beta)
+- Muelles en Animations.lua: `gota` (abrir), `gotaSuave` (mover, tamaño, cajón) y `ola` (workspaces, casi sin rebote: con más, toda la pantalla oscila). Cerrar usa `quick`, sin rebote. Reutilizar esta idea en la barra, rofi y menús.
+- `decoration.wobble` en Theme.lua: la ventana se deforma al moverla. Suma ~10 puntos de CPU solo mientras se mueve, nada en reposo. El modo gaming lo apaga.
+- Para ver una animación: `grim -l 0` en bucle sobre una ventana de prueba en el workspace 8.
+
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
 - Categorías, orden e iconos en `catInfo`; los gestos (no salen en `hyprctl binds`) van a mano en `extras`.

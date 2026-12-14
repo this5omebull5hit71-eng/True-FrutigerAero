@@ -54,6 +54,14 @@ hl.config({
             color_inactive = "rgba(00000000)",  -- Sin foco, sin resplandor
         },
 
+        -- GOTA DE AGUA: la ventana se deforma como gelatina al moverla o cambiarle el tamaño
+        wobble = {
+            enabled   = true,
+            stiffness = 200,  -- Más alto = vuelve antes a su forma
+            damping   = 12,   -- Más bajo = tiembla más tiempo
+            intensity = 0.2,  -- Cuánto se deforma (0 a 2)
+        },
+
         -- Configuración de las sombras bajo las ventanas
         shadow = {
             enabled      = true,       -- Activa las sombras de ventana

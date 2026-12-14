@@ -14,7 +14,10 @@ hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}
 hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}       } })
 hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}    } })
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
-hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
+-- GOTA DE AGUA: muelles. Menos dampening = más rebote; más stiffness = más rápido.
+hl.curve("gota",           { type = "spring", mass = 1, stiffness = 220, dampening = 17 })  -- rebote visible: abrir
+hl.curve("gotaSuave",      { type = "spring", mass = 1, stiffness = 230, dampening = 21 })  -- rebote leve: mover, cambiar tamaño
+hl.curve("ola",            { type = "spring", mass = 1, stiffness = 200, dampening = 24 })  -- casi sin rebote: workspaces
 
 -- Animaciones
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,    bezier = "default" })
@@ -22,9 +25,10 @@ hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "
 -- Giro del borde "luz viva" (Theme.lua). speed va en décimas de segundo: 60 = una vuelta cada 6 s.
 -- style = "loop" gira sin parar; sin él, solo gira al cambiar de ventana.
 hl.animation({ leaf = "borderangle",   enabled = true,  speed = 60,   bezier = "linear",       style = "loop" })
-hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "easy" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "easy",         style = "popin 87%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.49, bezier = "linear",       style = "popin 87%" })
+hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "gotaSuave" })
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "gota",         style = "popin 70%" })
+hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.8,  bezier = "quick",        style = "popin 80%" })  -- cerrar: rápido y sin rebote
+hl.animation({ leaf = "windowsMove",   enabled = true,  speed = 4.79, spring = "gotaSuave" })
 hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.73, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.46, bezier = "almostLinear" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
@@ -33,9 +37,11 @@ hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "
 hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.5,  bezier = "linear",       style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces",    enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "workspaces",    enabled = true,  speed = 4,    spring = "ola",          style = "slide" })
+hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 4,    spring = "ola",          style = "slide" })
+hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 4,    spring = "ola",          style = "slide" })
+-- Cajón (Super + S): cae desde arriba
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, spring = "gotaSuave",    style = "slidevert" })
 hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
 
 -- El giro del borde se para al recargar la config (y al salir del modo gaming) y no vuelve
