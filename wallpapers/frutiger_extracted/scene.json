@@ -1,0 +1,114 @@
+{
+	"camera" : 
+	{
+		"center" : "0.00000 0.00000 -1.00000",
+		"eye" : "0.00000 0.00000 0.00000",
+		"up" : "0.00000 1.00000 0.00000"
+	},
+	"general" : 
+	{
+		"ambientcolor" : "0.30000 0.30000 0.30000",
+		"bloom" : false,
+		"bloomhdrfeather" : 0.1,
+		"bloomhdriterations" : 8,
+		"bloomhdrscatter" : 1.619,
+		"bloomhdrstrength" : 2.0,
+		"bloomhdrthreshold" : 1.0,
+		"bloomstrength" : 2.0,
+		"bloomthreshold" : 0.64999998,
+		"bloomtint" : "1.00000 1.00000 1.00000",
+		"camerafade" : true,
+		"cameraparallax" : false,
+		"cameraparallaxamount" : 0.5,
+		"cameraparallaxdelay" : 0.1,
+		"cameraparallaxmouseinfluence" : 0.5,
+		"camerapreview" : true,
+		"camerashake" : false,
+		"camerashakeamplitude" : 0.5,
+		"camerashakeroughness" : 1.0,
+		"camerashakespeed" : 3.0,
+		"clearcolor" : "0.70000 0.70000 0.70000",
+		"clearenabled" : true,
+		"farz" : 10000.0,
+		"fov" : 50.0,
+		"hdr" : false,
+		"nearz" : 0.0099999998,
+		"orthogonalprojection" : 
+		{
+			"height" : 1080,
+			"width" : 1920
+		},
+		"perspectiveoverridefov" : 30.0,
+		"skylightcolor" : "0.30000 0.30000 0.30000",
+		"zoom" : 1.0
+	},
+	"objects" : 
+	[
+		{
+			"castshadow" : false,
+			"effects" : 
+			[
+				{
+					"file" : "effects/waterripple/effect.json",
+					"id" : 28,
+					"name" : "",
+					"passes" : 
+					[
+						{
+							"constantshadervalues" : 
+							{
+								"animationspeed" : 0.12,
+								"ratio" : 1.0,
+								"ripplestrength" : 0.090000004,
+								"scale" : 1.0,
+								"scrolldirection" : 1.5296264,
+								"scrollspeed" : 0.079999998
+							},
+							"id" : 29,
+							"textures" : [ null, "masks/waterripple_mask_ef2cc2c7", "effects/waterripplenormal" ]
+						}
+					],
+					"visible" : true
+				},
+				{
+					"file" : "effects/cursorripple/effect.json",
+					"id" : 53,
+					"name" : "",
+					"passes" : 
+					[
+						{
+							"constantshadervalues" : 
+							{
+								"ripplescale" : 0.30000001
+							},
+							"id" : 54
+						},
+						{
+							"constantshadervalues" : 
+							{
+								"rippledecay" : 1.0,
+								"ripplespeed" : 0.5
+							},
+							"id" : 55,
+							"textures" : [ null, "masks/cursorripple_simulate_force_mask_4d0e914c" ]
+						},
+						{
+							"constantshadervalues" : 
+							{
+								"ripplestrength" : 0.5
+							},
+							"id" : 56
+						}
+					],
+					"visible" : true
+				}
+			],
+			"id" : 22,
+			"image" : "models/Diseño sin título(4).json",
+			"name" : "Diseño sin título(4)",
+			"origin" : "960.00000 540.00000 0.00000",
+			"size" : "1920.00000 1080.00000"
+		}
+	],
+	"version" : 4
+}
