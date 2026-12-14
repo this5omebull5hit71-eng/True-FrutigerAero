@@ -93,6 +93,15 @@ hl.layer_rule({
     ignore_alpha = 0.1,
 })
 
+-- Panel del reproductor (clic en la cápsula central de la barra)
+hl.layer_rule({
+    name  = "blur-reproductor",
+    match = { namespace = "^quickshell-media$" },
+    blur  = true,
+    ignore_alpha = 0.1,
+    no_anim = true,   -- la animación ya la pone Quickshell
+})
+
 -- Menú de atajos (Super + H)
 hl.layer_rule({
     name  = "blur-atajos",

@@ -206,15 +206,11 @@ PanelWindow {
         Halo { spread: 3; border.color: "#1a00f2fe" }
 
         opacity: menu.shown ? 1 : 0
-        scale: menu.shown ? 1 : 0.94
+        // Abrir: muelle "Gota", como las ventanas. Cerrar: rápido y sin rebote.
+        scale: menu.animate ? 0.7 : 1
+        Gota { running: menu.animate && menu.shown; target: panel; property: "scale"; to: 1 }
+        NumberAnimation { running: menu.animate && closeTimer.running; target: panel; property: "scale"; to: 0.7; duration: 180; easing.type: Easing.InOutCubic }
         Behavior on opacity { NumberAnimation { duration: menu.animate ? 170 : 0 } }
-        Behavior on scale {
-            NumberAnimation {
-                duration: !menu.animate ? 0 : (menu.shown ? 320 : 170)
-                easing.type: menu.shown ? Easing.OutBack : Easing.InQuad
-                easing.overshoot: 1.2
-            }
-        }
 
         MouseArea { anchors.fill: parent }   // los clics dentro no cierran
 

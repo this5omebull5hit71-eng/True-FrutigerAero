@@ -35,6 +35,8 @@ PanelWindow {
     IpcHandler {
         target: "bar"
         function gamemode(on: bool): void { root.gameMode = on; }
+        // Abre o cierra el panel del reproductor: quickshell ipc call bar media
+        function media(): void { root.toggleMedia(); }
     }
 
     // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)
@@ -193,12 +195,14 @@ PanelWindow {
             "-L", "193", "-R", "193", "-T", "286", "-B", "286"]);
     }
 
-    // --- Reproductor (MPRIS): el que esté sonando, o el primero ---
+    // --- Reproductor (MPRIS): el que esté sonando; si ninguno suena, el último que sonó ---
+    // (sin recordarlo, al pausar una canción la barra saltaba a otro reproductor abierto)
+    property var playingNow: Mpris.players.values.find(p => p.isPlaying) ?? null
+    property var lastPlayer: null
+    onPlayingNowChanged: if (playingNow) lastPlayer = playingNow
     property var player: {
         const ps = Mpris.players.values;
-        for (let i = 0; i < ps.length; i++)
-            if (ps[i].isPlaying) return ps[i];
-        return ps.length > 0 ? ps[0] : null;
+        return playingNow ?? (ps.includes(lastPlayer) ? lastPlayer : (ps[0] ?? null));
     }
     property string trackText: {
         if (!player) return icon(0xF0388) + "  Sin reproducción";
@@ -279,6 +283,24 @@ PanelWindow {
         }
     }
 
+    // ========================================================
+    // PANEL DEL REPRODUCTOR — el dibujo está en MediaPanel.qml
+    // Como el menú de atajos: cerrado no existe.
+    // ========================================================
+    function toggleMedia() {
+        if (mediaLoader.active) mediaLoader.item.close();
+        else mediaLoader.active = true;
+    }
+    LazyLoader {
+        id: mediaLoader
+        MediaPanel {
+            player: root.player
+            barWindow: root
+            animate: root.ambientMotion
+            onFinished: Qt.callLater(() => mediaLoader.active = false)
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 16
@@ -320,7 +342,7 @@ PanelWindow {
             implicitWidth: wsRow.implicitWidth + 16
 
             Behavior on implicitWidth {
-                SpringAnimation { spring: 7.0; damping: 0.15 }
+                Gota {}
             }
 
             Row {
@@ -335,7 +357,7 @@ PanelWindow {
                 SequentialAnimation {
                     id: collisionAnim
                     NumberAnimation { target: wsRow; property: "spacing"; to: -10; duration: 80; easing.type: Easing.OutQuad }
-                    SpringAnimation { target: wsRow; property: "spacing"; to: 3; spring: 5.0; damping: 0.12 }
+                    Gotita { target: wsRow; property: "spacing"; to: 3 }
                 }
 
                 Repeater {
@@ -410,7 +432,7 @@ PanelWindow {
                             font.pixelSize: 13
                             font.family: root.fontFam
                             scale: wsBtn.isActive ? 1.25 : 1.0
-                            Behavior on scale { SpringAnimation { spring: 9.0; damping: 0.15 } }
+                            Behavior on scale { Gotita {} }
                         }
 
                         // Puntito LED: el workspace tiene ventanas abiertas
@@ -424,7 +446,7 @@ PanelWindow {
                             Halo { spread: 1; border.color: "#9900f2fe" }
                         }
 
-                        Behavior on implicitWidth { SpringAnimation { spring: 8.5; damping: 0.12; epsilon: 0.01 } }
+                        Behavior on implicitWidth { Gotita {} }
 
                         MouseArea {
                             id: wsMouse
@@ -612,7 +634,7 @@ PanelWindow {
             : cavaRow.width + 40
 
         Behavior on implicitWidth {
-            SpringAnimation { spring: 7.0; damping: 0.15 }
+            Gota {}
         }
 
         // ============ NÚMERO DE BARRAS DE CAVA ============
@@ -668,7 +690,7 @@ PanelWindow {
                 }
             }
 
-            // Canción (aparece al expandir con clic)
+            // Canción (aparece al expandir con clic derecho)
             Text {
                 id: trackLabel
                 anchors.verticalCenter: parent.verticalCenter
@@ -699,7 +721,12 @@ PanelWindow {
                 radius: height / 2
             }
 
-            onClicked: mediaCapsule.isExpanded = !mediaCapsule.isExpanded
+            // Clic izquierdo: panel con controles. Clic derecho: título dentro de la cápsula.
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (m) => {
+                if (m.button === Qt.RightButton) mediaCapsule.isExpanded = !mediaCapsule.isExpanded;
+                else root.toggleMedia();
+            }
         }
     }
 }

@@ -46,7 +46,7 @@ Responde en español.
 - Volumen: real (Quickshell.Services.Pipewire, `root.volText`).
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
 - WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
-- Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena o el primero).
+- Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena; si ninguno suena, el último que sonó).
 - Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
 
 ## Servicios de arranque (hypr/Startup.lua)
@@ -83,6 +83,11 @@ Responde en español.
 - Abrir/cerrar es una fusión pedida por el usuario: `popin 1%` (nace de un punto) + fundido (`fadeIn/fadeOut`) + rebote. Estilos que acepta esta versión para ventanas: `popin N%`, `slide [top|bottom|left|right]`, `gnomed`.
 - `decoration.wobble` en Theme.lua: la ventana se deforma al moverla. Suma ~10 puntos de CPU solo mientras se mueve, nada en reposo. El modo gaming lo apaga.
 - Para ver una animación: `grim -l 0` en bucle sobre una ventana de prueba en el workspace 8.
+
+## Movimiento y panel del reproductor (quickshell/)
+- Muelles compartidos: `Gota.qml` (paneles; misma física que la curva `gota` de Hyprland, valores / 62.5) y `Gotita.qml` (piezas pequeñas, más rebote). Usarlos en todo lo nuevo; al cerrar, `InOutCubic` de 180 ms sin rebote.
+- `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe. Capa `quickshell-media`.
+- Probar: `quickshell ipc call bar media` (alterna). Los textos del reproductor van en `Text.PlainText`: los pone la web.
 
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
