@@ -441,113 +441,8 @@ PanelWindow {
             }
         }
 
-        // ESPACIADOR IZQUIERDO (Para empujar el reproductor al centro exacto)
-        Item { Layout.fillWidth: true }
-
-        // ========================================================
-        // CENTRO: REPRODUCTOR EXPANDIBLE Y CAVA REAL
-        // ========================================================
-        GlassCapsule {
-            id: mediaCapsule
-            property bool isExpanded: false
-
-            implicitWidth: isExpanded
-                ? cavaRow.width + 14 + Math.min(trackLabel.implicitWidth, 260) + 36
-                : cavaRow.width + 40
-
-            Behavior on implicitWidth {
-                SpringAnimation { spring: 7.0; damping: 0.15 }
-            }
-
-            // ============ NÚMERO DE BARRAS DE CAVA ============
-            // Cambia solo este número: cava, la lectura y el dibujo se ajustan solos.
-            readonly property int cavaBars: 10
-            // Alturas actuales (0-16) que manda cava, una por barra
-            property var cavaVals: []
-
-            Process {
-                id: cavaProcess
-                // RENDIMIENTO: 30 fps y sleep_timer para que cava deje de enviar
-                // datos tras 2 s de silencio.
-                // "exec": bash se reemplaza por cava, así al pararlo se cierra cava.
-                // "setpriv --pdeathsig TERM": si Quickshell muere (Super+R, pkill,
-                // recarga), el kernel cierra cava también y no quedan huérfanos.
-                command: ["bash", "-c", "exec setpriv --pdeathsig TERM stdbuf -oL cava -p <(printf '[general]\\nbars=" + mediaCapsule.cavaBars + "\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
-                // Se cierra en modo gaming y vuelve a arrancar al salir
-                running: !root.gameMode
-                onRunningChanged: if (!running) mediaCapsule.cavaVals = []
-                stdout: SplitParser {
-                    // Cada línea de cava es "n;n;n;...;" -> lista de números
-                    onRead: (data) => {
-                        const vals = data.trim().split(";").filter(s => s !== "").map(s => parseInt(s) || 0);
-                        if (vals.length >= mediaCapsule.cavaBars)
-                            mediaCapsule.cavaVals = vals.slice(0, mediaCapsule.cavaBars);
-                    }
-                }
-            }
-
-            // Recorte solo del contenido: la cápsula ya no recorta
-            // (si no, también cortaría su propio halo)
-            Item {
-                anchors.fill: parent
-                anchors.margins: 1
-                clip: true
-
-            Row {
-                anchors.centerIn: parent
-                spacing: 14
-
-                Row {
-                    id: cavaRow
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: 32
-                    spacing: 3
-                    // Repeater: crea tantas barras como diga cavaBars
-                    Repeater {
-                        model: mediaCapsule.cavaBars
-                        CavaBar {
-                            required property int index
-                            val: mediaCapsule.cavaVals[index] || 0
-                        }
-                    }
-                }
-
-                // Canción (aparece al expandir con clic)
-                Text {
-                    id: trackLabel
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: mediaCapsule.isExpanded || opacity > 0
-                    opacity: mediaCapsule.isExpanded ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-
-                    text: root.trackText
-                    // Títulos largos: se cortan con "…" para no desbordar la cápsula
-                    width: Math.min(implicitWidth, 260)
-                    elide: Text.ElideRight
-                    color: "#ffffff"
-                    font.bold: true
-                    font.pixelSize: 12
-                    font.family: root.fontFam
-                }
-            }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: parent.containsMouse ? "#14ffffff" : "transparent"
-                    radius: height / 2
-                }
-
-                onClicked: mediaCapsule.isExpanded = !mediaCapsule.isExpanded
-            }
-        }
-
-        // ESPACIADOR DERECHO (Para equilibrar el centrado)
+        // HUECO CENTRAL: empuja el estado del sistema a la derecha.
+        // La cápsula del centro no va en esta fila (está al final del archivo).
         Item { Layout.fillWidth: true }
 
         // ========================================================
@@ -699,6 +594,112 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.openPowerMenu()
             }
+        }
+    }
+
+    // ========================================================
+    // CENTRO: REPRODUCTOR EXPANDIBLE Y CAVA REAL
+    // ========================================================
+    GlassCapsule {
+        id: mediaCapsule
+        // Anclada al centro de la PANTALLA. Dentro de la fila quedaba entre los dos
+        // grupos, y se desviaba porque el de la derecha es más ancho.
+        anchors.centerIn: parent
+        property bool isExpanded: false
+
+        implicitWidth: isExpanded
+            ? cavaRow.width + 14 + Math.min(trackLabel.implicitWidth, 260) + 36
+            : cavaRow.width + 40
+
+        Behavior on implicitWidth {
+            SpringAnimation { spring: 7.0; damping: 0.15 }
+        }
+
+        // ============ NÚMERO DE BARRAS DE CAVA ============
+        // Cambia solo este número: cava, la lectura y el dibujo se ajustan solos.
+        readonly property int cavaBars: 10
+        // Alturas actuales (0-16) que manda cava, una por barra
+        property var cavaVals: []
+
+        Process {
+            id: cavaProcess
+            // RENDIMIENTO: 30 fps y sleep_timer para que cava deje de enviar
+            // datos tras 2 s de silencio.
+            // "exec": bash se reemplaza por cava, así al pararlo se cierra cava.
+            // "setpriv --pdeathsig TERM": si Quickshell muere (Super+R, pkill,
+            // recarga), el kernel cierra cava también y no quedan huérfanos.
+            command: ["bash", "-c", "exec setpriv --pdeathsig TERM stdbuf -oL cava -p <(printf '[general]\\nbars=" + mediaCapsule.cavaBars + "\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
+            // Se cierra en modo gaming y vuelve a arrancar al salir
+            running: !root.gameMode
+            onRunningChanged: if (!running) mediaCapsule.cavaVals = []
+            stdout: SplitParser {
+                // Cada línea de cava es "n;n;n;...;" -> lista de números
+                onRead: (data) => {
+                    const vals = data.trim().split(";").filter(s => s !== "").map(s => parseInt(s) || 0);
+                    if (vals.length >= mediaCapsule.cavaBars)
+                        mediaCapsule.cavaVals = vals.slice(0, mediaCapsule.cavaBars);
+                }
+            }
+        }
+
+        // Recorte solo del contenido: la cápsula ya no recorta
+        // (si no, también cortaría su propio halo)
+        Item {
+            anchors.fill: parent
+            anchors.margins: 1
+            clip: true
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 14
+
+            Row {
+                id: cavaRow
+                anchors.verticalCenter: parent.verticalCenter
+                height: 32
+                spacing: 3
+                // Repeater: crea tantas barras como diga cavaBars
+                Repeater {
+                    model: mediaCapsule.cavaBars
+                    CavaBar {
+                        required property int index
+                        val: mediaCapsule.cavaVals[index] || 0
+                    }
+                }
+            }
+
+            // Canción (aparece al expandir con clic)
+            Text {
+                id: trackLabel
+                anchors.verticalCenter: parent.verticalCenter
+                visible: mediaCapsule.isExpanded || opacity > 0
+                opacity: mediaCapsule.isExpanded ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+
+                text: root.trackText
+                // Títulos largos: se cortan con "…" para no desbordar la cápsula
+                width: Math.min(implicitWidth, 260)
+                elide: Text.ElideRight
+                color: "#ffffff"
+                font.bold: true
+                font.pixelSize: 12
+                font.family: root.fontFam
+            }
+        }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
+
+            Rectangle {
+                anchors.fill: parent
+                color: parent.containsMouse ? "#14ffffff" : "transparent"
+                radius: height / 2
+            }
+
+            onClicked: mediaCapsule.isExpanded = !mediaCapsule.isExpanded
         }
     }
 }

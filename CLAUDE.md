@@ -36,6 +36,7 @@ Responde en español.
 - Colores QML: `#AARRGGBB` (alfa delante; en CSS va detrás).
 - El blur lo pone Hyprland con `hl.layer_rule` (namespace `quickshell`, `ignore_alpha = 0.1`): el fondo de las cápsulas debe tener opacidad > 0.1 o no se desenfoca. `blur.size = 1` en Theme.lua da el blur sutil que quiere el usuario (es global: subirlo afecta a todas las ventanas).
 - En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: dunst = `notifications`, wlogout = `logout_dialog`. Se ven con `hyprctl layers`.
+- `mediaCapsule` (centro) va fuera del `RowLayout`, con `anchors.centerIn: parent`, para quedar centrada en la pantalla aunque los lados midan distinto.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`.
 - Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
