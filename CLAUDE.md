@@ -118,6 +118,13 @@ Responde en español.
 - Seguridad: los textos van en `PlainText` y solo se cargan imágenes locales; un aviso nunca descarga nada. `expireTimeout` llega en milisegundos.
 - Probar clics en un workspace vacío (8): si la zona de clic falla, atraviesan a la ventana de debajo.
 
+## Capturas de pantalla (quickshell/ShotMenu.qml)
+- Pedido por el usuario: animadas y con estilo. Super+Shift+S (`quickshell:shot`): clic = ventana, arrastrar = zona, Enter = pantalla, Esc o clic der. = salir. Impr Pant (`quickshell:shotfull`): todo, sin preguntar.
+- `grim` hace una foto, se enseña congelada y se recorta en QML (`grabToImage`). Se copia sola; en disco (`Imágenes/Capturas`) solo queda con "Guardar". Temporales en `$XDG_RUNTIME_DIR/captura-*`, se borran al cerrar.
+- "Enmarcar" = fondo aero con burbujas (`framePad` = margen); sustituye a la copiada. La tarjeta dura `cardSeconds` y se para con el ratón encima.
+- El PNG se escribe 0,6 s después (`exportTimer`): hacerlo antes atasca la animación. `fly` (0 a 1) mueve la imagen hasta la tarjeta.
+- Probar en el workspace 8 y devolver el portapapeles del usuario al terminar (también las entradas de cliphist).
+
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
 - Categorías, orden e iconos en `catInfo`; los gestos (no salen en `hyprctl binds`) van a mano en `extras`.

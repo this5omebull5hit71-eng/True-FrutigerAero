@@ -134,6 +134,15 @@ hl.layer_rule({
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 
+-- Capturas de pantalla (quickshell/ShotMenu.qml)
+hl.layer_rule({
+    name  = "blur-capturas",
+    match = { namespace = "^quickshell-shot$" },
+    blur  = true,
+    ignore_alpha = 0.1,
+    no_anim = true,   -- la animación ya la pone Quickshell
+})
+
 -- Menú de atajos (Super + H)
 hl.layer_rule({
     name  = "blur-atajos",

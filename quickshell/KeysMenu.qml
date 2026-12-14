@@ -55,7 +55,7 @@ PanelWindow {
         { cat: "Mover y tamaño", text: "Cambiar tamaño",       mods: [], keys: ["Arrastrar borde"] }
     ]
     readonly property var keyNames: ({
-        "Return": "Enter", "left": "←", "right": "→", "up": "↑", "down": "↓",
+        "Return": "Enter", "Print": "Impr Pant", "left": "←", "right": "→", "up": "↑", "down": "↓",
         "mouse:272": "Clic izq.", "mouse:273": "Clic der.",
         "mouse_down": "Rueda ↓", "mouse_up": "Rueda ↑",
         "XF86AudioRaiseVolume": "Vol +", "XF86AudioLowerVolume": "Vol −", "XF86AudioMute": "Mute"

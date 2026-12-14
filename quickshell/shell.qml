@@ -326,6 +326,42 @@ PanelWindow {
     }
 
     // ========================================================
+    // CAPTURAS (Super + Shift + S / Impr Pant) — el dibujo está en ShotMenu.qml
+    // ========================================================
+    function startShot(whole) {
+        if (shotLoader.active) {
+            if (shotLoader.item.selecting) { shotLoader.item.cancel(); return; }
+            shotLoader.active = false;   // quita la tarjeta anterior antes de la foto nueva
+        }
+        shotDelay.whole = whole;
+        shotDelay.restart();
+    }
+    Timer {
+        id: shotDelay
+        property bool whole: false
+        interval: 50
+        onTriggered: shotLoader.active = true
+    }
+    GlobalShortcut {
+        name: "shot"
+        description: "Capturar una ventana o una zona"
+        onPressed: root.startShot(false)
+    }
+    GlobalShortcut {
+        name: "shotfull"
+        description: "Capturar toda la pantalla"
+        onPressed: root.startShot(true)
+    }
+    LazyLoader {
+        id: shotLoader
+        ShotMenu {
+            animate: root.ambientMotion
+            wholeScreen: shotDelay.whole
+            onFinished: Qt.callLater(() => shotLoader.active = false)
+        }
+    }
+
+    // ========================================================
     // PANEL DEL REPRODUCTOR — el dibujo está en MediaPanel.qml
     // Como el menú de atajos: cerrado no existe.
     // ========================================================
