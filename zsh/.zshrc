@@ -13,6 +13,7 @@ alias grep='grep --color=auto'
 alias ll='ls -la'
 alias gp='git push -u origin main'
 alias bof='fastfetch'
+alias c='clear'
 
 source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
