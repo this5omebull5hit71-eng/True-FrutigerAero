@@ -57,6 +57,8 @@ Responde en español.
 ## Rofi (rofi/config.rasi)
 - Mismo estilo cian que la barra; lo comparten el buscador de apps (Super+D) y el portapapeles.
 - `@theme "/dev/null"` es imprescindible: sin él rofi mezcla su tema de fábrica (filas crema, texto oscuro).
+- Movimiento: lo pone Hyprland (`layersIn` con el muelle `gota` + `animation = "popin 1%"` en la regla `blur-rofi`), no rofi. El modo gaming lo apaga.
+- `reflejo` (línea fina de arriba) es una caja vacía de 1 px con degradado; el resto va en `contenido`.
 - Para probar el portapapeles sin mostrar lo copiado de verdad, poner un `cliphist` falso delante en el PATH.
 
 ## Apps Qt: Dolphin y ventana de permisos (kvantum/, qt/)

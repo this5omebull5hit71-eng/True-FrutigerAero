@@ -35,10 +35,12 @@ hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 3.5,  bezier = "
 hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 3,    bezier = "almostLinear" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.5,  bezier = "linear",       style = "fade" })
+-- Capas (rofi, menú de apagado): mismo muelle que las ventanas. Por defecto solo se funden;
+-- rofi además nace de un punto (WindowRules.lua, animation = "popin 1%"). Quickshell se anima solo.
+hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    spring = "gota",         style = "fade" })
+hl.animation({ leaf = "layersOut",     enabled = true,  speed = 2,    bezier = "easeInOutCubic", style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 2,    bezier = "almostLinear" })
 hl.animation({ leaf = "workspaces",    enabled = true,  speed = 4,    spring = "ola",          style = "slide" })
 hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 4,    spring = "ola",          style = "slide" })
 hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 4,    spring = "ola",          style = "slide" })

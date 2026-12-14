@@ -96,6 +96,7 @@ hl.layer_rule({
 hl.layer_rule({
     name  = "blur-rofi",
     match = { namespace = "^rofi$" },
+    animation = "popin 1%",   -- nace de un punto, como las ventanas
     blur  = true,
     ignore_alpha = 0.1,
 })
