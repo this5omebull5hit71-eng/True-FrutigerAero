@@ -59,6 +59,12 @@ Responde en español.
 - `@theme "/dev/null"` es imprescindible: sin él rofi mezcla su tema de fábrica (filas crema, texto oscuro).
 - Para probar el portapapeles sin mostrar lo copiado de verdad, poner un `cliphist` falso delante en el PATH.
 
+## Apps Qt: Dolphin y ventana de permisos (kvantum/, qt/)
+- Tema propio `kvantum/TrueFrutiger` (derivado de KvAdaptaDark, GPL-3.0): `.kvconfig` = colores y transparencia (`reduce_window_opacity`: más alto = más transparente), `.svg` = formas. La selección, los menús y los botones son piezas propias al final del SVG (esquinas de 6 px = `frame.*` en el kvconfig).
+- `qt/`: `TrueFrutiger.colors` (colores KDE; las carpetas de Breeze se tiñen con el acento de `kdeglobals`), `qt6ct.conf` (iconos breeze-dark, fuente) y `TrueFrutiger-qt6ct.conf` (paleta para apps sin Kvantum, p. ej. el agente de permisos).
+- Enlaces: `~/.config/Kvantum` → `kvantum/`; `~/.config/kdeglobals`, `~/.config/qt6ct/qt6ct.conf` y `~/.local/share/color-schemes/TrueFrutiger.colors` → `qt/`. En `~/.config/dolphinrc`: `[UiSettings] ColorScheme=TrueFrutiger` (no está en el repo).
+- No sumar `opacity` de Hyprland: la transparencia ya la pone el tema. Probar: `kvantumpreview`. Los cambios se ven al reabrir la app.
+
 ## Ventanas (hypr/Keybinds.lua, sección 4)
 - Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.
 - Super+F completa, Shift+F maximiza, V flota, C centra, P fija (C y P solo flotantes), J gira la división, Alt+Tab ventana siguiente.
@@ -74,7 +80,7 @@ Responde en español.
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
 ## Pendientes conocidos
-- Dolphin: texto oscuro sobre fondo oscuro (tema de Kvantum ya transparente; no sumarle `opacity`). ENVs.lua pide `qt5ct`, y es correcto: qt6ct también responde a ese nombre.
+- Cursor y apps GTK siguen con el aspecto de fábrica (Adwaita claro).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
