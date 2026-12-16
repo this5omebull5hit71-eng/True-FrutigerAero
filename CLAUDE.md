@@ -113,8 +113,9 @@ Responde en español.
 - Probar con teclas simuladas (códigos evdev: volumen 114/115, mute 113, brillo 224/225) y devolver los valores del usuario.
 
 ## Gota de los workspaces (`wsDrop` en shell.qml)
-- Elegida por el usuario: una sola pastilla que viaja. El borde de delante lleva un muelle rápido y el de atrás uno lento, por eso se estira; al estirarse adelgaza. Más diferencia entre los dos `spring` = más estirón; menos `damping` = más rebote (el usuario pidió que rebotara más).
-- Onda (pedida por el usuario): al llegar (`waveTimer`) la gota se hincha (`swell`) y empuja a los demás hacia los lados; se aprietan, el último choca con el borde y todo vuelve (`pushAnim`). `wall` = recorrido del último, `squeeze` = cuánto se juntan. Es un empujón horizontal: probó anillos de agua y números saltando, y no los quiere.
+- Elegida por el usuario: una sola pastilla que viaja. El borde de delante (`lead`) lleva un muelle rápido y el de atrás (`trail`) uno lento, por eso se estira; al estirarse adelgaza. Menos `c` = más rebote.
+- Onda (pedida por el usuario): al llegar (`waveTimer`) la gota se hincha, salen dos anillos y los demás números se aprietan hasta que el último choca con el borde; luego todo vuelve. `wall` = recorrido del último, `squeeze` = cuánto se juntan. Es un empujón horizontal: los números no saltan.
+- Fluidez (la pidió el usuario: "parecía una secuencia de imágenes"): todo sale de un reloj (`waveMs`) y una curva continua (`bump`). No encadenar NumberAnimation + pausa + muelle: cada unión es un tirón. `SpringAnimation` avanza a pasos de 16 ms y pierde la velocidad al interrumpirla; en la gota lo sustituye un `FrameAnimation` (`dropClock`).
 - Números en Cantarell ExtraBold 15 px (`numFam`, elegido por el usuario entre seis estilos; paquete `cantarell-fonts`).
 - Los números van en un `ScriptModel`: con una lista normal se recrean todos al aparecer uno y la gota pierde la referencia.
 

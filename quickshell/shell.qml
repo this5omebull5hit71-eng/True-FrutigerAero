@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Networking
+import Quickshell.Widgets
 
 PanelWindow {
     id: root
@@ -516,6 +517,32 @@ PanelWindow {
                 Gota {}
             }
 
+            // LOS ANILLOS: se abren desde la gota, como en un charco, con el mismo reloj que la onda.
+            // Solo existen mientras dura.
+            ClippingRectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: height / 2
+                color: "transparent"
+                visible: waveClock.running
+                Repeater {
+                    model: 2
+                    Rectangle {
+                        required property int index
+                        readonly property real raw: Math.max(0, Math.min(1, (wsRow.waveMs - index * 150) / 850))
+                        readonly property real t: 1 - Math.pow(1 - raw, 2.2)   // sale rápido y se va frenando
+                        width: 54 + t * 200
+                        height: 28 + t * 26
+                        x: wsDrop.x + (wsDrop.width - width) / 2 - 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: height / 2
+                        color: "transparent"
+                        border { width: 1.5; color: "#9ff7ff" }
+                        opacity: 0.6 * Math.min(1, raw * 6) * (1 - raw)   // aparece y se desvanece, sin cortes
+                    }
+                }
+            }
+
             // LA GOTA: una sola pieza que viaja al workspace activo. Sus dos bordes van con muelles
             // distintos: el de delante tira y el de detrás se queda pegado, así se estira y se junta.
             // headL y headR son posiciones "en números" (2.5 = entre el tercero y el cuarto):
@@ -528,14 +555,40 @@ PanelWindow {
                 // -1 = el número aún no está en la lista: espera donde está
                 onFoundChanged: if (found >= 0) target = found
                 property bool toRight: true
-                property real swell: 0       // se hincha al llegar (la onda)
                 property real headL: 0
                 property real headR: 0
                 property bool ready: false   // al arrancar aparece en su sitio, sin viajar
                 Component.onCompleted: { target = last = Math.max(0, found); headL = headR = target; ready = true; }
-                onTargetChanged: { toRight = target > last; last = target; headL = target; headR = target; }
-                Behavior on headL { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 2 : 12; damping: wsDrop.toRight ? 0.18 : 0.42; epsilon: 0.002 } }
-                Behavior on headR { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 12 : 2; damping: wsDrop.toRight ? 0.42 : 0.18; epsilon: 0.002 } }
+                onTargetChanged: {
+                    toRight = target > last; last = target;
+                    if (ready && root.ambientMotion) dropClock.running = true;
+                    else { headL = headR = target; velL = velR = 0; }
+                }
+                // Muelle propio en vez de SpringAnimation: aquel avanza a pasos fijos de 16 ms y
+                // frena en seco si cambias a mitad. Este usa el tiempo real y conserva la velocidad.
+                //   k = fuerza (más = más rápido)   c = freno (más = menos rebote)
+                property real velL: 0
+                property real velR: 0
+                readonly property var lead:  ({ k: 300, c: 19 })    // el borde que tira
+                readonly property var trail: ({ k: 115, c: 12.5 })  // el que se queda pegado
+                FrameAnimation {
+                    id: dropClock
+                    running: false
+                    onTriggered: {
+                        const d = wsDrop, t = d.target, a = d.toRight ? d.trail : d.lead, b = d.toRight ? d.lead : d.trail;
+                        const n = 8, dt = Math.min(frameTime, 0.034) / n;
+                        let l = d.headL, r = d.headR, vl = d.velL, vr = d.velR;
+                        for (let i = 0; i < n; i++) {
+                            vl += ((t - l) * a.k - vl * a.c) * dt; l += vl * dt;
+                            vr += ((t - r) * b.k - vr * b.c) * dt; r += vr * dt;
+                        }
+                        if (Math.abs(t - l) + Math.abs(t - r) < 0.004 && Math.abs(vl) + Math.abs(vr) < 0.04) {
+                            l = r = t; vl = vr = 0;
+                            running = false;
+                        }
+                        d.velL = vl; d.velR = vr; d.headL = l; d.headR = r;
+                    }
+                }
 
                 function edge(pos, right) {
                     const n = wsRep.count;
@@ -551,7 +604,7 @@ PanelWindow {
                 readonly property real r: edge(headR, true)
                 // Sin salirse de la cápsula mientras esta crece o encoge
                 x: Math.max(5, Math.min(wsCapsule.width - width - 5, wsRow.x + (l + r - width) / 2))
-                width: Math.max(42, r - l) + swell * 2
+                width: Math.max(42, r - l) + 16 * wsRow.bump(wsRow.waveMs)   // y se hincha con la onda
                 // Al estirarse adelgaza y al aplastarse (el rebote) engorda, como gelatina
                 height: 28 - Math.max(-5, Math.min(10, (r - l - 54) * (r - l > 54 ? 0.12 : 0.35)))
                 anchors.verticalCenter: parent.verticalCenter
@@ -584,23 +637,25 @@ PanelWindow {
 
                 // LA ONDA: al llegar, la gota se hincha y empuja a los demás números hacia los lados.
                 // Se aprietan unos contra otros, el último choca con el borde y todo vuelve.
+                // Un solo reloj (waveMs) mueve todo: cada número lee la misma curva un poco más tarde.
                 onActiveWsChanged: if (root.ambientMotion) waveTimer.restart()
                 signal wave(int from)
+                property real waveMs: 9999
+                // Curva de ida y vuelta de una pieza: sube suave hasta 1 (a los 190 ms), baja suave
+                // y se pasa un pelín al volver. Sin paradas ni esquinas: por eso no va a saltos.
+                function hump(ms, peak) { const x = ms / peak; return x <= 0 ? 0 : x * x * Math.exp(2 * (1 - x)); }
+                function bump(ms) { return hump(ms, 190) - 0.1 * hump(ms - 430, 130); }
                 Timer {
                     id: waveTimer
-                    interval: 110   // lo que tarda la gota en llegar
+                    interval: 130   // lo que tarda la gota en llegar
                     onTriggered: {
                         const i = root.wsIds.indexOf(wsRow.activeWs);
                         if (i < 0) return;
-                        swellAnim.restart();
                         wsRow.wave(i);
+                        waveClock.restart();
                     }
                 }
-                SequentialAnimation {
-                    id: swellAnim
-                    NumberAnimation { target: wsDrop; property: "swell"; to: 9; duration: 110; easing.type: Easing.OutQuad }
-                    SpringAnimation { target: wsDrop; property: "swell"; to: 0; spring: 4; damping: 0.22; epsilon: 0.05 }
-                }
+                NumberAnimation { id: waveClock; target: wsRow; property: "waveMs"; from: 0; to: 1600; duration: 1600 }
 
                 Repeater {
                     id: wsRep
@@ -612,30 +667,24 @@ PanelWindow {
                         required property int modelData
                         required property int index
 
-                        // Empujón de la onda: a dónde llega este número cuando se aprietan todos
-                        property real push: 0
+                        // Empujón de la onda: cuánto se aparta este número cuando se aprietan todos
                         property real pushTo: 0
-                        property int dist: 0      // a cuántos puestos está de la gota
-                        property int behind: 0    // cuántos tiene detrás, hasta el borde
+                        property real pushFrom: 0   // dónde estaba si otra onda lo pilla a medias
+                        property int dist: 0        // a cuántos puestos está de la gota
                         readonly property int wall: 15      // lo que recorre el último hasta chocar
                         readonly property int squeeze: 9    // lo que se juntan entre ellos
+                        readonly property real push: pushTo * wsRow.bump(wsRow.waveMs - Math.max(0, dist - 1) * 30)
+                            + pushFrom * Math.exp(-wsRow.waveMs / 70)
                         transform: Translate { x: wsBtn.push }
                         Connections {
                             target: wsRow
                             function onWave(from) {
                                 const side = Math.sign(wsBtn.index - from);
+                                const behind = side > 0 ? wsRep.count - 1 - wsBtn.index : wsBtn.index;
+                                wsBtn.pushFrom = wsBtn.push;
                                 wsBtn.dist = Math.abs(wsBtn.index - from);
-                                wsBtn.behind = side > 0 ? wsRep.count - 1 - wsBtn.index : wsBtn.index;
-                                wsBtn.pushTo = side * (wsBtn.wall + wsBtn.behind * wsBtn.squeeze);
-                                pushAnim.restart();
+                                wsBtn.pushTo = side * (wsBtn.wall + behind * wsBtn.squeeze);
                             }
-                        }
-                        SequentialAnimation {
-                            id: pushAnim
-                            PauseAnimation { duration: Math.max(0, wsBtn.dist - 1) * 32 }   // la onda avanza
-                            NumberAnimation { target: wsBtn; property: "push"; to: wsBtn.pushTo; duration: 130; easing.type: Easing.OutQuad }
-                            PauseAnimation { duration: wsBtn.behind * 32 }                  // espera al choque del último
-                            SpringAnimation { target: wsBtn; property: "push"; to: 0; spring: 3.6; damping: 0.2; epsilon: 0.05 }
                         }
 
                         property bool isActive: wsRow.activeWs === modelData
@@ -676,7 +725,9 @@ PanelWindow {
                             font.weight: Font.ExtraBold
                             font.pixelSize: 15
                             font.family: root.numFam
-                            visible: wsBtn.isActive
+                            opacity: wsBtn.isActive ? 1 : 0
+                            visible: opacity > 0
+                            Behavior on opacity { enabled: root.ambientMotion; NumberAnimation { duration: 200 } }
                             scale: textMain.scale
                         }
 
@@ -691,6 +742,7 @@ PanelWindow {
                             font.family: root.numFam
                             scale: wsBtn.isActive ? 1.25 : 1.0
                             Behavior on scale { Gotita {} }
+                            Behavior on color { enabled: root.ambientMotion; ColorAnimation { duration: 200 } }
                         }
 
                         // Puntito LED: el workspace tiene ventanas abiertas
