@@ -113,7 +113,9 @@ Responde en español.
 - Probar con teclas simuladas (códigos evdev: volumen 114/115, mute 113, brillo 224/225) y devolver los valores del usuario.
 
 ## Gota de los workspaces (`wsDrop` en shell.qml)
-- Elegida por el usuario: una sola pastilla que viaja. El borde de delante lleva un muelle rápido y el de atrás uno lento, por eso se estira; al estirarse adelgaza. Más diferencia entre los dos `spring` = más estirón.
+- Elegida por el usuario: una sola pastilla que viaja. El borde de delante lleva un muelle rápido y el de atrás uno lento, por eso se estira; al estirarse adelgaza. Más diferencia entre los dos `spring` = más estirón; menos `damping` = más rebote (el usuario pidió que rebotara más).
+- Charco (pedido por el usuario): al llegar la gota (`splashTimer`) sale una onda (`ripple`) y los demás números saltan por orden de cercanía (`bob`). Altura del salto: el `-9` de `bobAnim`.
+- Números en Cantarell ExtraBold 15 px (`numFam`, elegido por el usuario entre seis estilos; paquete `cantarell-fonts`).
 - Los números van en un `ScriptModel`: con una lista normal se recrean todos al aparecer uno y la gota pierde la referencia.
 
 ## Clics en la barra

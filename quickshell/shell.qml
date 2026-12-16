@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Networking
+import Quickshell.Widgets
 
 PanelWindow {
     id: root
@@ -26,6 +27,7 @@ PanelWindow {
 
     // Fuente única: JetBrains Mono + iconos Nerd Font
     readonly property string fontFam: "JetBrainsMono Nerd Font"
+    readonly property string numFam: "Cantarell"   // números de los workspaces: letra redondeada
     function icon(code) { return String.fromCodePoint(code); }
 
     // MODO GAMING: lo activa hypr/scripts/gamemode.sh con
@@ -515,6 +517,32 @@ PanelWindow {
                 Gota {}
             }
 
+            // LA ONDA: anillos que se abren desde donde cae la gota, como en un charco.
+            // Solo se ve (y solo gasta) durante el medio segundo que dura.
+            ClippingRectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: height / 2
+                color: "transparent"
+                visible: rippleAnim.running
+                Repeater {
+                    model: 2
+                    Rectangle {
+                        required property int index
+                        // el segundo anillo sale un poco después
+                        readonly property real t: Math.max(0, Math.min(1, wsRow.ripple * 1.35 - index * 0.35))
+                        width: 54 + t * 190
+                        height: 28 + t * 26
+                        x: wsRow.x + wsRow.splashX - width / 2 - 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: height / 2
+                        color: "transparent"
+                        border { width: 2; color: "#9ff7ff" }
+                        opacity: t > 0 ? (1 - t) * 0.75 : 0
+                    }
+                }
+            }
+
             // LA GOTA: una sola pieza que viaja al workspace activo. Sus dos bordes van con muelles
             // distintos: el de delante tira y el de detrás se queda pegado, así se estira y se junta.
             // headL y headR son posiciones "en números" (2.5 = entre el tercero y el cuarto):
@@ -532,8 +560,8 @@ PanelWindow {
                 property bool ready: false   // al arrancar aparece en su sitio, sin viajar
                 Component.onCompleted: { target = last = Math.max(0, found); headL = headR = target; ready = true; }
                 onTargetChanged: { toRight = target > last; last = target; headL = target; headR = target; }
-                Behavior on headL { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 2 : 12; damping: wsDrop.toRight ? 0.27 : 0.6; epsilon: 0.002 } }
-                Behavior on headR { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 12 : 2; damping: wsDrop.toRight ? 0.6 : 0.27; epsilon: 0.002 } }
+                Behavior on headL { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 2 : 12; damping: wsDrop.toRight ? 0.18 : 0.42; epsilon: 0.002 } }
+                Behavior on headR { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 12 : 2; damping: wsDrop.toRight ? 0.42 : 0.18; epsilon: 0.002 } }
 
                 function edge(pos, right) {
                     const n = wsRep.count;
@@ -549,9 +577,9 @@ PanelWindow {
                 readonly property real r: edge(headR, true)
                 // Sin salirse de la cápsula mientras esta crece o encoge
                 x: Math.max(5, Math.min(wsCapsule.width - width - 5, wsRow.x + (l + r - width) / 2))
-                width: Math.max(46, r - l)
-                // Al estirarse adelgaza, como una gota de verdad
-                height: 28 - Math.min(10, Math.max(0, width - 54) * 0.12)
+                width: Math.max(42, r - l)
+                // Al estirarse adelgaza y al aplastarse (el rebote) engorda, como gelatina
+                height: 28 - Math.max(-5, Math.min(10, (r - l - 54) * (r - l > 54 ? 0.12 : 0.35)))
                 anchors.verticalCenter: parent.verticalCenter
                 radius: height / 2
                 gradient: Gradient {
@@ -580,7 +608,25 @@ PanelWindow {
 
                 property int activeWs: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
 
-                onActiveWsChanged: if (root.ambientMotion) collisionAnim.restart()
+                onActiveWsChanged: if (root.ambientMotion) { collisionAnim.restart(); splashTimer.restart(); }
+
+                // EL CHARCO: al llegar la gota, avisa a los números y lanza la onda
+                signal splash(int from)
+                property real ripple: 0
+                property real splashX: 0
+                Timer {
+                    id: splashTimer
+                    interval: 110   // lo que tarda la gota en llegar
+                    onTriggered: {
+                        const i = root.wsIds.indexOf(wsRow.activeWs);
+                        const b = i >= 0 ? wsRep.itemAt(i) : null;
+                        if (!b) return;
+                        wsRow.splashX = b.x + 27;
+                        rippleAnim.restart();
+                        wsRow.splash(i);
+                    }
+                }
+                NumberAnimation { id: rippleAnim; target: wsRow; property: "ripple"; from: 0; to: 1; duration: 650; easing.type: Easing.OutCubic }
 
                 SequentialAnimation {
                     id: collisionAnim
@@ -596,6 +642,26 @@ PanelWindow {
                     Rectangle {
                         id: wsBtn
                         required property int modelData
+                        required property int index
+
+                        // Salto al pasar la onda: los cercanos antes y más alto
+                        property real bob: 0
+                        property int dist: 1
+                        transform: Translate { y: wsBtn.bob }
+                        Connections {
+                            target: wsRow
+                            function onSplash(from) {
+                                wsBtn.dist = Math.abs(wsBtn.index - from);
+                                if (wsBtn.dist > 0) bobAnim.restart();
+                            }
+                        }
+                        SequentialAnimation {
+                            id: bobAnim
+                            PauseAnimation { duration: Math.max(0, wsBtn.dist - 1) * 55 }
+                            NumberAnimation { target: wsBtn; property: "bob"; to: -9 / (0.6 + wsBtn.dist * 0.4); duration: 90; easing.type: Easing.OutQuad }
+                            SpringAnimation { target: wsBtn; property: "bob"; to: 0; spring: 6; damping: 0.16; epsilon: 0.05 }
+                        }
+
                         property bool isActive: wsRow.activeWs === modelData
                         property bool isHovered: wsMouse.containsMouse
                         property bool isOccupied: root.wsOccupied[modelData] === true
@@ -631,9 +697,9 @@ PanelWindow {
                             anchors.verticalCenterOffset: 1 + wsBtn.floatY
                             text: wsBtn.modelData
                             color: "#66003a5c"
-                            font.bold: true
-                            font.pixelSize: 13
-                            font.family: root.fontFam
+                            font.weight: Font.ExtraBold
+                            font.pixelSize: 15
+                            font.family: root.numFam
                             visible: wsBtn.isActive
                             scale: textMain.scale
                         }
@@ -644,9 +710,9 @@ PanelWindow {
                             anchors.verticalCenterOffset: wsBtn.floatY - (wsBtn.isOccupied && !wsBtn.isActive ? 2 : 0)
                             text: wsBtn.modelData
                             color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#e6faff" : (wsBtn.isOccupied ? "#d4f6ff" : "#6fb4c8"))
-                            font.bold: true
-                            font.pixelSize: 13
-                            font.family: root.fontFam
+                            font.weight: Font.ExtraBold
+                            font.pixelSize: 15
+                            font.family: root.numFam
                             scale: wsBtn.isActive ? 1.25 : 1.0
                             Behavior on scale { Gotita {} }
                         }
