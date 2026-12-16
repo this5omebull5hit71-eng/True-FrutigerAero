@@ -531,8 +531,8 @@ PanelWindow {
                         required property int index
                         readonly property real raw: Math.max(0, Math.min(1, (wsRow.waveMs - index * 150) / 850))
                         readonly property real t: 1 - Math.pow(1 - raw, 2.2)   // sale rápido y se va frenando
-                        width: 54 + t * 200
-                        height: 28 + t * 26
+                        width: 58 + t * 200
+                        height: 31 + t * 24
                         x: wsDrop.x + (wsDrop.width - width) / 2 - 1
                         anchors.verticalCenter: parent.verticalCenter
                         radius: height / 2
@@ -606,7 +606,7 @@ PanelWindow {
                 x: Math.max(5, Math.min(wsCapsule.width - width - 5, wsRow.x + (l + r - width) / 2))
                 width: Math.max(42, r - l) + 16 * wsRow.bump(wsRow.waveMs)   // y se hincha con la onda
                 // Al estirarse adelgaza y al aplastarse (el rebote) engorda, como gelatina
-                height: 28 - Math.max(-5, Math.min(10, (r - l - 54) * (r - l > 54 ? 0.12 : 0.35)))
+                height: 31 - Math.max(-4, Math.min(12, (r - l - 58) * (r - l > 58 ? 0.13 : 0.3)))
                 anchors.verticalCenter: parent.verticalCenter
                 radius: height / 2
                 gradient: Gradient {
@@ -691,7 +691,16 @@ PanelWindow {
                         property bool isHovered: wsMouse.containsMouse
                         property bool isOccupied: root.wsOccupied[modelData] === true
 
-                        implicitWidth: isActive ? 54 : (isHovered ? 34 : 28)
+                        // Cercanía de la gota: 1 = justo encima, 0 = a un puesto o más. De aquí salen
+                        // el ancho y el tamaño del número: crece al llegar la gota y encoge al irse.
+                        readonly property real near: {
+                            const d = Math.max(0, 1 - Math.abs(index - (wsDrop.headL + wsDrop.headR) / 2));
+                            return d * d * (3 - 2 * d);
+                        }
+                        property real hoverGrow: isHovered && !isActive ? 1 : 0
+                        Behavior on hoverGrow { enabled: root.ambientMotion; Gotita {} }
+
+                        implicitWidth: 27 + 31 * near + 6 * hoverGrow
                         implicitHeight: 28
                         radius: 14
 
@@ -723,7 +732,7 @@ PanelWindow {
                             text: wsBtn.modelData
                             color: "#66003a5c"
                             font.weight: Font.ExtraBold
-                            font.pixelSize: 15
+                            font.pixelSize: 20
                             font.family: root.numFam
                             opacity: wsBtn.isActive ? 1 : 0
                             visible: opacity > 0
@@ -738,10 +747,10 @@ PanelWindow {
                             text: wsBtn.modelData
                             color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#e6faff" : (wsBtn.isOccupied ? "#d4f6ff" : "#6fb4c8"))
                             font.weight: Font.ExtraBold
-                            font.pixelSize: 15
+                            font.pixelSize: 20
                             font.family: root.numFam
-                            scale: wsBtn.isActive ? 1.25 : 1.0
-                            Behavior on scale { Gotita {} }
+                            // 20 px el elegido y 13 los demás (15 con el ratón encima)
+                            scale: 0.65 + 0.35 * wsBtn.near + 0.1 * wsBtn.hoverGrow
                             Behavior on color { enabled: root.ambientMotion; ColorAnimation { duration: 200 } }
                         }
 
@@ -755,8 +764,6 @@ PanelWindow {
                             color: "#bffcff"
                             Halo { spread: 1; border.color: "#9900f2fe" }
                         }
-
-                        Behavior on implicitWidth { Gotita {} }
 
                         MouseArea {
                             id: wsMouse

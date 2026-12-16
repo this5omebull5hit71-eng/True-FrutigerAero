@@ -116,7 +116,8 @@ Responde en español.
 - Elegida por el usuario: una sola pastilla que viaja. El borde de delante (`lead`) lleva un muelle rápido y el de atrás (`trail`) uno lento, por eso se estira; al estirarse adelgaza. Menos `c` = más rebote.
 - Onda (pedida por el usuario): al llegar (`waveTimer`) la gota se hincha, salen dos anillos y los demás números se aprietan hasta que el último choca con el borde; luego todo vuelve. `wall` = recorrido del último, `squeeze` = cuánto se juntan. Es un empujón horizontal: los números no saltan.
 - Fluidez (la pidió el usuario: "parecía una secuencia de imágenes"): todo sale de un reloj (`waveMs`) y una curva continua (`bump`). No encadenar NumberAnimation + pausa + muelle: cada unión es un tirón. `SpringAnimation` avanza a pasos de 16 ms y pierde la velocidad al interrumpirla; en la gota lo sustituye un `FrameAnimation` (`dropClock`).
-- Números en Cantarell ExtraBold 15 px (`numFam`, elegido por el usuario entre seis estilos; paquete `cantarell-fonts`).
+- Tamaño (pedido por el usuario: el elegido más grande, "sutilmente obvio"): sale de `near`, la cercanía de la gota a cada número. Elegido 20 px, los demás 13; la gota mide 58x31. Al depender de la gota no necesita animación propia.
+- Números en Cantarell ExtraBold (`numFam`, elegido por el usuario entre seis estilos; paquete `cantarell-fonts`).
 - Los números van en un `ScriptModel`: con una lista normal se recrean todos al aparecer uno y la gota pierde la referencia.
 
 ## Clics en la barra
