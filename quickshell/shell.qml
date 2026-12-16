@@ -197,6 +197,36 @@ PanelWindow {
     }
     property string briIcon: icon(briPct < 34 ? 0xF00DE : (briPct < 67 ? 0xF00DF : 0xF00E0))
 
+    // --- Indicador de volumen y brillo (Osd.qml): la gota que se llena ---
+    // Salta con cualquier cambio. El valor anterior en -1 = la barra acaba de arrancar: no salta.
+    property int oldVol: -1
+    property int oldBri: -1
+    property bool oldMuted: false
+    property string osdKind: "vol"
+    property int osdFrom: 0
+    function showOsd(kind, from) {
+        // Con el ratón sobre ese icono de la barra no hace falta: ya estás viendo el número
+        if ((kind === "vol" ? volMouse : briMouse).containsMouse) return;
+        if (osdLoader.active && osdKind === kind) { osdLoader.item.revive(); return; }
+        osdLoader.active = false;      // pasa de volumen a brillo: gota nueva
+        osdKind = kind; osdFrom = from;
+        osdLoader.active = true;
+    }
+    onVolPctChanged: { if (oldVol >= 0 && volPct >= 0) showOsd("vol", oldMuted ? 0 : oldVol); oldVol = volPct; }
+    onVolMutedChanged: { if (oldVol >= 0 && volPct >= 0) showOsd("vol", oldMuted ? 0 : volPct); oldMuted = volMuted; }
+    onBriPctChanged: { if (oldBri >= 0 && briPct >= 0) showOsd("bri", oldBri); oldBri = briPct; }
+    LazyLoader {
+        id: osdLoader
+        Osd {
+            animate: root.ambientMotion
+            glyph: root.osdKind === "vol" ? root.volIcon : root.briIcon
+            value: root.osdKind === "vol" ? root.volPct : root.briPct
+            off: root.osdKind === "vol" && root.volMuted
+            from: root.osdFrom
+            onFinished: Qt.callLater(() => { if (!osdLoader.item || !osdLoader.item.shown) osdLoader.active = false; })
+        }
+    }
+
     // --- Menú de apagado (wlogout) ---
     // Usa la configuración del repo: wlogout/layout (botones) y wlogout/style.css (aspecto).
     // execDetached: wlogout queda independiente y no se cierra si se reinicia la barra.
@@ -485,6 +515,64 @@ PanelWindow {
                 Gota {}
             }
 
+            // LA GOTA: una sola pieza que viaja al workspace activo. Sus dos bordes van con muelles
+            // distintos: el de delante tira y el de detrás se queda pegado, así se estira y se junta.
+            // headL y headR son posiciones "en números" (2.5 = entre el tercero y el cuarto):
+            // se traducen a píxeles con los botones reales, así no se despega de ellos.
+            Rectangle {
+                id: wsDrop
+                readonly property int found: root.wsIds.indexOf(wsRow.activeWs)
+                property int target: 0
+                property int last: 0
+                // -1 = el número aún no está en la lista: espera donde está
+                onFoundChanged: if (found >= 0) target = found
+                property bool toRight: true
+                property real headL: 0
+                property real headR: 0
+                property bool ready: false   // al arrancar aparece en su sitio, sin viajar
+                Component.onCompleted: { target = last = Math.max(0, found); headL = headR = target; ready = true; }
+                onTargetChanged: { toRight = target > last; last = target; headL = target; headR = target; }
+                Behavior on headL { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 2 : 12; damping: wsDrop.toRight ? 0.27 : 0.6; epsilon: 0.002 } }
+                Behavior on headR { enabled: wsDrop.ready && root.ambientMotion; SpringAnimation { spring: wsDrop.toRight ? 12 : 2; damping: wsDrop.toRight ? 0.6 : 0.27; epsilon: 0.002 } }
+
+                function edge(pos, right) {
+                    const n = wsRep.count;
+                    if (n === 0) return 0;
+                    const i = Math.max(0, Math.min(n - 1, Math.floor(pos)));
+                    const a = wsRep.itemAt(i), b = wsRep.itemAt(Math.min(n - 1, i + 1));
+                    if (!a || !b) return 0;
+                    const ea = a.x + (right ? a.width : 0), eb = b.x + (right ? b.width : 0);
+                    // pasado el último número (por el rebote) apenas sobresale
+                    return a === b || pos < 0 ? ea + (pos - i) * 10 : ea + (eb - ea) * (pos - i);
+                }
+                readonly property real l: edge(headL, false)
+                readonly property real r: edge(headR, true)
+                // Sin salirse de la cápsula mientras esta crece o encoge
+                x: Math.max(5, Math.min(wsCapsule.width - width - 5, wsRow.x + (l + r - width) / 2))
+                width: Math.max(46, r - l)
+                // Al estirarse adelgaza, como una gota de verdad
+                height: 28 - Math.min(10, Math.max(0, width - 54) * 0.12)
+                anchors.verticalCenter: parent.verticalCenter
+                radius: height / 2
+                gradient: Gradient {
+                    GradientStop { position: 0.0;  color: "#9ff7ff" }
+                    GradientStop { position: 0.55; color: "#00c8e8" }
+                    GradientStop { position: 1.0;  color: "#0086b0" }
+                }
+                border { width: 1; color: "#ffffff" }
+                Halo { spread: 1; border.color: "#b300f2fe" }
+                Halo { spread: 3; border.color: "#3300f2fe" }
+                Rectangle {   // reflejo del gel
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
+                    height: parent.height * 0.45
+                    radius: height / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#c0ffffff" }
+                        GradientStop { position: 1.0; color: "#10ffffff" }
+                    }
+                }
+            }
+
             Row {
                 id: wsRow
                 anchors.centerIn: parent
@@ -496,12 +584,14 @@ PanelWindow {
 
                 SequentialAnimation {
                     id: collisionAnim
-                    NumberAnimation { target: wsRow; property: "spacing"; to: -10; duration: 80; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: wsRow; property: "spacing"; to: -3; duration: 80; easing.type: Easing.OutQuad }
                     Gotita { target: wsRow; property: "spacing"; to: 3 }
                 }
 
                 Repeater {
-                    model: root.wsIds
+                    id: wsRep
+                    // ScriptModel: si aparece o se va un número, no vuelve a crear los demás
+                    model: ScriptModel { values: root.wsIds }
 
                     Rectangle {
                         id: wsBtn
@@ -525,29 +615,15 @@ PanelWindow {
                             NumberAnimation { to: 1.5; duration: 1200 + (wsBtn.modelData * 150); easing.type: Easing.InOutSine }
                         }
 
-                        // Botón activo = "gel" cian con halo; hover = cristal tenue
+                        // Hover = cristal tenue. El gel del activo es wsDrop, que va por debajo.
+                        readonly property bool glow: isHovered && !isActive
                         gradient: Gradient {
-                            GradientStop { position: 0.0;  color: wsBtn.isActive ? "#9ff7ff" : (wsBtn.isHovered ? "#3300f2fe" : "transparent") }
-                            GradientStop { position: 0.55; color: wsBtn.isActive ? "#00c8e8" : (wsBtn.isHovered ? "#2200b4d8" : "transparent") }
-                            GradientStop { position: 1.0;  color: wsBtn.isActive ? "#0086b0" : (wsBtn.isHovered ? "#1a0077b6" : "transparent") }
+                            GradientStop { position: 0.0;  color: wsBtn.glow ? "#3300f2fe" : "transparent" }
+                            GradientStop { position: 0.55; color: wsBtn.glow ? "#2200b4d8" : "transparent" }
+                            GradientStop { position: 1.0;  color: wsBtn.glow ? "#1a0077b6" : "transparent" }
                         }
-                        border.color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#8000f2fe" : "transparent")
+                        border.color: wsBtn.glow ? "#8000f2fe" : "transparent"
                         border.width: 1
-
-                        Halo { visible: wsBtn.isActive; spread: 1; border.color: "#b300f2fe" }
-                        Halo { visible: wsBtn.isActive; spread: 3; border.color: "#3300f2fe" }
-
-                        // Reflejo superior del gel (solo en el activo)
-                        Rectangle {
-                            visible: wsBtn.isActive
-                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
-                            height: parent.height * 0.45
-                            radius: height / 2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#c0ffffff" }
-                                GradientStop { position: 1.0; color: "#10ffffff" }
-                            }
-                        }
 
                         // Sombra del número activo
                         Text {
@@ -665,6 +741,7 @@ PanelWindow {
 
                 // Brillo: scroll (rueda o dos dedos en el touchpad) para subir/bajar
                 MouseArea {
+                    id: briMouse
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.briPct >= 0
                     implicitWidth: briRow.implicitWidth

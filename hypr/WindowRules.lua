@@ -143,6 +143,15 @@ hl.layer_rule({
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 
+-- Gota de volumen y brillo (quickshell/Osd.qml)
+hl.layer_rule({
+    name  = "blur-osd",
+    match = { namespace = "^quickshell-osd$" },
+    blur  = true,
+    ignore_alpha = 0.1,
+    no_anim = true,   -- la animación ya la pone Quickshell
+})
+
 -- Menú de atajos (Super + H)
 hl.layer_rule({
     name  = "blur-atajos",

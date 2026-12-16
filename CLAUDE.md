@@ -107,6 +107,15 @@ Responde en español.
 - `GlassPanel.qml`: base de los dos (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
 - Probar: `quickshell ipc call bar media` y `... bar calendar` (alternan). Una captura no basta: hay que comprobar los clics de verdad (p. ej. con `zwlr_virtual_pointer_v1`). Los textos del reproductor van en `Text.PlainText`: los pone la web.
 
+## Indicador de volumen y brillo (quickshell/Osd.qml)
+- Gota de cristal abajo en el centro; sale con cualquier cambio (`showOsd` en shell.qml), salvo con el ratón sobre ese icono de la barra. `LazyLoader`, deja pasar los clics, capa `quickshell-osd`. `stay` = tiempo en pantalla. En modo gaming sale sin animación.
+- Teclas de brillo en Keybinds.lua (sección 6) con `brightnessctl`, mínimo 5 %.
+- Probar con teclas simuladas (códigos evdev: volumen 114/115, mute 113, brillo 224/225) y devolver los valores del usuario.
+
+## Gota de los workspaces (`wsDrop` en shell.qml)
+- Elegida por el usuario: una sola pastilla que viaja. El borde de delante lleva un muelle rápido y el de atrás uno lento, por eso se estira; al estirarse adelgaza. Más diferencia entre los dos `spring` = más estirón.
+- Los números van en un `ScriptModel`: con una lista normal se recrean todos al aparecer uno y la gota pierde la referencia.
+
 ## Clics en la barra
 - Workspace: izq. = ir, der. = btop (`barra-btop`, flotante y sin tomar el foco). Volumen: izq. = pavucontrol, der. = silenciar, scroll = ±5 %. Red: nmtui (`barra-nmtui`). Fecha: calendario. Centro: reproductor.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.

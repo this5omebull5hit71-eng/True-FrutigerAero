@@ -47,7 +47,8 @@ PanelWindow {
         { name: "Sistema",        icon: 0xF0493 },
         { name: "Workspaces",     icon: 0xF0570 },
         { name: "Grupos y cajón", icon: 0xF0328 },
-        { name: "Audio",          icon: 0xF057E }
+        { name: "Audio",          icon: 0xF057E },
+        { name: "Pantalla",       icon: 0xF00E0 }
     ]
     // Gestos: Hyprland no los incluye en la lista de atajos, van a mano
     readonly property var extras: [
@@ -58,7 +59,8 @@ PanelWindow {
         "Return": "Enter", "Print": "Impr Pant", "left": "←", "right": "→", "up": "↑", "down": "↓",
         "mouse:272": "Clic izq.", "mouse:273": "Clic der.",
         "mouse_down": "Rueda ↓", "mouse_up": "Rueda ↑",
-        "XF86AudioRaiseVolume": "Vol +", "XF86AudioLowerVolume": "Vol −", "XF86AudioMute": "Mute"
+        "XF86AudioRaiseVolume": "Vol +", "XF86AudioLowerVolume": "Vol −", "XF86AudioMute": "Mute",
+        "XF86MonBrightnessUp": "Brillo +", "XF86MonBrightnessDown": "Brillo −"
     })
 
     property var entries: []     // una por línea del menú

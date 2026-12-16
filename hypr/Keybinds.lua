@@ -89,3 +89,9 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"), { locked = true, repeating = true, description = "Audio: Subir volumen" })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"),      { locked = true, repeating = true, description = "Audio: Bajar volumen" })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, description = "Audio: Silenciar" })
+
+-- 6. Brillo (teclas de función). La barra vigila el brillo y enseña el indicador sola.
+-- --min-value: nunca baja del 5 %, para no dejar la pantalla en negro
+local brillo = "brightnessctl -q -d intel_backlight --min-value=375 set "
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(brillo .. "5%+"), { locked = true, repeating = true, description = "Pantalla: Subir brillo" })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(brillo .. "5%-"), { locked = true, repeating = true, description = "Pantalla: Bajar brillo" })
