@@ -7,7 +7,6 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Networking
-import Quickshell.Widgets
 
 PanelWindow {
     id: root
@@ -517,32 +516,6 @@ PanelWindow {
                 Gota {}
             }
 
-            // LA ONDA: anillos que se abren desde donde cae la gota, como en un charco.
-            // Solo se ve (y solo gasta) durante el medio segundo que dura.
-            ClippingRectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: height / 2
-                color: "transparent"
-                visible: rippleAnim.running
-                Repeater {
-                    model: 2
-                    Rectangle {
-                        required property int index
-                        // el segundo anillo sale un poco después
-                        readonly property real t: Math.max(0, Math.min(1, wsRow.ripple * 1.35 - index * 0.35))
-                        width: 54 + t * 190
-                        height: 28 + t * 26
-                        x: wsRow.x + wsRow.splashX - width / 2 - 1
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: height / 2
-                        color: "transparent"
-                        border { width: 2; color: "#9ff7ff" }
-                        opacity: t > 0 ? (1 - t) * 0.75 : 0
-                    }
-                }
-            }
-
             // LA GOTA: una sola pieza que viaja al workspace activo. Sus dos bordes van con muelles
             // distintos: el de delante tira y el de detrás se queda pegado, así se estira y se junta.
             // headL y headR son posiciones "en números" (2.5 = entre el tercero y el cuarto):
@@ -555,6 +528,7 @@ PanelWindow {
                 // -1 = el número aún no está en la lista: espera donde está
                 onFoundChanged: if (found >= 0) target = found
                 property bool toRight: true
+                property real swell: 0       // se hincha al llegar (la onda)
                 property real headL: 0
                 property real headR: 0
                 property bool ready: false   // al arrancar aparece en su sitio, sin viajar
@@ -577,7 +551,7 @@ PanelWindow {
                 readonly property real r: edge(headR, true)
                 // Sin salirse de la cápsula mientras esta crece o encoge
                 x: Math.max(5, Math.min(wsCapsule.width - width - 5, wsRow.x + (l + r - width) / 2))
-                width: Math.max(42, r - l)
+                width: Math.max(42, r - l) + swell * 2
                 // Al estirarse adelgaza y al aplastarse (el rebote) engorda, como gelatina
                 height: 28 - Math.max(-5, Math.min(10, (r - l - 54) * (r - l > 54 ? 0.12 : 0.35)))
                 anchors.verticalCenter: parent.verticalCenter
@@ -608,30 +582,24 @@ PanelWindow {
 
                 property int activeWs: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
 
-                onActiveWsChanged: if (root.ambientMotion) { collisionAnim.restart(); splashTimer.restart(); }
-
-                // EL CHARCO: al llegar la gota, avisa a los números y lanza la onda
-                signal splash(int from)
-                property real ripple: 0
-                property real splashX: 0
+                // LA ONDA: al llegar, la gota se hincha y empuja a los demás números hacia los lados.
+                // Se aprietan unos contra otros, el último choca con el borde y todo vuelve.
+                onActiveWsChanged: if (root.ambientMotion) waveTimer.restart()
+                signal wave(int from)
                 Timer {
-                    id: splashTimer
+                    id: waveTimer
                     interval: 110   // lo que tarda la gota en llegar
                     onTriggered: {
                         const i = root.wsIds.indexOf(wsRow.activeWs);
-                        const b = i >= 0 ? wsRep.itemAt(i) : null;
-                        if (!b) return;
-                        wsRow.splashX = b.x + 27;
-                        rippleAnim.restart();
-                        wsRow.splash(i);
+                        if (i < 0) return;
+                        swellAnim.restart();
+                        wsRow.wave(i);
                     }
                 }
-                NumberAnimation { id: rippleAnim; target: wsRow; property: "ripple"; from: 0; to: 1; duration: 650; easing.type: Easing.OutCubic }
-
                 SequentialAnimation {
-                    id: collisionAnim
-                    NumberAnimation { target: wsRow; property: "spacing"; to: -3; duration: 80; easing.type: Easing.OutQuad }
-                    Gotita { target: wsRow; property: "spacing"; to: 3 }
+                    id: swellAnim
+                    NumberAnimation { target: wsDrop; property: "swell"; to: 9; duration: 110; easing.type: Easing.OutQuad }
+                    SpringAnimation { target: wsDrop; property: "swell"; to: 0; spring: 4; damping: 0.22; epsilon: 0.05 }
                 }
 
                 Repeater {
@@ -644,22 +612,30 @@ PanelWindow {
                         required property int modelData
                         required property int index
 
-                        // Salto al pasar la onda: los cercanos antes y más alto
-                        property real bob: 0
-                        property int dist: 1
-                        transform: Translate { y: wsBtn.bob }
+                        // Empujón de la onda: a dónde llega este número cuando se aprietan todos
+                        property real push: 0
+                        property real pushTo: 0
+                        property int dist: 0      // a cuántos puestos está de la gota
+                        property int behind: 0    // cuántos tiene detrás, hasta el borde
+                        readonly property int wall: 15      // lo que recorre el último hasta chocar
+                        readonly property int squeeze: 9    // lo que se juntan entre ellos
+                        transform: Translate { x: wsBtn.push }
                         Connections {
                             target: wsRow
-                            function onSplash(from) {
+                            function onWave(from) {
+                                const side = Math.sign(wsBtn.index - from);
                                 wsBtn.dist = Math.abs(wsBtn.index - from);
-                                if (wsBtn.dist > 0) bobAnim.restart();
+                                wsBtn.behind = side > 0 ? wsRep.count - 1 - wsBtn.index : wsBtn.index;
+                                wsBtn.pushTo = side * (wsBtn.wall + wsBtn.behind * wsBtn.squeeze);
+                                pushAnim.restart();
                             }
                         }
                         SequentialAnimation {
-                            id: bobAnim
-                            PauseAnimation { duration: Math.max(0, wsBtn.dist - 1) * 55 }
-                            NumberAnimation { target: wsBtn; property: "bob"; to: -9 / (0.6 + wsBtn.dist * 0.4); duration: 90; easing.type: Easing.OutQuad }
-                            SpringAnimation { target: wsBtn; property: "bob"; to: 0; spring: 6; damping: 0.16; epsilon: 0.05 }
+                            id: pushAnim
+                            PauseAnimation { duration: Math.max(0, wsBtn.dist - 1) * 32 }   // la onda avanza
+                            NumberAnimation { target: wsBtn; property: "push"; to: wsBtn.pushTo; duration: 130; easing.type: Easing.OutQuad }
+                            PauseAnimation { duration: wsBtn.behind * 32 }                  // espera al choque del último
+                            SpringAnimation { target: wsBtn; property: "push"; to: 0; spring: 3.6; damping: 0.2; epsilon: 0.05 }
                         }
 
                         property bool isActive: wsRow.activeWs === modelData
