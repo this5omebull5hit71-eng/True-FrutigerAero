@@ -692,10 +692,21 @@ PanelWindow {
                         property bool isOccupied: root.wsOccupied[modelData] === true
 
                         // Cercanía de la gota: 1 = justo encima, 0 = a un puesto o más. De aquí salen
-                        // el ancho y el tamaño del número: crece al llegar la gota y encoge al irse.
+                        // el ancho del hueco: se abre al llegar la gota y se cierra al irse.
                         readonly property real near: {
                             const d = Math.max(0, 1 - Math.abs(index - (wsDrop.headL + wsDrop.headR) / 2));
                             return d * d * (3 - 2 * d);
+                        }
+                        // Tamaño en escala, según los puestos que lo separan de la gota:
+                        //   0 → 22 px   1 → 15   2 → 12   3 → 10   4 → 9
+                        // sizeMin = el más lejano; sizeStep = cuánto queda en cada puesto (menos = cae antes)
+                        readonly property real sizeMax: 22
+                        readonly property real sizeMin: 8
+                        readonly property real sizeStep: 0.5
+                        readonly property real numSize: {
+                            const d = index - (wsDrop.headL + wsDrop.headR) / 2;
+                            const far = Math.sqrt(d * d + 0.06) - 0.245;   // distancia sin pico al pasar por 0
+                            return sizeMin + (sizeMax - sizeMin) * Math.pow(sizeStep, far);
                         }
                         property real hoverGrow: isHovered && !isActive ? 1 : 0
                         Behavior on hoverGrow { enabled: root.ambientMotion; Gotita {} }
@@ -732,7 +743,7 @@ PanelWindow {
                             text: wsBtn.modelData
                             color: "#66003a5c"
                             font.weight: Font.ExtraBold
-                            font.pixelSize: 20
+                            font.pixelSize: wsBtn.sizeMax
                             font.family: root.numFam
                             opacity: wsBtn.isActive ? 1 : 0
                             visible: opacity > 0
@@ -747,10 +758,9 @@ PanelWindow {
                             text: wsBtn.modelData
                             color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#e6faff" : (wsBtn.isOccupied ? "#d4f6ff" : "#6fb4c8"))
                             font.weight: Font.ExtraBold
-                            font.pixelSize: 20
+                            font.pixelSize: wsBtn.sizeMax
                             font.family: root.numFam
-                            // 20 px el elegido y 13 los demás (15 con el ratón encima)
-                            scale: 0.65 + 0.35 * wsBtn.near + 0.1 * wsBtn.hoverGrow
+                            scale: wsBtn.numSize / wsBtn.sizeMax + 0.16 * wsBtn.hoverGrow
                             Behavior on color { enabled: root.ambientMotion; ColorAnimation { duration: 200 } }
                         }
 

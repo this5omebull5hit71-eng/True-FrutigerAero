@@ -29,6 +29,7 @@ Responde en español.
 - Hyprland: `hyprctl reload` y luego `hyprctl configerrors` (debe salir vacío).
   - Ojo: algunas claves del formato `.conf` no existen en la API Lua (p. ej. `misc.vfr` da error). Verifica siempre con `configerrors`.
 - Quickshell: `pkill quickshell; quickshell` (o Super+R) y revisa los errores QML en la salida.
+  - Recarga sola al guardar, pero deja de vigilar un archivo si git lo reemplaza (`git checkout`, `stash`): entonces hay que reiniciarla. Comprobar que el registro dice "Reloading" antes de fiarse de una prueba.
 - Capturas para revisar el look: `grim ~/captura.png` (o `grim -g "$(slurp)"`).
 
 ## Estado de la barra (quickshell/shell.qml)
@@ -116,7 +117,7 @@ Responde en español.
 - Elegida por el usuario: una sola pastilla que viaja. El borde de delante (`lead`) lleva un muelle rápido y el de atrás (`trail`) uno lento, por eso se estira; al estirarse adelgaza. Menos `c` = más rebote.
 - Onda (pedida por el usuario): al llegar (`waveTimer`) la gota se hincha, salen dos anillos y los demás números se aprietan hasta que el último choca con el borde; luego todo vuelve. `wall` = recorrido del último, `squeeze` = cuánto se juntan. Es un empujón horizontal: los números no saltan.
 - Fluidez (la pidió el usuario: "parecía una secuencia de imágenes"): todo sale de un reloj (`waveMs`) y una curva continua (`bump`). No encadenar NumberAnimation + pausa + muelle: cada unión es un tirón. `SpringAnimation` avanza a pasos de 16 ms y pierde la velocidad al interrumpirla; en la gota lo sustituye un `FrameAnimation` (`dropClock`).
-- Tamaño (pedido por el usuario: el elegido más grande, "sutilmente obvio"): sale de `near`, la cercanía de la gota a cada número. Elegido 20 px, los demás 13; la gota mide 58x31. Al depender de la gota no necesita animación propia.
+- Tamaño en escala (pedido por el usuario; primero probó una diferencia sutil y no le bastó): 22 px el elegido y 15, 12, 10 y 9 los demás según lo lejos que estén. Sale de `numSize`, con la distancia a la gota, así que no necesita animación propia. Ajustes: `sizeMax`, `sizeMin`, `sizeStep`. `near` abre el hueco de la gota.
 - Números en Cantarell ExtraBold (`numFam`, elegido por el usuario entre seis estilos; paquete `cantarell-fonts`).
 - Los números van en un `ScriptModel`: con una lista normal se recrean todos al aparecer uno y la gota pierde la referencia.
 
