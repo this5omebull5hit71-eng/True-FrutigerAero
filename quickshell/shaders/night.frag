@@ -46,6 +46,36 @@ float skyAt(vec2 uv) {
     return m * (1.0 - smoothstep(0.58, 0.62, uv.y));
 }
 
+// ---------- Ciudad lejana en el valle (su base queda tapada por las lomas) ----------
+const float CITY_Y = 436.0;              // pie de los edificios
+const float CITY_X = 850.0;              // centro
+vec4 city(vec2 P) {
+    if (P.x < 640.0 || P.x > 1080.0 || P.y > CITY_Y) return vec4(0.0);
+    float env = exp(-pow((P.x - CITY_X) / 140.0, 2.0));
+    for (int layer = 0; layer < 2; layer++) {
+        float w = layer == 0 ? 7.0 : 11.0;
+        float off = float(layer) * 4.0;
+        float id = floor((P.x - 640.0 + off) / w);
+        float fx = fract((P.x - 640.0 + off) / w);
+        float hh = (layer == 0 ? 6.0 : 10.0) + (layer == 0 ? 26.0 : 58.0) * env * (0.3 + 0.7 * hash2(vec2(id, float(layer) + 3.0)));
+        if (hash2(vec2(id, 9.0 + float(layer))) > 0.86) hh *= 1.4;              // alguna torre
+        if (P.y > CITY_Y - hh && fx > 0.08 && fx < 0.92) {
+            // lejos: siluetas azuladas por la bruma, las de atrás más claras
+            vec3 b = layer == 0 ? vec3(0.03, 0.05, 0.1) : vec3(0.05, 0.08, 0.15);
+            b += vec3(0.06, 0.09, 0.16) * smoothstep(0.65, 0.92, fx) * 0.5;     // lado de la luna
+            vec2 wc = floor(P / vec2(2.0, 3.0));
+            vec2 wf = fract(P / vec2(2.0, 3.0));
+            float on = step(0.8, hash2(wc + id * 7.3)) * step(0.4, wf.x) * step(0.34, wf.y) * step(CITY_Y - hh + 3.0, P.y);
+            vec3 lamp = hash2(wc * 1.7 + id) > 0.35 ? vec3(1.0, 0.78, 0.48) : vec3(0.6, 0.82, 1.0);
+            b += lamp * on * (layer == 0 ? 0.7 : 0.45);
+            // luz roja en lo alto de las torres
+            if (hh > 60.0) b += vec3(1.0, 0.15, 0.1) * smoothstep(1.6, 0.4, length(P - vec2(640.0 - off + (id + 0.5) * w, CITY_Y - hh - 1.5)));
+            return vec4(b, 1.0);
+        }
+    }
+    return vec4(0.0);
+}
+
 // ---------- Cielo de noche ----------
 vec3 sky(vec2 P) {
     float g = clamp(P.y / 420.0, 0.0, 1.0);
@@ -95,6 +125,10 @@ vec3 sky(vec2 P) {
     }
     // resplandor sobre las colinas (el horizonte nunca es negro del todo)
     col += vec3(0.1, 0.2, 0.38) * 0.4 * smoothstep(200.0, 470.0, P.y);
+    // la ciudad y su resplandor anaranjado-azul en la bruma
+    col += vec3(0.35, 0.3, 0.45) * 0.22 * exp(-pow((P.x - CITY_X) / 220.0, 2.0)) * exp(-max(CITY_Y - P.y, 0.0) / 55.0);
+    vec4 ct = city(P);
+    col = mix(col, ct.rgb, ct.a);
     return col;
 }
 

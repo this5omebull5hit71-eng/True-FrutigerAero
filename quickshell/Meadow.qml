@@ -243,6 +243,20 @@ PanelWindow {
             anchors.fill: parent
             transform: Translate { y: menu.groundShift }
 
+            // Lago animado: ondas que avanzan, reflejos y el camino de la luna (shaders/lake.frag)
+            ShaderEffect {
+                readonly property real shore: 0.792          // igual que WATER en night.frag
+                y: parent.height * shore
+                width: parent.width; height: parent.height * (1 - shore)
+                property var sky: skyTex
+                property var ground: groundTex
+                property var photo: photoImg
+                property real time: menu.t
+                property real waterY: shore
+                property real moonX: 1110 / 1366
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/lake.frag.qsb")
+            }
+
             // Televisor de tubo tirado en la loma, lejos, con la pantalla encendida (shaders/tv.frag)
             Image {
                 source: "assets/pradera/glow.svg"
