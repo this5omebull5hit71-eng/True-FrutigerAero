@@ -173,12 +173,15 @@ Responde en español.
 - `shaders/lockwater.frag` es lo que se mueve en el agua:
   - juncos en las orillas;
   - superficie, corte ondulado con menisco (`SHORE` = orilla de la foto, `CUT`);
-  - el agua por dentro (foto) pasada a noche, con rayos de luna, cáusticas, plancton y burbujas;
-  - rocas y algas al fondo.
-  Algas y juncos solo miran los vecinos de cada punto, no todos.
+  - el agua por dentro (foto) pasada a noche, con rayos de luna, cáusticas y plancton;
+  - rocas al fondo (las algas se quitaron: el usuario las veía como césped en el agua);
+  - burbujas de cristal en tres tamaños que suben haciendo eses y revientan en la superficie con un anillo (`bubbleField`).
+  Los juncos solo miran los vecinos de cada punto, no todos.
 - `shaders/sprite.frag` pasa los recortes a noche (`tint`) y mueve colas y tallos (`wiggle`, `tail`).
-- En QML: peces (los pequeños más hondos y azules), banco de pececitos, palomas, pájaros en V, mariposas, luciérnagas, margaritas (las pequeñas más lejos), estrellas que titilan, estrella fugaz y esferas de cristal.
+- Burbujas grandes (pedidas por el usuario, estilo Frutiger): `shaders/glassbubble.frag`, casi transparentes, con borde de arcoíris y brillos. Tres flotan (una en el corte) y seis suben bajo el agua y revientan arriba (`pop`).
+- En QML: peces (los pequeños más hondos y azules), banco de pececitos, palomas, pájaros en V, mariposas, luciérnagas, margaritas (las pequeñas más lejos), estrellas que titilan, estrella fugaz.
 - Va a 25 fps (Timer): lo que gasta es actualizar las piezas en cada fotograma, no los shaders (a 15 fps gasta la mitad). Abierto suma ~19 puntos de CPU. En modo gaming, quieto.
+- En QML no llamar `top` a una propiedad: choca con una de Qt y tumba toda la barra ("Cannot override FINAL property").
 - Probar sin bloquear: `quickshell ipc call bar lockpreview` (alterna; `LockPreview.qml`, Esc o clic cierran).
 
 ## Notificaciones (quickshell/Notif*.qml)

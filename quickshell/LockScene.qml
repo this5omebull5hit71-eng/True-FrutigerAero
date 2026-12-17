@@ -263,23 +263,46 @@ Item {
         }
     }
 
-    // ---------- Esferas de cristal: una flotando en el corte, otra bajo el agua, otra en el aire ----------
+    // ---------- Burbujas grandes de cristal (shaders/glassbubble.frag) ----------
+    // Quietas: una flotando en el corte y dos en el aire, que suben y bajan despacio
     Repeater {
-        model: [ { x: 250, y: 556, r: 36, b: 4 }, { x: 1290, y: 680, r: 26, b: 10 }, { x: 470, y: 330, r: 20, b: 14 } ]
+        model: [ { x: 250, y: 553, r: 34, b: 4 }, { x: 470, y: 320, r: 22, b: 14 }, { x: 940, y: 150, r: 15, b: 10 } ]
         ShaderEffect {
             required property var modelData
             required property int index
             readonly property real cy: modelData.y + modelData.b * Math.sin(scene.t * 0.6 + index * 2.1)
             width: 2 * modelData.r * scene.sx; height: width
-            x: modelData.x * scene.sx - width / 2
+            x: (modelData.x + 6 * Math.sin(scene.t * 0.4 + index)) * scene.sx - width / 2
             y: cy * scene.sy - height / 2
-            property var sky: stillTex
-            property var ground: stillTex
-            property point center: Qt.point(modelData.x / 1366, cy / 768)
-            property size radius: Qt.size(modelData.r / 1366, modelData.r / 768)
-            property real hover: 0
-            property real sphere: 1
-            fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
+            property real time: scene.t
+            property real seed: index * 0.37
+            property real wobble: 0.03
+            property real pop: 0
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/glassbubble.frag.qsb")
+        }
+    }
+    // Bajo el agua: suben haciendo eses, se hinchan un poco y revientan al llegar arriba
+    Repeater {
+        model: [ { x: 160, r: 14, v: 34, o: 0 }, { x: 610, r: 20, v: 30, o: 90 }, { x: 760, r: 10, v: 40, o: 40 },
+                 { x: 1010, r: 17, v: 32, o: 150 }, { x: 1230, r: 12, v: 38, o: 60 }, { x: 1320, r: 22, v: 28, o: 120 } ]
+        ShaderEffect {
+            required property var modelData
+            required property int index
+            readonly property real surf: 560                    // la superficie (CUT en lockwater.frag)
+            readonly property real span: 768 + 40 - surf + 30   // +30: el tiempo de reventar
+            readonly property real h: (modelData.o + scene.t * modelData.v) % span
+            readonly property real cy: 768 + 40 - h
+            readonly property real popping: Math.max(0, Math.min(1, (surf + modelData.r - cy) / 22))
+            readonly property real rad: modelData.r * (1 + 0.25 * (1 - (cy - surf) / (768 - surf + 40)))   // crecen al subir
+            visible: popping < 1
+            width: 2 * rad * scene.sx; height: width
+            x: (modelData.x + 2.2 * modelData.r * Math.sin(scene.t * 1.7 + index * 2)) * scene.sx - width / 2
+            y: Math.max(cy, surf + modelData.r * 0.6) * scene.sy - height / 2
+            property real time: scene.t
+            property real seed: 0.5 + index * 0.21
+            property real wobble: 0.07
+            property real pop: popping
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/glassbubble.frag.qsb")
         }
     }
 }

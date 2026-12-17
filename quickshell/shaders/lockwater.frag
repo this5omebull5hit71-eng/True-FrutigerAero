@@ -6,8 +6,8 @@
 // - la línea del corte, que ondula, con su filo de luz (el menisco) y, justo debajo, la
 //   cara de abajo de la superficie, que hace de espejo;
 // - debajo, el agua por dentro: foto real (assets/bloqueo/agua.jpg) pasada a noche, que se
-//   mece, con rayos de luna, cáusticas, motas que flotan, burbujas, y al fondo rocas
-//   y algas que se mecen.
+//   mece, con rayos de luna, cáusticas, motas que flotan y rocas al fondo;
+// - burbujas de cristal que suben y revientan en la superficie con un anillo.
 // Medidas en px de una pantalla de 1366x768.
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -73,34 +73,56 @@ vec4 reeds(vec2 P) {
     return outc;
 }
 
-// Algas que suben del fondo y se mecen con la corriente. Devuelve (color, alfa).
-vec4 algae(vec2 P) {
-    vec4 outc = vec4(0.0);
-    if (P.y < 600.0) return outc;
-    // solo las matas que pueden tocar este punto (separadas 86 px)
-    float i0 = floor((P.x - 40.0) / 86.0) - 1.0;
-    for (int n = 0; n < 3; n++) {
-        float fi = i0 + float(n);
-        if (fi < 0.0 || fi > 15.0) continue;
-        float bx = 40.0 + fi * 86.0 + 50.0 * (hash2(vec2(fi, 7.0)) - 0.5);
-        float hgt = 55.0 + 110.0 * hash2(vec2(fi, 8.0));
-        float k = (768.0 - P.y) / hgt;
-        if (k < 0.0 || k > 1.0) continue;
-        float sway = (10.0 * sin(time * 0.7 + fi * 2.1 + P.y * 0.025) + 4.0 * sin(time * 1.6 + fi)) * k * k;
-        for (int s = 0; s < 2; s++) {                       // dos tallos por mata
-            float off = (float(s) - 0.5) * 9.0 * (1.0 + hash2(vec2(fi, 9.0)));
-            float cx = bx + off + sway * (1.0 + 0.3 * float(s)) + 6.0 * sin(P.y * 0.06 + fi) * k;
-            float w = mix(4.0, 1.2, k) * (1.0 + 0.4 * sin(P.y * 0.12 + fi * 3.0));   // hojas que se ensanchan
-            float d = abs(P.x - cx);
-            float a = smoothstep(w + 0.8, w - 0.4, d) * (1.0 - smoothstep(0.92, 1.0, k + 0.08 * float(s)));
-            if (a > 0.0) {
-                vec3 ac = mix(vec3(0.01, 0.05, 0.04), vec3(0.04, 0.16, 0.12), k);
-                ac += vec3(0.15, 0.4, 0.4) * 0.25 * smoothstep(0.0, w, P.x - cx + w * 0.5) * k;   // luz de arriba
-                outc = vec4(mix(outc.rgb, ac, a), max(outc.a, a));
+// Una burbuja de cristal/jabón (estilo Frutiger): casi transparente, con el borde que
+// brilla con reflejos de arcoíris, un brillo grande arriba y uno pequeño abajo. Se deforma
+// un poco al subir. Devuelve (luz que suma, cuánto oscurece el centro).
+vec4 bubble(vec2 P, vec2 c, float r, float seed) {
+    vec2 q = (P - c) / r;
+    float wob = 0.07 * sin(time * 7.0 + seed * 6.0);
+    q *= vec2(1.0 + wob, 1.0 - wob);
+    float d = length(q);
+    if (d > 1.08) return vec4(0.0);
+    float body = smoothstep(1.02, 0.96, d);
+    float rim = smoothstep(0.62, 0.98, d) * body;
+    float ang = atan(q.y, q.x);
+    vec3 irid = 0.5 + 0.5 * cos(6.2832 * (ang / 6.2832 + d * 0.6 + time * 0.08 + seed + vec3(0.0, 0.33, 0.67)));
+    vec3 add = mix(vec3(0.55, 0.88, 1.0), irid, 0.5) * rim * 0.75;
+    add += vec3(0.9, 0.97, 1.0) * smoothstep(1.0, 0.2, length((q - vec2(-0.36, -0.42)) / vec2(0.36, 0.22))) * 0.85 * body;
+    add += vec3(0.6, 0.85, 1.0) * smoothstep(1.0, 0.3, length((q - vec2(0.38, 0.42)) / vec2(0.16, 0.1))) * 0.5 * body;
+    return vec4(add, 0.18 * body * (1.0 - rim));
+}
+
+// Burbujas que suben en columnas (tres tamaños; las grandes, más deprisa, como las de
+// verdad) y, al llegar a la superficie, revientan con un anillo que se abre.
+vec4 bubbleField(vec2 P) {
+    vec4 acc = vec4(0.0);
+    for (int l = 0; l < 3; l++) {
+        float fl = float(l);
+        float cw = l == 0 ? 41.0 : (l == 1 ? 67.0 : 113.0);
+        float id = floor(P.x / cw);
+        vec2 key = vec2(id, fl * 13.0);
+        if (hash2(key) < 0.5) continue;
+        float rad = (l == 0 ? 1.5 : (l == 1 ? 3.0 : 5.5)) + (l == 0 ? 1.0 : 2.5) * hash2(key + 4.0);
+        float speed = (l == 0 ? 25.0 : (l == 1 ? 38.0 : 52.0)) + 12.0 * hash2(key + 9.0);
+        float span = 768.0 - CUT + 60.0;
+        float travel = mod(time * speed + hash2(key + 2.0) * span, span);
+        float by = 768.0 + 20.0 - travel;
+        float bx = (id + 0.5) * cw + (hash2(key + 3.0) - 0.5) * cw * 0.4 + rad * 1.6 * sin(time * (2.0 + fl) + id * 1.7);
+        float sy = cutY(bx);
+        if (by > sy + rad) {
+            acc += bubble(P, vec2(bx, by), rad, hash2(key + 5.0));
+        } else {
+            // reventó: anillo aplanado sobre la superficie que se abre y se apaga
+            float age = (sy + rad - by) / speed;
+            if (age < 0.7) {
+                vec2 q = (P - vec2(bx, sy)) / vec2(1.0, 0.3);
+                float rr = rad + age * (30.0 + 6.0 * rad);
+                float ring = exp(-pow((length(q) - rr) / 1.3, 2.0)) * (1.0 - age / 0.7);
+                acc.rgb += vec3(0.7, 0.92, 1.0) * ring * 0.8;
             }
         }
     }
-    return outc;
+    return acc;
 }
 
 void main() {
@@ -162,7 +184,7 @@ void main() {
             col += vec3(0.55, 0.75, 0.85) * smoothstep(1.2, 0.0, dd) * 0.3 * (0.4 + 0.6 * near);
         }
 
-        // ---------- El fondo: rocas y algas ----------
+        // ---------- El fondo: rocas ----------
         float rk = 768.0 - 10.0 - 30.0 * rocks(P.x);
         if (P.y > rk - 2.0) {
             float rn = noise(P * 0.08) * 0.5 + noise(P * 0.25) * 0.25;
@@ -170,27 +192,15 @@ void main() {
             rc += vec3(0.1, 0.2, 0.22) * 0.4 * exp(-(P.y - rk) / 3.0);            // borde que recibe luz
             col = mix(col, rc, smoothstep(rk - 1.0, rk + 1.0, P.y));
         }
-        vec4 alg = algae(P);
-        col = mix(col, alg.rgb, alg.a);
-
-        // burbujas que suben, en columnas
-        for (int l = 0; l < 2; l++) {
-            float cw = l == 0 ? 47.0 : 83.0;
-            float id = floor(P.x / cw);
-            if (hash2(vec2(id, float(l))) < 0.55) continue;
-            float rad = (l == 0 ? 1.6 : 3.2) + 1.5 * hash2(vec2(id, 4.0 + float(l)));
-            float span = 768.0 - CUT + 40.0;
-            float by = 768.0 + 20.0 - mod(time * (22.0 + 25.0 * hash2(vec2(id, 9.0))) + hash2(vec2(id, 2.0)) * span, span);
-            float bx = (id + 0.5) * cw + 6.0 * sin(time * 2.0 + id) + (hash2(vec2(id, 3.0)) - 0.5) * cw * 0.5;
-            float dd = length(P - vec2(bx, by)) / rad;
-            if (by > cy + rad) {
-                col += vec3(0.6, 0.85, 1.0) * (smoothstep(1.0, 0.75, dd) * smoothstep(0.45, 0.85, dd) * 0.6
-                     + smoothstep(0.45, 0.0, length(P - vec2(bx - rad * 0.35, by - rad * 0.35)) / rad) * 0.8);
-            }
-        }
 
         // el corte: filo de luz (menisco)
         col += vec3(0.55, 0.9, 1.0) * (exp(-e / 1.2) * 0.9 + exp(-e / 7.0) * 0.15);
+    }
+
+    // burbujas (bajo el agua) y sus anillos al reventar (en la superficie)
+    if (P.y > CUT - 12.0) {
+        vec4 b = bubbleField(P);
+        col = col * (1.0 - b.a) + b.rgb;
     }
 
     float alpha = smoothstep(sy - 1.0, sy + 1.0, P.y);
