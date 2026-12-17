@@ -448,22 +448,42 @@ PanelWindow {
     // Una sola ventana de cada una: si ya está delante, otro clic la cierra; si está
     // en otro workspace, la trae. Tamaño y foco: hypr/WindowRules.lua ("barra-...").
     // ========================================================
-    function toggleApp(appId, command) {
+    // fromX = punto de la barra del que cae la gota (AppDrop.qml); sin él, se abre sin más
+    function toggleApp(appId, command, fromX) {
         const t = Hyprland.toplevels.values.find(t => t.wayland && t.wayland.appId === appId);
         const ws = Hyprland.focusedWorkspace;
-        if (!t) Quickshell.execDetached(command);
+        if (!t) launchApp(appId, command, fromX);
         else if (!ws || (t.workspace && t.workspace.id === ws.id)) t.wayland.close();
         else Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + ws.id + ', window = "address:0x' + t.address + '" })');
     }
-    // Programa de terminal en una ventana de kitty con nombre propio (sin preguntar al cerrar)
-    function toggleTerm(appId, command) {
-        toggleApp(appId, ["kitty", "--class", appId, "-o", "confirm_os_window_close=0"].concat(command));
+    property var appDrop: ({})   // { id, command, x } de la gota que va por el aire
+    function launchApp(appId, command, fromX) {
+        if (appDropLoader.active && appDrop.id === appId) return;   // ya viene de camino
+        if (!ambientMotion || fromX === undefined || appDropLoader.active) { Quickshell.execDetached(command); return; }
+        appDrop = { id: appId, command: command, x: fromX };
+        appDropLoader.active = true;
     }
-    function openBtop() { toggleTerm("barra-btop", ["btop"]); }
-    function openAudio() { toggleApp("org.pulseaudio.pavucontrol", ["pavucontrol"]); }
+    LazyLoader {
+        id: appDropLoader
+        AppDrop {
+            appId: root.appDrop.id
+            fromX: root.appDrop.x
+            onLaunch: Quickshell.execDetached(root.appDrop.command)
+            onFinished: Qt.callLater(() => appDropLoader.active = false)
+        }
+    }
+    // Centro de una pieza de la barra, en px de pantalla
+    function midX(item) { return item.mapToItem(null, item.width / 2, 0).x; }
+
+    // Programa de terminal en una ventana de kitty con nombre propio (sin preguntar al cerrar)
+    function toggleTerm(appId, command, fromX) {
+        toggleApp(appId, ["kitty", "--class", appId, "-o", "confirm_os_window_close=0"].concat(command), fromX);
+    }
+    function openBtop(fromX) { toggleTerm("barra-btop", ["btop"], fromX); }
+    function openAudio(fromX) { toggleApp("org.pulseaudio.pavucontrol", ["pavucontrol"], fromX); }
     // NEWT_COLORS: colores de nmtui (texto,fondo); de fábrica es azul y rojo
-    function openNetwork() {
-        toggleTerm("barra-nmtui", ["env", "NEWT_COLORS=root=white,default;window=white,default;border=cyan,default;shadow=black,default;title=brightcyan,default;button=black,cyan;actbutton=black,brightcyan;compactbutton=white,default;checkbox=white,default;actcheckbox=black,cyan;entry=white,default;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,cyan;sellistbox=brightcyan,default;actsellistbox=black,brightcyan;textbox=white,default;acttextbox=black,cyan;helpline=cyan,default;roottext=cyan,default;emptyscale=black,default;fullscale=black,cyan", "nmtui"]);
+    function openNetwork(fromX) {
+        toggleTerm("barra-nmtui", ["env", "NEWT_COLORS=root=white,default;window=white,default;border=cyan,default;shadow=black,default;title=brightcyan,default;button=black,cyan;actbutton=black,brightcyan;compactbutton=white,default;checkbox=white,default;actcheckbox=black,cyan;entry=white,default;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,cyan;sellistbox=brightcyan,default;actsellistbox=black,brightcyan;textbox=white,default;acttextbox=black,cyan;helpline=cyan,default;roottext=cyan,default;emptyscale=black,default;fullscale=black,cyan", "nmtui"], fromX);
     }
 
     RowLayout {
@@ -819,7 +839,7 @@ PanelWindow {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (m) => {
                                 // Clic derecho en cualquier número: btop
-                                if (m.button === Qt.RightButton) { root.openBtop(); return; }
+                                if (m.button === Qt.RightButton) { root.openBtop(root.midX(wsBtn)); return; }
                                 // Tu Hyprland usa config Lua: el dispatch va en formato hl.dsp.*
                                 Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsBtn.modelData + " })");
                             }
@@ -855,7 +875,7 @@ PanelWindow {
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: (m) => {
-                        if (m.button === Qt.LeftButton) root.openAudio();
+                        if (m.button === Qt.LeftButton) root.openAudio(root.midX(volMouse));
                         else if (root.volPct >= 0) root.sink.audio.muted = !root.sink.audio.muted;
                     }
                     onWheel: (wheel) => root.scrollVolume(wheel.angleDelta.y)
@@ -930,7 +950,7 @@ PanelWindow {
                     implicitHeight: 40
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.openNetwork()
+                    onClicked: root.openNetwork(root.midX(netMouse))
 
                     Row {
                         id: netRow

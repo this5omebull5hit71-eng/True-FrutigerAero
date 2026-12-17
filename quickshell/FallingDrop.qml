@@ -7,6 +7,7 @@ import Quickshell
 //   0 ......... tForm : cuelga de la cápsula y el cuello se afina hasta romperse
 //   tForm ..... tHit  : cae con gravedad (y detrás, una gotita suelta)
 //   tHit ...... fin   : ondas y salpicaduras. Al tocar avisa con hit()
+// La usan NotifPanel.qml (la campana) y AppDrop.qml (las apps de la barra).
 Item {
     id: drop
 
@@ -22,11 +23,15 @@ Item {
     property real tForm: 0.32    // segundos colgando
     property real tFall: 0.4    // segundos cayendo
 
+    property real power: 1       // fuerza de la salpicadura
+    property bool bounces: false // true = no se hunde: al tocar, la dibuja quien la usa
+    property real linger: 0.9    // segundos que sigue el reloj tras el golpe
+
     readonly property real tHit: tForm + tFall
     property real t: 0
     NumberAnimation {
         target: drop; property: "t"
-        from: 0; to: drop.tHit + 0.9
+        from: 0; to: drop.tHit + drop.linger
         duration: to * 1000
         running: drop.running
     }
@@ -127,10 +132,10 @@ Item {
             ShapePath { strokeWidth: 1.2; strokeColor: "#d900f2fe"; fillColor: "#cc04495e"; PathSvg { path: drop.stub } }
         }
     }
-    Gel { visible: drop.f > 0 && drop.cy < drop.height + 60 }
+    Gel { visible: drop.f > 0 && drop.cy < drop.height + 60 && !(drop.bounces && drop.s > 0) }
     // Brillo
     Rectangle {
-        visible: drop.cy > drop.fromY + 8 && drop.cy < drop.height
+        visible: drop.cy > drop.fromY + 8 && drop.cy < drop.height && !(drop.bounces && drop.s > 0)
         x: drop.cx - drop.r * 0.55; y: drop.cy - drop.r * 0.45
         width: drop.r * 0.34; height: drop.r * 0.55; radius: width / 2
         rotation: 25
@@ -162,7 +167,7 @@ Item {
                 fillColor: "transparent"; strokeColor: "#bffcff"; strokeWidth: 2
                 PathAngleArc {
                     centerX: drop.toX; centerY: drop.height
-                    radiusX: 20 + ring.w * 300; radiusY: 6 + ring.w * 46
+                    radiusX: 20 + ring.w * 300 * drop.power; radiusY: 6 + ring.w * 46 * drop.power
                     startAngle: 180; sweepAngle: 180
                 }
             }
@@ -173,8 +178,8 @@ Item {
 model: [[-760, 560, 3], [-620, 760, 4.5], [-500, 900, 3], [-900, 380, 2.5], [-400, 1040, 2.5], [380, 1060, 2.5], [520, 880, 3.5], [640, 740, 4.5], [780, 520, 3], [920, 360, 2.5]]
         Rectangle {
             required property var modelData
-            x: drop.toX + modelData[0] * drop.s - radius
-            y: drop.height - modelData[1] * drop.s + 1400 * drop.s * drop.s - radius
+            x: drop.toX + modelData[0] * drop.s * drop.power - radius
+            y: drop.height - modelData[1] * drop.s * drop.power + 1400 * drop.s * drop.s - radius
             width: modelData[2] * 2; height: width; radius: modelData[2]
             visible: drop.s > 0 && y < drop.height
             color: "#9ff7ff"

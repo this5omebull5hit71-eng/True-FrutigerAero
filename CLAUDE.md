@@ -133,6 +133,8 @@ Responde en español.
 
 ## Clics en la barra
 - Workspace: izq. = ir, der. = btop (`barra-btop`, flotante y sin tomar el foco). Volumen: izq. = pavucontrol, der. = silenciar, scroll = ±5 %. Red: nmtui (`barra-nmtui`). Fecha: calendario. Centro: reproductor.
+- Gota que abre la app (idea del usuario): `AppDrop.qml`. Cae (reutiliza `FallingDrop`), bota, sube al centro y se hincha hasta ser la ventana. Al crecer usa la misma fórmula que la curva `gota` de Animations.lua (220/21): si se cambia allí, cambiarla en `grown`. La app se lanza `lead` segundos antes de llegar (tardan 0,24-0,27 s en salir); si tarda más, la burbuja espera, y a los `patience` segundos se apaga. No toma el foco ni los clics. En modo gaming, o si ya hay otra gota en el aire, la app se abre sin ella.
+  - Para otra app: pasar a `toggleApp/toggleTerm` el tercer dato, `root.midX(pieza)`. La ventana debe abrirse centrada.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
 
 ## Notificaciones (quickshell/Notif*.qml)
