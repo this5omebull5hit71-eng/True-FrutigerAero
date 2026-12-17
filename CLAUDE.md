@@ -39,7 +39,8 @@ Responde en español.
 - En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: avisos = `quickshell-notif`, wlogout = `logout_dialog`. Se ven con `hyprctl layers`.
 - `mediaCapsule` (centro) va fuera del `RowLayout`, con `anchors.centerIn: parent`, para quedar centrada en la pantalla aunque los lados midan distinto.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
-- Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`.
+- Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`, salvo los de la derecha.
+- Iconos de la derecha (volumen, brillo, red, campana, apagado): `OrbIcon.qml`, burbuja de cristal con dibujo propio (estilo A, elegido por el usuario; brillo pequeño, como lo pidió). Con el ratón encima tiembla la burbuja y el dibujo hace su gesto (ondas, sol que gira, rayas del WiFi por turnos, campana, círculo que se dibuja). Los relojes solo corren con el ratón encima: en reposo no gasta; encima, ~6 puntos. Muestra silencio, señal, cable y no molestar con `level` y `off`.
 - Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
 - Icono de IA personal (`aiCapsule`, a la izquierda de los workspaces; dibujo en `quickshell/assets/ai-mask.svg`): solo visual por ahora. El usuario quiere convertirlo en su IA personal más adelante; los pasos están en un TODO en el QML.
 - Visualizador (`Visualizer.qml` + `shaders/cava.frag`, pedido por el usuario: más grande, centrado y ligero): 28 barras en espejo, graves en el centro. Un solo shader las pinta y suaviza entre dato y dato. Ajustes: `side` (barras por lado, máx. 16), `barW`, `gap`, `rate`.

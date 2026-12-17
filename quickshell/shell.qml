@@ -893,15 +893,14 @@ PanelWindow {
                         id: volRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text {
+                        // Iconos en burbuja de cristal (OrbIcon.qml): se animan con el ratón encima
+                        OrbIcon {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.volIcon
-                            color: volMouse.containsMouse ? "#bffcff" : (root.volMuted ? "#806fb4c8" : root.neon)
-                            // Contorno cian translúcido = brillo suave del icono
-                            style: Text.Outline
-                            styleColor: "#4000f2fe"
-                            font.pixelSize: 16
-                            font.family: root.fontFam
+                            kind: "vol"
+                            hover: volMouse.containsMouse
+                            animate: root.ambientMotion
+                            level: Math.max(0, root.volPct) / 100
+                            off: root.volMuted || root.volPct === 0
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -930,14 +929,12 @@ PanelWindow {
                         id: briRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text {
+                        OrbIcon {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.briIcon
-                            color: parent.parent.containsMouse ? "#bffcff" : root.neon
-                            style: Text.Outline
-                            styleColor: "#4000f2fe"
-                            font.pixelSize: 16
-                            font.family: root.fontFam
+                            kind: "bri"
+                            hover: briMouse.containsMouse
+                            animate: root.ambientMotion
+                            level: Math.max(0, root.briPct) / 100
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -964,14 +961,13 @@ PanelWindow {
                         id: netRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text {
+                        OrbIcon {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.netIcon
-                            color: netMouse.containsMouse ? "#bffcff" : root.neon
-                            style: Text.Outline
-                            styleColor: "#4000f2fe"
-                            font.pixelSize: 16
-                            font.family: root.fontFam
+                            kind: root.wiredUp ? "wired" : "net"
+                            hover: netMouse.containsMouse
+                            animate: root.ambientMotion
+                            level: root.wifiNet ? root.wifiNet.signalStrength : 0
+                            off: !root.wiredUp && (!Networking.wifiEnabled || !root.wifiNet)
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -999,20 +995,18 @@ PanelWindow {
                         if (m.button === Qt.RightButton) notifs.dnd = !notifs.dnd;
                         else root.toggleNotifs();
                     }
-                    Text {
+                    OrbIcon {
                         id: bellIcon
                         anchors.centerIn: parent
-                        text: root.icon(notifs.dnd ? 0xF009B : 0xF009A)
-                        color: bellMouse.containsMouse ? "#bffcff" : (notifs.dnd ? "#806fb4c8" : root.neon)
-                        style: Text.Outline
-                        styleColor: "#4000f2fe"
-                        font.pixelSize: 16
-                        font.family: root.fontFam
+                        kind: "bell"
+                        hover: bellMouse.containsMouse
+                        animate: root.ambientMotion
+                        off: notifs.dnd
                     }
                     // Puntito LED: hay avisos sin ver
                     Rectangle {
                         visible: notifs.unread > 0
-                        x: parent.width - 4; y: 10
+                        x: parent.width - 6; y: 7
                         width: 6; height: 6; radius: 3
                         color: "#ffffff"
                         Halo { spread: 1; border.color: "#e600f2fe" }
@@ -1094,14 +1088,12 @@ PanelWindow {
             implicitWidth: 40   // igual que el alto = círculo
             border.color: powerMouse.containsMouse ? "#ffffff" : "#bf00f2fe"
 
-            Text {
+            OrbIcon {
                 anchors.centerIn: parent
-                text: root.icon(0xF0425)
-                color: powerMouse.containsMouse ? "#ffffff" : root.neon
-                style: Text.Outline
-                styleColor: "#4000f2fe"
-                font.pixelSize: 18
-                font.family: root.fontFam
+                kind: "power"
+                size: 30
+                hover: powerMouse.containsMouse
+                animate: root.ambientMotion
             }
 
             MouseArea {

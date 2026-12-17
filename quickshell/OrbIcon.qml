@@ -1,0 +1,130 @@
+import QtQuick
+import QtQuick.Shapes
+
+// ICONO EN BURBUJA (estilo A, elegido por el usuario): una burbujita de cristal con un
+// dibujo propio dentro. Con el ratón encima, la burbuja tiembla como gelatina y el dibujo
+// hace su gesto: el volumen suelta ondas, el sol gira, el WiFi se enciende por rayas, la
+// campana suena y el círculo de apagado se dibuja. En reposo está quieto y no gasta.
+Item {
+    id: orb
+
+    property string kind: "vol"  // vol, bri, net, wired, bell, power
+    property bool hover: false
+    property bool animate: true  // false en modo gaming
+    property real level: 1       // volumen o señal, de 0 a 1
+    property bool off: false     // silencio, WiFi apagado, no molestar
+    property real size: 26
+
+    implicitWidth: size; implicitHeight: size
+    readonly property color ink: hover ? "#ffffff" : (off ? "#806fb4c8" : "#00f2fe")
+
+    // ---- Relojes: solo corren con el ratón encima ----
+    property real p: 0           // gesto del dibujo, de 0 a 1, en bucle
+    NumberAnimation on p {
+        running: orb.hover && orb.animate
+        from: 0; to: 1; duration: orb.kind === "bri" ? 2400 : 1000; loops: Animation.Infinite
+        onRunningChanged: if (!running) orb.p = 0
+    }
+    property real j: 1           // temblor de la burbuja: 0 = empieza, 1 = quieta
+    onHoverChanged: if (hover && animate) jelly.restart()
+    NumberAnimation { id: jelly; target: orb; property: "j"; from: 0; to: 1; duration: 650 }
+    readonly property real wob: 0.2 * Math.exp(-5 * j) * Math.sin(j * 19)
+
+    // ---- La burbuja ----
+    Rectangle {
+        anchors.fill: parent
+        radius: width / 2
+        transform: Scale { origin.x: orb.size / 2; origin.y: orb.size / 2; xScale: 1 + orb.wob; yScale: 1 - orb.wob }
+        border.width: 1
+        border.color: orb.hover ? "#e6bffcff" : "#a65fe8f8"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#cc03202e" }
+            GradientStop { position: 0.6; color: "#cc04384c" }
+            GradientStop { position: 1.0; color: orb.hover ? "#e60ab4d4" : "#cc0a90b0" }
+        }
+        // Brillo: un óvalo pequeño arriba a la izquierda
+        Rectangle {
+            x: parent.width * 0.27; y: parent.height * 0.1
+            width: parent.width * 0.26; height: parent.height * 0.11
+            radius: height / 2
+            rotation: -18
+            color: "#99ffffff"
+        }
+    }
+
+    // ---- El dibujo (en una cuadrícula de 24) ----
+    Shape {
+        id: art
+        width: 24; height: 24
+        anchors.centerIn: parent
+        scale: orb.size * 0.6 / 24
+        preferredRendererType: Shape.CurveRenderer
+        transform: Rotation {   // la campana se balancea desde arriba
+            origin.x: 12; origin.y: 3
+            angle: orb.kind === "bell" ? 22 * Math.exp(-4 * orb.p) * Math.sin(orb.p * 22) : 0
+        }
+
+        component Line: ShapePath {
+            property string d
+            property real lit: 1
+            fillColor: "transparent"
+            strokeColor: Qt.rgba(orb.ink.r, orb.ink.g, orb.ink.b, orb.ink.a * lit)
+            strokeWidth: 2.4
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { path: d }
+        }
+        // Destello que recorre las ondas o las rayas, una tras otra
+        function wave(i) { return orb.hover ? 0.35 + 0.65 * Math.max(0, Math.sin((orb.p - i * 0.18) * Math.PI * 2)) : 1; }
+
+        // Volumen
+        Line { d: orb.kind === "vol" ? "M4 9.5h3.5L12 5.5v13l-4.5-4H4z" : "" }
+        Line { d: orb.kind === "vol" && !orb.off && orb.level > 0 ? "M15.5 9a4 4 0 0 1 0 6" : ""; lit: art.wave(0) }
+        Line { d: orb.kind === "vol" && !orb.off && orb.level >= 0.5 ? "M18.5 6.5a7.5 7.5 0 0 1 0 11" : ""; lit: art.wave(1) }
+        Line { d: orb.kind === "vol" && orb.off ? "M16 9.5l5 5M21 9.5l-5 5" : "" }
+        // WiFi: las rayas que no llegan a la señal van apagadas
+        Line { d: orb.kind === "net" ? "M12 19.5h.01" : ""; }
+        Line { d: orb.kind === "net" ? "M8.5 16a5 5 0 0 1 7 0" : ""; lit: art.wave(0) * (orb.off ? 0.3 : 1) }
+        Line { d: orb.kind === "net" ? "M5.3 12.8a9.5 9.5 0 0 1 13.4 0" : ""; lit: art.wave(1) * (orb.off || orb.level < 0.4 ? 0.3 : 1) }
+        Line { d: orb.kind === "net" ? "M2.2 9.6a14 14 0 0 1 19.6 0" : ""; lit: art.wave(2) * (orb.off || orb.level < 0.7 ? 0.3 : 1) }
+        Line { d: orb.kind === "net" && orb.off ? "M4 4l16 16" : "" }
+        // Cable
+        Line { d: orb.kind === "wired" ? "M6 8h12v9H6z M9 17v-3M12 17v-3M15 17v-3M10 8V5.5h4V8" : "" }
+        // Campana (en no molestar, tachada)
+        Line { d: orb.kind === "bell" ? "M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.8 1.8H4.7z M10 20.5a2 2 0 0 0 4 0" : "" }
+        Line { d: orb.kind === "bell" && orb.off ? "M4 4l16 16" : "" }
+        // Apagado: el círculo se vuelve a dibujar
+        Line { d: orb.kind === "power" ? "M12 3.5v8" : "" }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: orb.kind === "power" ? orb.ink : "transparent"
+            strokeWidth: 2.4
+            capStyle: ShapePath.RoundCap
+            PathAngleArc {
+                centerX: 12; centerY: 13; radiusX: 8; radiusY: 8
+                startAngle: -60
+                sweepAngle: 300 * (1 - Math.pow(1 - orb.j, 3))   // una vez, al llegar el ratón
+            }
+        }
+        // Sol
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: orb.kind === "bri" ? orb.ink : "transparent"
+            strokeWidth: 2.4
+            PathAngleArc { centerX: 12; centerY: 12; radiusX: 3.8; radiusY: 3.8; startAngle: 0; sweepAngle: 360 }
+        }
+    }
+    // Rayos del sol: giran con el ratón encima; más largos con más brillo
+    Repeater {
+        model: orb.kind === "bri" ? 8 : 0
+        Rectangle {
+            required property int index
+            readonly property real k: orb.size * 0.6 / 24
+            readonly property real len: (1.6 + 1.4 * orb.level) * k
+            width: 2.2 * k; height: len; radius: width / 2
+            color: orb.ink
+            x: orb.size / 2 - width / 2; y: orb.size / 2 - 9.6 * k
+            transform: Rotation { origin.x: 1.1 * k; origin.y: 9.6 * k; angle: index * 45 + orb.p * 90 }
+        }
+    }
+}
