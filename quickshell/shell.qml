@@ -1131,7 +1131,9 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                color: parent.containsMouse ? "#14ffffff" : "transparent"
+                // Con la gota abierta no se aclara: marcaría el corte con el cuello
+                color: parent.containsMouse && !mediaLoader.active ? "#14ffffff" : "transparent"
+                Behavior on color { enabled: root.ambientMotion; ColorAnimation { duration: 150 } }
                 radius: height / 2
             }
 

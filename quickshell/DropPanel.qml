@@ -33,11 +33,11 @@ PanelWindow {
     implicitHeight: drop.rest + 90
 
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "quickshell-panel"
+    WlrLayershell.namespace: "quickshell-drop"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore   // flota: no empuja las ventanas
     anchors { top: true; left: true }
-    margins.top: 44                       // justo en el borde de abajo de la cápsula
+    margins.top: 45                       // justo en la línea de abajo de la cápsula
     margins.left: Math.round(centerX - implicitWidth / 2)
     color: "transparent"
     // Zona que recibe clics (medidas fijas, en reposo); el resto los deja pasar
@@ -109,15 +109,17 @@ PanelWindow {
         readonly property real topY: gap               // donde empieza el cuerpo
         readonly property real botY: Math.max(gap + 1, fall)
 
-        // La línea empieza justo sobre la de la cápsula; el relleno, medio píxel antes, la tapa
-        readonly property string path: outline(1.5)
-        readonly property string fillPath: outline(1)
+        readonly property real foot: Math.min(mouth, neck + mix(10, 46, q))   // medio ancho de la boca
+        readonly property real born: Math.min(1, fall / 14)
+        // La línea va justo sobre la de la cápsula; el relleno, medio píxel antes, la tapa
+        readonly property string path: outline(0.5)
+        readonly property string fillPath: outline(0)
         function outline(y0) {
             const L = cx - w / 2, h = botY - topY;
             // Al nacer, casi todo es curva (gotita redonda); luego se queda en la esquina normal
             const rb = Math.min(mix(w / 2, corner, Math.pow(grown, 1.5)), w / 2, h * 0.75);
             const rs = Math.min(mix(30, shoulder, q), h - rb);
-            const foot = Math.min(mouth, neck + mix(10, 46, q)), m = gap * 0.45, k = 0.448;
+            const m = gap * 0.45, k = 0.448;
             // Mitad izquierda de arriba a abajo; la derecha es su espejo (2·cx - x)
             const pts = [
                 [cx - foot, y0], [cx - neck - (foot - neck) * 0.4, y0], [cx - neck, gap * 0.12], [cx - neck, m],   // boca
@@ -139,7 +141,14 @@ PanelWindow {
         }
         Shape {
             anchors.fill: parent
-            opacity: Math.min(1, drop.fall / 14)
+            opacity: drop.born
+            layer.enabled: true
+            layer.effect: ShaderEffect {
+                property real foot: drop.foot
+                property real fade: Math.min(18, drop.foot - drop.neck)
+                property size size: Qt.size(width, height)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/mouth.frag.qsb")
+            }
             preferredRendererType: Shape.CurveRenderer   // bordes suaves sin gastar en antialias
             // Cristal: cian en la boca, que es donde está "el agua", y oscuro en el cuerpo
             ShapePath {
@@ -169,6 +178,24 @@ PanelWindow {
                     x: drop.cx - drop.w / 2 + 38; y: drop.topY + 19
                     controlX: drop.cx - drop.w / 2 + 10; controlY: drop.topY + 32
                 }
+            }
+        }
+
+        // La línea de la cápsula sigue un poco por encima de la boca y se apaga hacia el
+        // centro. Hace falta copiarla: el blur borra la de verdad bajo la gota.
+        Rectangle {
+            id: rim
+            readonly property color ink: "#b300f2fe"   // lo que iguala al borde de GlassCapsule
+            readonly property color mid: Qt.rgba(ink.r, ink.g, ink.b, ink.a * (1 - drop.born))
+            readonly property real run: Math.min(0.45, 28 / width)
+            x: Math.round(drop.cx - drop.foot)
+            width: 2 * (drop.cx - x); height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: rim.ink }
+                GradientStop { position: rim.run; color: rim.mid }
+                GradientStop { position: 1 - rim.run; color: rim.mid }
+                GradientStop { position: 1.0; color: rim.ink }
             }
         }
 
