@@ -13,6 +13,7 @@ layout(std140, binding = 0) uniform buf {
     float lineY;      // línea de abajo de la cápsula
     float pillY;      // línea de abajo de la pastilla de la fecha
     float cx;         // centro de la cascada
+    float mouth;      // medio ancho de la rotura en la pastilla
     float split;      // 0-1: cuánto se ha abierto la cápsula
     float front;      // hasta dónde ha caído el agua
     float level;      // altura de la superficie
@@ -119,7 +120,7 @@ void main() {
     float y = p.y - pillY;                          // 0 = línea de abajo de la pastilla
     float y2 = p.y - lineY;                         // 0 = línea de abajo de la cápsula
     float ax = abs(dx);
-    float hw = 28.0 * split;                        // medio ancho de la abertura
+    float hw = max(mouth - 13.0, 8.0) * split;                        // medio ancho de la abertura
     float lip = 15.0 * split;                       // lo que cuelga el borde de la pastilla
     float lip2 = 8.0 * split;                       // y el de la cápsula
 

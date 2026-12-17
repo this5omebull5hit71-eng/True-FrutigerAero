@@ -33,7 +33,8 @@ PanelWindow {
     readonly property color water: "#cc0590b0"
     readonly property real pour: split
     readonly property real neck: -14
-    readonly property real gap: 41 * split     // medio hueco en el borde de la pastilla (shell.qml)
+    property real mouth: 41      // medio ancho de la rotura (lo pone shell.qml según la pastilla)
+    readonly property real gap: mouth * split     // medio hueco en el borde de la pastilla (shell.qml)
 
     readonly property int pad: 14
     readonly property int above: 24     // la ventana tapa un poco la barra: ahí se dibujan las grietas
@@ -107,6 +108,7 @@ PanelWindow {
         property real lineY: win.above
         property real pillY: win.above - win.pillUp
         property real cx: win.cx
+        property real mouth: win.mouth
         property real split: win.split
         property real front: win.front
         property real level: win.level

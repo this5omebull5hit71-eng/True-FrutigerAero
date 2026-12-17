@@ -458,6 +458,7 @@ PanelWindow {
             barWindow: root
             animate: root.ambientMotion
             centerX: clockPill.mapToItem(null, clockPill.width / 2, 0).x
+            mouth: clockPill.width / 2 - 8      // la cascada, tan ancha como la pastilla de la hora
             onFinished: Qt.callLater(() => calLoader.active = false)
         }
     }
@@ -1034,13 +1035,33 @@ PanelWindow {
                     }
                 }
 
+                // Fecha: hojita de calendario (CalendarLeaf.qml). Clic: calendario
+                MouseArea {
+                    id: leafMouse
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: dateLeaf.implicitWidth
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleCalendar()
+                    CalendarLeaf {
+                        id: dateLeaf
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: 1
+                        date: sysClock.date
+                        hover: leafMouse.containsMouse
+                        animate: root.ambientMotion
+                        quiet: calLoader.active
+                    }
+                }
+
                 // Reloj: pastilla de cristal cian con halo y dígitos que brillan
-                // Clic: calendario
+                // Clic: calendario (de aquí sale la cascada)
                 Rectangle {
                     id: clockPill
                     anchors.verticalCenter: parent.verticalCenter
                     implicitHeight: 30
-                    implicitWidth: clockText.implicitWidth + 22
+                    implicitWidth: clockText.implicitWidth + 40
                     radius: height / 2
 
                     readonly property var pool: calLoader.item   // el acuario abierto, o null
@@ -1079,12 +1100,12 @@ PanelWindow {
                     Text {
                         id: clockText
                         anchors.centerIn: parent
-                        text: Qt.formatDateTime(sysClock.date, "hh:mm - dd/MM")
+                        text: Qt.formatDateTime(sysClock.date, "hh:mm")
                         color: "#ffffff"
                         style: Text.Outline
                         styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
                         font.bold: true
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         font.family: root.fontFam
                     }
 

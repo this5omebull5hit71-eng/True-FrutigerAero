@@ -48,7 +48,8 @@ Responde en español.
   - Tras tocar el `.frag`, compilar: `/usr/lib/qt6/bin/qsb --qt6 -o cava.frag.qsb cava.frag` (paquete `qt6-shadertools`; el `.qsb` va en el repo).
   - cava va con `exec setpriv --pdeathsig TERM ...` para que no queden huérfanos al reiniciar Quickshell.
   - Probar sin que suene: `pactl load-module module-null-sink sink_name=prueba`, `source=prueba` en lugar de `auto` y `paplay --device=prueba`.
-- Reloj: real (`SystemClock`, precisión de minutos).
+- Reloj: real (`SystemClock`, precisión de minutos). La pastilla (`clockPill`) solo lleva la hora.
+- Fecha: hojita de calendario (`CalendarLeaf.qml`, opción 2 del usuario) a la izquierda de la hora: mes y día, tiembla con el ratón y saca la fecha entera debajo (salvo con el calendario abierto); al cambiar de día pasa la hoja. Clic = calendario.
 - Volumen: real (Quickshell.Services.Pipewire, `root.volText`, que sale en la pastillita del icono).
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
 - WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
@@ -109,7 +110,7 @@ Responde en español.
 ## Movimiento y panel del reproductor (quickshell/)
 - Muelles compartidos: `Gota.qml` (paneles; misma física que la curva `gota` de Hyprland, valores / 62.5) y `Gotita.qml` (piezas pequeñas, más rebote). Usarlos en todo lo nuevo; al cerrar, `InOutCubic` de 180 ms sin rebote.
 - `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe.
-- `CalendarPanel.qml`: clic en la fecha. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`). Va dentro de `AquariumPanel.qml` (sección "Calendario acuario").
+- `CalendarPanel.qml`: clic en la hojita o en la hora. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`). Va dentro de `AquariumPanel.qml` (sección "Calendario acuario").
 - `DropPanel.qml` (pedido por el usuario: "como una burbuja"): base del reproductor. Gota que cuelga de la cápsula central por un cuello; hermana de `BubbleMenu.qml`. Todo sale de `fall`. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `shoulder`/`corner` (redondeces) y `spring/damping` (rebote). `mouth` no debe pasar de la parte recta de la cápsula (98).
 - Unión cápsula-gota sin corte (pedida por el usuario): `MouthGlow.qml`, dentro de la cápsula y detrás de las barras, sube el color del cuello (`water` en DropPanel) apagándose. No pintarlo en la ventana de la gota: su blur borra lo que haya debajo en la barra.
 - El borde también va fundido: el blur borra la línea de la cápsula bajo la gota, así que `DropPanel` la copia (`rim`) y `shaders/mouth.frag` enciende poco a poco su propio contorno. Por eso la capa es `quickshell-drop`, con `ignore_alpha = 0.3` (con 0.1 los halos activan el blur y sale un escalón). Para revisarlo, ampliar con el ratón encima de la cápsula, que es como lo ve el usuario.
@@ -120,7 +121,7 @@ Responde en español.
 ## Calendario acuario (quickshell/AquariumPanel.qml)
 - Idea del usuario, con una lámina Frutiger Aero de referencia: la cápsula se parte por abajo, cae una cascada y llena una pecera con peces, burbujas y arrecife (aquí sí hay colores vivos, no solo cian). El calendario aparece a medida que sube el agua (`clip` en `level`).
 - Todo sale de un reloj (`t`). Ajustes: `tBreak`, `tFall`, `tFill`. Los textos llevan contorno oscuro para leerse con un pez detrás.
-- `shaders/aquarium.frag` pinta rotura, cascada, agua, rayos, burbujas y cristal. La cascada nace dentro de la pastilla de la fecha, que también se rompe (pedido por el usuario), y se funde con su color para que no se vea un corte. Sus bordes van en el cian de la cápsula, no en blanco, y la pastilla se llena entera de agua del mismo color (`shaders/pill.frag`; ambas cosas pedidas por el usuario). El hueco del borde de la pastilla lo abre `shaders/gap.frag` (`pillEdge` en shell.qml, `gap` en AquariumPanel). `shaders/swim.frag` mueve las colas y las algas.
+- `shaders/aquarium.frag` pinta rotura, cascada, agua, rayos, burbujas y cristal. La cascada nace dentro de la pastilla de la fecha, que también se rompe (pedido por el usuario), y se funde con su color para que no se vea un corte. Sus bordes van en el cian de la cápsula, no en blanco, y la pastilla se llena entera de agua del mismo color (`shaders/pill.frag`; ambas cosas pedidas por el usuario). El hueco del borde de la pastilla lo abre `shaders/gap.frag` (`pillEdge` en shell.qml, `gap` en AquariumPanel). El ancho de la cascada sale de la pastilla (`mouth`, que pasa shell.qml): si cambia la pastilla, la cascada se ajusta sola. `shaders/swim.frag` mueve las colas y las algas.
 - `Fish.qml`: un pez. Añadir uno = otro `Swimmer` en AquariumPanel. Dibujos propios en `assets/acuario/*.svg`, mirando a la derecha; usar `mask`, que Qt no entiende `clipPath`.
 - Abierto suma ~23 puntos de CPU (de un núcleo); cerrado, nada (`LazyLoader`). En modo gaming aparece lleno y quieto. Capa `quickshell-drop`.
 
