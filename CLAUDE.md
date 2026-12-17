@@ -29,7 +29,7 @@ Responde en español.
 - Hyprland: `hyprctl reload` y luego `hyprctl configerrors` (debe salir vacío).
   - Ojo: algunas claves del formato `.conf` no existen en la API Lua (p. ej. `misc.vfr` da error). Verifica siempre con `configerrors`.
 - Quickshell: `pkill quickshell; quickshell` (o Super+R) y revisa los errores QML en la salida.
-  - Recarga sola al guardar, pero deja de vigilar un archivo si git lo reemplaza (`git checkout`, `stash`): entonces hay que reiniciarla. Comprobar que el registro dice "Reloading" antes de fiarse de una prueba.
+  - Recarga sola al guardar, pero deja de vigilar un archivo si git lo reemplaza (`git checkout`, `stash`): entonces hay que reiniciarla. A veces dice que recargó y sigue con el archivo viejo: para medir, reiniciar siempre. Comprobar que el registro dice "Reloading" antes de fiarse de una prueba.
 - Capturas para revisar el look: `grim ~/captura.png` (o `grim -g "$(slurp)"`).
 
 ## Estado de la barra (quickshell/shell.qml)
@@ -42,7 +42,11 @@ Responde en español.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`.
 - Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
 - Icono de IA personal (`aiCapsule`, a la izquierda de los workspaces; dibujo en `quickshell/assets/ai-mask.svg`): solo visual por ahora. El usuario quiere convertirlo en su IA personal más adelante; los pasos están en un TODO en el QML.
-- Visualizador cava: real (30 fps, sleep_timer=2). Nº de barras = `cavaBars` en `mediaCapsule` (ahora 10): se pasa a cava y un `Repeater` dibuja las barras. Lanzado con `exec setpriv --pdeathsig TERM ...` para que no queden cava huérfanos al reiniciar Quickshell.
+- Visualizador (`Visualizer.qml` + `shaders/cava.frag`, pedido por el usuario: más grande, centrado y ligero): 28 barras en espejo, graves en el centro. Un solo shader las pinta y suaviza entre dato y dato. Ajustes: `side` (barras por lado, máx. 16), `barW`, `gap`, `rate`.
+  - Lo caro no es pintar, sino los datos por segundo (`rate`): con 20 la música suma ~3 puntos de CPU (barra + cava); con 30, ~5. Con el título abierto ocupa casi hasta la cápsula derecha: no ensanchar sin acortar `trackLabel`.
+  - Tras tocar el `.frag`, compilar: `/usr/lib/qt6/bin/qsb --qt6 -o cava.frag.qsb cava.frag` (paquete `qt6-shadertools`; el `.qsb` va en el repo).
+  - cava va con `exec setpriv --pdeathsig TERM ...` para que no queden huérfanos al reiniciar Quickshell.
+  - Probar sin que suene: `pactl load-module module-null-sink sink_name=prueba`, `source=prueba` en lugar de `auto` y `paplay --device=prueba`.
 - Reloj: real (`SystemClock`, precisión de minutos).
 - Volumen: real (Quickshell.Services.Pipewire, `root.volText`).
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.

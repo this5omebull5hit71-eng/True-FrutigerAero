@@ -99,22 +99,6 @@ PanelWindow {
         }
     }
 
-    // Barra de cava: tubo de luz blanco -> cian, con halo.
-    // Altura máx. 6 + 16*1.6 ≈ 32 px, cabe en la cápsula de 40.
-    component CavaBar: Rectangle {
-        property int val: 0
-        anchors.verticalCenter: parent.verticalCenter
-        width: 4
-        height: 6 + (val * 1.6)
-        radius: 2
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#ffffff" }
-            GradientStop { position: 0.4; color: "#00f2fe" }
-            GradientStop { position: 1.0; color: "#0077a8" }
-        }
-        Halo { spread: 1; border.color: "#4000f2fe" }
-    }
-
     // ========================================================
     // DATOS REALES (todo por eventos, sin sondeo ni procesos extra)
     // ========================================================
@@ -1088,38 +1072,11 @@ PanelWindow {
         property bool isExpanded: false
 
         implicitWidth: isExpanded
-            ? cavaRow.width + 14 + Math.min(trackLabel.implicitWidth, 260) + 36
+            ? cavaRow.width + 14 + trackLabel.width + 36
             : cavaRow.width + 40
 
         Behavior on implicitWidth {
             Gota {}
-        }
-
-        // ============ NÚMERO DE BARRAS DE CAVA ============
-        // Cambia solo este número: cava, la lectura y el dibujo se ajustan solos.
-        readonly property int cavaBars: 10
-        // Alturas actuales (0-16) que manda cava, una por barra
-        property var cavaVals: []
-
-        Process {
-            id: cavaProcess
-            // RENDIMIENTO: 30 fps y sleep_timer para que cava deje de enviar
-            // datos tras 2 s de silencio.
-            // "exec": bash se reemplaza por cava, así al pararlo se cierra cava.
-            // "setpriv --pdeathsig TERM": si Quickshell muere (Super+R, pkill,
-            // recarga), el kernel cierra cava también y no quedan huérfanos.
-            command: ["bash", "-c", "exec setpriv --pdeathsig TERM stdbuf -oL cava -p <(printf '[general]\\nbars=" + mediaCapsule.cavaBars + "\\nframerate=30\\nsleep_timer=2\\n[input]\\nmethod=pipewire\\nsource=auto\\n[output]\\nmethod=raw\\nchannels=mono\\ndata_format=ascii\\nascii_max_range=16\\n')"]
-            // Se cierra en modo gaming y vuelve a arrancar al salir
-            running: !root.gameMode
-            onRunningChanged: if (!running) mediaCapsule.cavaVals = []
-            stdout: SplitParser {
-                // Cada línea de cava es "n;n;n;...;" -> lista de números
-                onRead: (data) => {
-                    const vals = data.trim().split(";").filter(s => s !== "").map(s => parseInt(s) || 0);
-                    if (vals.length >= mediaCapsule.cavaBars)
-                        mediaCapsule.cavaVals = vals.slice(0, mediaCapsule.cavaBars);
-                }
-            }
         }
 
         // Recorte solo del contenido: la cápsula ya no recorta
@@ -1133,19 +1090,11 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 14
 
-            Row {
+            // Barras de música: tamaño y número en Visualizer.qml
+            Visualizer {
                 id: cavaRow
                 anchors.verticalCenter: parent.verticalCenter
-                height: 32
-                spacing: 3
-                // Repeater: crea tantas barras como diga cavaBars
-                Repeater {
-                    model: mediaCapsule.cavaBars
-                    CavaBar {
-                        required property int index
-                        val: mediaCapsule.cavaVals[index] || 0
-                    }
-                }
+                paused: root.gameMode
             }
 
             // Canción (aparece al expandir con clic derecho)
@@ -1158,7 +1107,7 @@ PanelWindow {
 
                 text: root.trackText
                 // Títulos largos: se cortan con "…" para no desbordar la cápsula
-                width: Math.min(implicitWidth, 260)
+                width: Math.min(implicitWidth, 230)
                 elide: Text.ElideRight
                 color: "#ffffff"
                 font.bold: true
