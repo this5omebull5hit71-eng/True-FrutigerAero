@@ -1079,6 +1079,13 @@ PanelWindow {
             Gota {}
         }
 
+        // Con el reproductor abierto, la cápsula se funde con el cuello de la gota
+        MouthGlow {
+            panel: mediaLoader.item
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+            width: 236; height: 26
+        }
+
         // Recorte solo del contenido: la cápsula ya no recorta
         // (si no, también cortaría su propio halo)
         Item {

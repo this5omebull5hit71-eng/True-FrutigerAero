@@ -21,6 +21,10 @@ PanelWindow {
 
     readonly property string fontFam: "JetBrainsMono Nerd Font"
     readonly property color neon: "#00f2fe"
+    // Para MouthGlow.qml, el resplandor con que la cápsula se funde con el cuello
+    readonly property color water: "#cc04495e"
+    readonly property real pour: Math.min(1, drop.fall / 60)
+    readonly property real neck: drop.neck
     function icon(code) { return String.fromCodePoint(code); }
 
     // La ventana es más grande que la gota, para que quepan el rebote y el halo
@@ -105,7 +109,10 @@ PanelWindow {
         readonly property real topY: gap               // donde empieza el cuerpo
         readonly property real botY: Math.max(gap + 1, fall)
 
-        readonly property string path: {
+        // La línea empieza justo sobre la de la cápsula; el relleno, medio píxel antes, la tapa
+        readonly property string path: outline(1.5)
+        readonly property string fillPath: outline(1)
+        function outline(y0) {
             const L = cx - w / 2, h = botY - topY;
             // Al nacer, casi todo es curva (gotita redonda); luego se queda en la esquina normal
             const rb = Math.min(mix(w / 2, corner, Math.pow(grown, 1.5)), w / 2, h * 0.75);
@@ -113,7 +120,7 @@ PanelWindow {
             const foot = Math.min(mouth, neck + mix(10, 46, q)), m = gap * 0.45, k = 0.448;
             // Mitad izquierda de arriba a abajo; la derecha es su espejo (2·cx - x)
             const pts = [
-                [cx - foot, 0.5], [cx - neck - (foot - neck) * 0.4, 0.5], [cx - neck, gap * 0.12], [cx - neck, m],   // boca
+                [cx - foot, y0], [cx - neck - (foot - neck) * 0.4, y0], [cx - neck, gap * 0.12], [cx - neck, m],   // boca
                 [cx - neck, mix(m, topY + 6, q)], [L, topY - 26 * q], [L, topY + rs],                                  // del cuello al hombro
                 [L, botY - rb], [L, botY - rb * k], [L + rb * k, botY], [L + rb, botY]                                 // esquina de abajo
             ];
@@ -139,13 +146,13 @@ PanelWindow {
                 strokeWidth: -1
                 fillGradient: LinearGradient {
                     x1: 0; x2: 0; y1: 0; y2: drop.botY
-                    GradientStop { position: 0.0;  color: "#d9057590" }
-                    GradientStop { position: 0.16; color: "#b3004a60" }
-                    GradientStop { position: 0.42; color: "#a603101c" }
+                    GradientStop { position: 0.0;  color: win.water }
+                    GradientStop { position: 0.2;  color: "#bd03394d" }
+                    GradientStop { position: 0.5;  color: "#a603101c" }
                     GradientStop { position: 0.75; color: "#a603101c" }
-                    GradientStop { position: 1.0;  color: "#b3004a60" }
+                    GradientStop { position: 1.0;  color: "#b3003a4d" }
                 }
-                PathSvg { path: drop.path }
+                PathSvg { path: drop.fillPath }
             }
             // Halo (dos trazos anchos y tenues) y borde neón
             Edge { strokeWidth: 7; strokeColor: "#1400f2fe" }
