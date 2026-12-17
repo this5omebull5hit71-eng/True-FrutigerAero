@@ -1,0 +1,408 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Wayland
+
+// MENÚ DE APAGADO "PRADERA" (idea del usuario: Frutiger Aero clásico, sustituye a wlogout)
+//   Cielo azul con sol, nubes y burbujas; colinas verdes brillantes y cinco briznas de
+//   hierba con una gota de rocío colgando de la punta. Cada gota es un botón y dentro se
+//   ve la pradera del revés (shaders/dew.frag), como en una gota de verdad.
+//   Al pulsar una, la gota se suelta, cae a la hierba, salpica y entonces se hace la acción.
+//   Teclas: L E U R S (como en wlogout), ← → y Enter, Esc o clic en el cielo para salir.
+//   Todo sale de un reloj (t, en segundos). Dibujos en assets/pradera (colinas: crear.py).
+//   Para probar sin apagar nada: QS_PRADERA_PRUEBA=1 quickshell (solo escribe la acción).
+PanelWindow {
+    id: menu
+
+    signal finished()             // avisa a shell.qml de que ya puede destruirlo
+    property bool animate: true   // false en modo gaming: aparece quieto y sin caída
+    readonly property bool dryRun: Quickshell.env("QS_PRADERA_PRUEBA") === "1"
+
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-pradera"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    exclusionMode: ExclusionMode.Ignore   // cubre también la barra
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+
+    readonly property var actions: [
+        { name: "lock",     text: "Bloquear",      key: "l", cmd: "pidof hyprlock || hyprlock" },
+        { name: "logout",   text: "Cerrar sesión", key: "e", cmd: "loginctl terminate-user $USER" },
+        { name: "suspend",  text: "Suspender",     key: "u", cmd: "systemctl suspend" },
+        { name: "reboot",   text: "Reiniciar",     key: "r", cmd: "systemctl reboot" },
+        { name: "shutdown", text: "Apagar",        key: "s", cmd: "systemctl poweroff" }
+    ]
+
+    // ========================================================
+    // AJUSTES (medidas pensadas para 1366x768; se escalan a otra pantalla)
+    // ========================================================
+    readonly property real dropR: 56          // medio ancho de cada gota
+    readonly property var tipX: [263, 473, 683, 893, 1103]   // punta de cada brizna
+    readonly property var tipY: [338, 298, 278, 298, 338]
+    readonly property real ground: 702        // donde cae la gota
+    readonly property real gravity: 2600      // px/s²
+    readonly property real fadeTime: 0.32     // s que tarda en irse
+
+    readonly property real sx: width / 1366
+    readonly property real sy: height / 768
+
+    // ========================================================
+    // RELOJ
+    // ========================================================
+    property real t: animate ? 0 : 10     // segundos desde que se abrió
+    property real fade: 0                 // 0..1 al cerrar
+    property bool leaving: false
+    property bool done: false
+    property int sel: -1                  // gota bajo el ratón o elegida con flechas
+    property int picked: -1               // gota que cae
+    property real pickT: 0
+    property bool ran: false
+
+    FrameAnimation {
+        running: menu.animate && !menu.done
+        onTriggered: {
+            menu.t += frameTime;
+            if (menu.picked >= 0 && !menu.ran && menu.t - menu.pickT > menu.fallTime(menu.picked) + 0.3)
+                menu.run(menu.picked);
+            if (menu.leaving) {
+                menu.fade = Math.min(1, menu.fade + frameTime / menu.fadeTime);
+                if (menu.fade >= 1) { menu.done = true; menu.finished(); }
+            }
+        }
+    }
+
+    function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+    function smooth(a, b, x) { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); }
+    // Sube y se pasa un poco (como un muelle corto)
+    function backOut(a, b, x) { const u = clamp01((x - a) / (b - a)) - 1; return 1 + 2.7 * u * u * u + 1.7 * u * u; }
+    // Gelatina: crece, se pasa y tiembla hasta quedarse
+    function jelly(x) { return x <= 0 ? 0 : 1 - Math.exp(-5.5 * x) * Math.cos(11 * x); }
+
+    function dropCY(i) { return tipY[i] + dropR * 1.05; }        // centro de la gota
+    function landY(i) { return ground - (dropCY(i) + dropR * 1.1); }
+    function fallTime(i) { return Math.sqrt(2 * landY(i) / gravity); }
+    function fallY(i) {
+        if (picked !== i) return 0;
+        const f = t - pickT;
+        return Math.min(0.5 * gravity * f * f, landY(i));
+    }
+
+    function pick(i) {
+        if (i < 0 || picked >= 0 || leaving) return;
+        picked = i; pickT = t;
+        if (!animate) run(i);
+    }
+    function run(i) {
+        if (ran) return;
+        ran = true;
+        const a = actions[i];
+        if (dryRun) console.log("PRADERA ACCION " + a.name);
+        else Quickshell.execDetached(["sh", "-c", a.cmd]);
+        close();
+    }
+    function close() {
+        if (leaving) return;
+        leaving = true;
+        if (!animate) { done = true; finished(); }
+    }
+
+    // ========================================================
+    // FOTO QUIETA DE LA ESCENA: lo que se ve dentro de las gotas
+    // ========================================================
+    Item {
+        id: mirror
+        width: menu.width; height: menu.height
+        Image { anchors.fill: parent; source: "assets/pradera/sky.svg"; sourceSize: Qt.size(683, 384) }
+        Image { anchors.fill: parent; source: "assets/pradera/back.svg"; sourceSize: Qt.size(683, 384) }
+        Image { anchors.fill: parent; source: "assets/pradera/front.svg"; sourceSize: Qt.size(683, 384) }
+    }
+    ShaderEffectSource {
+        id: mirrorTex
+        sourceItem: mirror
+        hideSource: true
+        live: false
+        visible: false
+        textureSize: Qt.size(683, 384)
+    }
+
+    // ========================================================
+    // ESCENA
+    // ========================================================
+    Item {
+        id: scene
+        anchors.fill: parent
+        opacity: 1 - menu.fade * menu.fade
+
+        // Clic en el cielo o la hierba = salir
+        MouseArea { anchors.fill: parent; onClicked: menu.close() }
+
+        Image {
+            anchors.fill: parent
+            source: "assets/pradera/sky.svg"
+            sourceSize: Qt.size(menu.width, menu.height)
+            opacity: menu.smooth(0, 0.35, menu.t)
+        }
+        // Rayos del sol, giran muy despacio
+        Image {
+            source: "assets/pradera/rays.svg"
+            width: 900 * menu.sx; height: width
+            x: 1110 * menu.sx - width / 2; y: 140 * menu.sy - height / 2
+            rotation: menu.t * 3
+            opacity: 0.8 * menu.smooth(0.15, 0.7, menu.t)
+        }
+        // Nubes que cruzan
+        Repeater {
+            model: [ { y: 70, s: 1.0, v: 14, o: 120 }, { y: 170, s: 0.62, v: 22, o: 760 }, { y: 120, s: 0.8, v: 10, o: 1300 } ]
+            Image {
+                required property var modelData
+                source: "assets/pradera/cloud.svg"
+                width: 320 * modelData.s * menu.sx; height: 130 * modelData.s * menu.sx
+                x: ((modelData.o + menu.t * modelData.v) % (menu.width + 400 * menu.sx)) - 330 * menu.sx
+                y: modelData.y * menu.sy - 30 * (1 - menu.backOut(0.1, 0.8, menu.t))
+                opacity: 0.95 * menu.smooth(0.15, 0.6, menu.t)
+            }
+        }
+        // Burbujas de jabón que suben
+        Repeater {
+            model: [ { x: 150, s: 46, v: 38, o: 0 }, { x: 1240, s: 30, v: 52, o: 300 }, { x: 590, s: 22, v: 44, o: 520 }, { x: 980, s: 38, v: 34, o: 140 } ]
+            Image {
+                required property var modelData
+                readonly property real span: menu.height + 120
+                readonly property real h: (modelData.o + menu.t * modelData.v) % span
+                source: "assets/pradera/bubble.svg"
+                width: modelData.s * menu.sx; height: width
+                x: modelData.x * menu.sx + 18 * Math.sin(menu.t * 0.9 + modelData.o)
+                y: menu.height - h
+                opacity: menu.smooth(0.4, 1.0, menu.t) * menu.smooth(0, 120, h) * (1 - menu.smooth(span - 200, span - 60, h))
+            }
+        }
+        // Colinas: suben desde abajo con rebote; al cerrar, se hunden
+        Image {
+            anchors.fill: parent
+            source: "assets/pradera/back.svg"
+            sourceSize: Qt.size(menu.width, menu.height)
+            transform: Translate { y: 160 * menu.sy * (1 - menu.backOut(0.05, 0.6, menu.t)) + 160 * menu.fade * menu.fade }
+        }
+        Image {
+            anchors.fill: parent
+            source: "assets/pradera/front.svg"
+            sourceSize: Qt.size(menu.width, menu.height)
+            transform: Translate { y: 230 * menu.sy * (1 - menu.backOut(0.12, 0.7, menu.t)) + 260 * menu.fade * menu.fade }
+        }
+
+        // Briznas con su gota
+        Repeater {
+            model: menu.actions.length
+            Item {
+                id: dew
+                required property int index
+                readonly property var act: menu.actions[index]
+                readonly property real tx: menu.tipX[index] * menu.sx
+                readonly property real ty: menu.tipY[index] * menu.sy
+                readonly property real bx: tx - 95 * menu.sx
+                readonly property real by: menu.height + 20
+                readonly property real rad: menu.dropR * menu.sx
+                readonly property real grow: menu.backOut(0.45 + 0.07 * index, 0.9 + 0.07 * index, menu.t)
+                readonly property real form: menu.animate ? menu.jelly(menu.t - 0.85 - 0.07 * index) : 1
+                readonly property bool falling: menu.picked === index
+                readonly property real fall: menu.fallY(index)
+                readonly property bool landed: falling && fall >= menu.landY(index)
+                readonly property real since: falling ? menu.t - menu.pickT : 0
+                property real hv: menu.sel === index && !falling ? 1 : 0
+                Behavior on hv { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                // Se mece con el viento; con el ratón encima pesa más. Al soltar la gota, latigazo.
+                readonly property real sway: (menu.animate ? 1.3 * Math.sin(menu.t * 1.05 + index * 1.7) : 0)
+                    + 2.5 * hv
+                    + (falling ? -4 * Math.exp(-3.5 * since) * Math.cos(10 * since) : 0)
+
+                anchors.fill: parent
+                transform: [
+                    Scale { origin.x: dew.bx; origin.y: dew.by; yScale: dew.grow },
+                    Rotation { origin.x: dew.bx; origin.y: dew.by; angle: dew.sway }
+                ]
+
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        strokeWidth: 0
+                        strokeColor: "transparent"
+                        fillGradient: LinearGradient {
+                            x1: dew.bx - 20; y1: 0; x2: dew.tx; y2: 0
+                            GradientStop { position: 0; color: "#1c7f1a" }
+                            GradientStop { position: 0.5; color: "#43bf2b" }
+                            GradientStop { position: 1; color: "#a2f25a" }
+                        }
+                        startX: dew.bx - 9; startY: dew.by
+                        PathCubic { control1X: dew.bx - 16; control1Y: dew.ty + 150; control2X: dew.tx - 50; control2Y: dew.ty - 98; x: dew.tx; y: dew.ty }
+                        PathCubic { control1X: dew.tx - 36; control1Y: dew.ty - 80; control2X: dew.bx + 4; control2Y: dew.ty + 160; x: dew.bx + 9; y: dew.by }
+                    }
+                    // Reflejo de la brizna
+                    ShapePath {
+                        strokeWidth: 1.6
+                        strokeColor: "#aaeaffc8"
+                        fillColor: "transparent"
+                        capStyle: ShapePath.RoundCap
+                        startX: dew.bx - 3; startY: dew.by - 40
+                        PathCubic { control1X: dew.bx - 10; control1Y: dew.ty + 150; control2X: dew.tx - 46; control2Y: dew.ty - 92; x: dew.tx - 4; y: dew.ty - 2 }
+                    }
+                }
+
+                // La gota: cuelga de la punta (crece desde arriba)
+                Item {
+                    id: drop
+                    visible: !dew.landed && dew.form > 0.01
+                    width: 2 * dew.rad; height: 2.2 * dew.rad
+                    x: dew.tx - dew.rad
+                    y: dew.ty - 0.05 * dew.rad + dew.fall * menu.sy
+                    transformOrigin: Item.Top
+                    scale: dew.form * (1 + 0.1 * dew.hv) * (dew.falling ? 1 + 0.06 * Math.sin(dew.since * 30) : 1)
+
+                    ShaderEffect {
+                        anchors.fill: parent
+                        property var scene: mirrorTex
+                        property point center: Qt.point(dew.tx / menu.width, (drop.y + drop.height / 2) / menu.height)
+                        property size radius: Qt.size(dew.rad / menu.width, 1.1 * dew.rad / menu.height)
+                        property real hover: dew.hv
+                        fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
+                    }
+                    Image {
+                        source: "assets/pradera/" + dew.act.name + ".svg"
+                        width: dew.rad * (0.82 + 0.14 * dew.hv); height: width
+                        sourceSize: Qt.size(96, 96)
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height * 0.55 - height / 2
+                        opacity: 0.95
+                    }
+                }
+
+                // Salpicadura al tocar la hierba
+                Item {
+                    readonly property real s: dew.since - menu.fallTime(dew.index)
+                    visible: dew.falling && s > 0 && s < 0.7
+                    x: dew.tx; y: menu.ground * menu.sy
+                    Rectangle {
+                        readonly property real k: menu.clamp01(parent.s / 0.5)
+                        width: (30 + 190 * k) * menu.sx; height: width * 0.26
+                        x: -width / 2; y: -height / 2
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 2.5
+                        border.color: "#ffffff"
+                        opacity: 0.9 * (1 - k)
+                    }
+                    Repeater {
+                        model: 7
+                        Rectangle {
+                            required property int index
+                            readonly property real ang: Math.PI * (0.12 + 0.76 * index / 6)
+                            readonly property real v: 260 + 90 * ((index * 37) % 5) / 4
+                            readonly property real s: parent.s
+                            width: 9 * menu.sx; height: width; radius: width / 2
+                            x: Math.cos(ang) * v * s - width / 2
+                            y: -Math.sin(ang) * v * s + 0.5 * 1800 * s * s - height / 2
+                            color: "#e8fbff"
+                            border.width: 1; border.color: "#ffffff"
+                            opacity: 1 - menu.clamp01(s / 0.6)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Etiquetas: pastillas brillantes tipo Aero, quietas bajo cada gota
+        Repeater {
+            model: menu.actions.length
+            Item {
+                required property int index
+                readonly property var act: menu.actions[index]
+                readonly property bool lit: menu.sel === index
+                width: pill.width; height: pill.height
+                x: menu.tipX[index] * menu.sx - width / 2
+                y: (menu.tipY[index] + menu.dropR * 2.35 + 14) * menu.sy
+                opacity: menu.picked === index ? 1 - menu.clamp01((menu.t - menu.pickT) / 0.12)
+                       : menu.picked >= 0 ? 0.35 : menu.smooth(1.0 + 0.07 * index, 1.3 + 0.07 * index, menu.t)
+                scale: lit ? 1.08 : 1
+                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+
+                Rectangle {
+                    id: pill
+                    width: row.implicitWidth + 26; height: 28
+                    radius: height / 2
+                    border.width: 1
+                    border.color: "#ffffff"
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: lit ? "#ffffff" : "#f2fbff" }
+                        GradientStop { position: 0.5; color: lit ? "#d4f5ff" : "#c8ecfb" }
+                        GradientStop { position: 0.51; color: lit ? "#a6e6ff" : "#9fd8f2" }
+                        GradientStop { position: 1; color: lit ? "#d8f7ff" : "#c4eafa" }
+                    }
+                    Row {
+                        id: row
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Text {
+                            text: act.text
+                            color: "#0a4f9a"
+                            font.family: "Cantarell"; font.pixelSize: 14; font.weight: Font.Bold
+                        }
+                        Rectangle {
+                            width: 18; height: 18; radius: 5
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: "#330a4f9a"
+                            Text {
+                                anchors.centerIn: parent
+                                text: act.key.toUpperCase()
+                                color: "#0a4f9a"
+                                font.family: "Cantarell"; font.pixelSize: 11; font.weight: Font.Bold
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Zonas de clic de las gotas (quietas, no se mecen)
+        Repeater {
+            model: menu.actions.length
+            MouseArea {
+                required property int index
+                width: menu.dropR * 2.3 * menu.sx; height: menu.dropR * 3.1 * menu.sy
+                x: menu.tipX[index] * menu.sx - width / 2
+                y: (menu.tipY[index] - 6) * menu.sy
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: menu.sel = index
+                onExited: if (menu.sel === index) menu.sel = -1
+                onClicked: menu.pick(index)
+            }
+        }
+
+        Text {
+            anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
+            text: "Esc para volver"
+            color: "#ffffff"
+            style: Text.Outline; styleColor: "#55105a20"
+            font.family: "Cantarell"; font.pixelSize: 13
+            opacity: 0.85 * menu.smooth(1.2, 1.6, menu.t)
+        }
+    }
+
+    // Teclado
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: (e) => {
+            if (e.key === Qt.Key_Escape) menu.close();
+            else if (e.key === Qt.Key_Left) menu.sel = menu.sel <= 0 ? menu.actions.length - 1 : menu.sel - 1;
+            else if (e.key === Qt.Key_Right) menu.sel = (menu.sel + 1) % menu.actions.length;
+            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) menu.pick(menu.sel);
+            else {
+                const k = e.text.toLowerCase();
+                for (let i = 0; i < menu.actions.length; i++)
+                    if (menu.actions[i].key === k) { menu.pick(i); break; }
+            }
+            e.accepted = true;
+        }
+    }
+}

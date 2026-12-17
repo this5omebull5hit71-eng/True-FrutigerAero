@@ -109,6 +109,13 @@ hl.layer_rule({
     ignore_alpha = 0.1,
 })
 
+-- Menú de apagado "pradera" (quickshell/Meadow.qml): escena opaca, sin blur
+hl.layer_rule({
+    name  = "pradera",
+    match = { namespace = "^quickshell-pradera$" },
+    no_anim = true,   -- la animación ya la pone Quickshell
+})
+
 hl.layer_rule({
     name  = "blur-wlogout",
     match = { namespace = "^logout_dialog$" },

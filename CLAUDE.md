@@ -16,7 +16,7 @@ Responde en español.
 - `quickshell/shell.qml` → la barra superior (Quickshell, QML). Es la barra activa.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
 - `rofi/` → lanzador antiguo, **sin atajo** (lo sustituye la burbuja de Quickshell; queda de reserva). `dunst/` → notificaciones antiguas, **sin uso** (ahora las hace Quickshell).
-- `wlogout/` → menú de apagado (`layout` = botones y acciones, `style.css` = aspecto en CSS de GTK3, `icons/` = SVG propios). No está enlazado en `~/.config`: la barra le pasa las rutas con `-l` y `-C`, y los márgenes en px (pensados para 1366x768).
+- `wlogout/` → menú de apagado antiguo, **sin uso** (lo sustituye la pradera, `quickshell/Meadow.qml`; queda de reserva).
 - `hypr/hyprlock.conf` → pantalla de bloqueo (formato `.conf`, no Lua). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
@@ -36,7 +36,7 @@ Responde en español.
 - Estilo "dark aero · solo cian" (variante C elegida por el usuario): `GlassCapsule` = fondo oscuro ~30 % opaco + brillo cian abajo + borde neón + línea de reflejo fina arriba. Halos con el componente `Halo` (anillos de 1 px cada vez más transparentes; sin MultiEffect para no gastar GPU). Workspace activo y reloj con halo; puntitos tipo LED.
 - Colores QML: `#AARRGGBB` (alfa delante; en CSS va detrás).
 - El blur lo pone Hyprland con `hl.layer_rule` (namespace `quickshell`, `ignore_alpha = 0.1`): el fondo de las cápsulas debe tener opacidad > 0.1 o no se desenfoca. `blur.size = 1` en Theme.lua da el blur sutil que quiere el usuario (es global: subirlo afecta a todas las ventanas).
-- En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: avisos = `quickshell-notif`, wlogout = `logout_dialog`. Se ven con `hyprctl layers`.
+- En `hl.layer_rule` usar `ignore_alpha = 0.1`, nunca `true` (deja la capa sin blur). Namespaces: avisos = `quickshell-notif`, menú de apagado = `quickshell-pradera` (opaca, sin blur). Se ven con `hyprctl layers`.
 - `mediaCapsule` (centro) va fuera del `RowLayout`, con `anchors.centerIn: parent`, para quedar centrada en la pantalla aunque los lados midan distinto.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`, salvo los de la derecha.
@@ -54,7 +54,7 @@ Responde en español.
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
 - WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
 - Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena; si ninguno suena, el último que sonó).
-- Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Antes, "gota grande" (pedida por el usuario): cae sobre el botón, lo aplasta, salen anillos y la onda recorre la barra hacia la izquierda (todas las `GlassCapsule` leen `slamX/slamY`, un reloj `slamMs`, como la onda de los workspaces); wlogout sale a los `slamOpen` ms. Ajustes: `slamSpeed`, `slamPush`. En modo gaming se abre sin onda. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
+- Botón de encendido (`powerCapsule`, extremo derecho): abre la pradera (`Meadow.qml`) con `root.openPowerMenu()`. Antes, "gota grande" (pedida por el usuario): cae sobre el botón, lo aplasta, salen anillos y la onda recorre la barra hacia la izquierda (todas las `GlassCapsule` leen `slamX/slamY`, un reloj `slamMs`, como la onda de los workspaces); la pradera sale a los `slamOpen` ms. Ajustes: `slamSpeed`, `slamPush`. En modo gaming se abre sin onda.
 
 ## Servicios de arranque (hypr/Startup.lua)
 - Agente de permisos: `polkit-kde-authentication-agent-1`, lanzado sin `QT_STYLE_OVERRIDE` (con `kvantum` las apps QtQuick fallan: "module kvantum is not installed"). Probar: `pkexec true`.
@@ -86,7 +86,7 @@ Responde en español.
 - Al añadir una forma, poner en `CURSORES` la punta (cuadrícula de 32) y los otros nombres con que la piden las apps. Capturar con cursor: `grim -c`.
 - El nombre del cursor está en ENVs.lua, Startup.lua y los dos `settings.ini`.
 - Apps GTK: Adwaita oscuro por `gsettings` (Startup.lua) + `gtk/gtk-3.0/gtk.css` y `gtk/gtk-4.0/gtk.css` con los colores cian. Enlaces: `~/.config/gtk-3.0` y `~/.config/gtk-4.0` → `gtk/`.
-- Probar: `pavucontrol` (GTK4), `zenity --question --text hola` (libadwaita), `cpu-x` (GTK3; pinta parte de sus colores). wlogout también es GTK3: comprobar que no cambia.
+- Probar: `pavucontrol` (GTK4), `zenity --question --text hola` (libadwaita), `cpu-x` (GTK3; pinta parte de sus colores).
 
 ## Ventanas (hypr/Keybinds.lua, sección 4)
 - Super + clic izq. arrastra, + clic der. cambia tamaño. Super + flechas = foco; +Shift mueve, +Ctrl tamaño, +Alt intercambia.
@@ -145,6 +145,16 @@ Responde en español.
 - Gota que abre la app (idea del usuario): `AppDrop.qml`. Cae (reutiliza `FallingDrop`), bota, sube al centro y se hincha hasta ser la ventana. Al crecer usa la misma fórmula que la curva `gota` de Animations.lua (220/21): si se cambia allí, cambiarla en `grown`. La app se lanza `lead` segundos antes de llegar (tardan 0,24-0,27 s en salir); si tarda más, la burbuja espera, y a los `patience` segundos se apaga. No toma el foco ni los clics. En modo gaming, o si ya hay otra gota en el aire, la app se abre sin ella.
   - Para otra app: pasar a `toggleApp/toggleTerm` el tercer dato, `root.midX(pieza)`. La ventana debe abrirse centrada.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
+
+## Menú de apagado "pradera" (quickshell/Meadow.qml)
+- Elegido por el usuario (idea 3 de cinco, "como en las imágenes cuando uno busca Frutiger"): aquí sí va el Frutiger Aero clásico, con cielo azul, sol con rayos y destellos, nubes, burbujas de jabón y colinas verdes brillantes con margaritas. No pasarlo a cristal oscuro y cian.
+- Cinco briznas con una gota de rocío colgando = Bloquear, Cerrar sesión, Suspender, Reiniciar y Apagar (`actions`). Dentro de la gota se ve la pradera del revés (`shaders/dew.frag`, que lee una foto quieta de la escena: `mirrorTex`).
+- Con el ratón encima, la brizna pesa más y la gota crece. Al pulsar, la gota se suelta, cae (`gravity`), salpica en la hierba (`ground`) y entonces se hace la acción. La brizna da un latigazo.
+- Teclas L E U R S (como en wlogout), ← → y Enter. Para salir: Esc o clic en el cielo.
+- Todo sale de un reloj (`t`): las colinas suben con rebote, crecen las briznas y se forman las gotas. Ajustes: `dropR`, `tipX/tipY`, `fadeTime`.
+- Dibujos en `assets/pradera/`. Las colinas (`back.svg`, `front.svg`) salen de `crear.py`, con semilla fija. Las fuentes son Cantarell.
+- Abierto suma ~18 puntos de CPU; cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
+- Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
 ## Notificaciones (quickshell/Notif*.qml)
 - `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.

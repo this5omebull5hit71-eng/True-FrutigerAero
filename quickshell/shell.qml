@@ -216,28 +216,28 @@ PanelWindow {
         }
     }
 
-    // --- Menú de apagado (wlogout) ---
-    // Usa la configuración del repo: wlogout/layout (botones) y wlogout/style.css (aspecto).
-    // execDetached: wlogout queda independiente y no se cierra si se reinicia la barra.
-    readonly property string wlogoutDir: Quickshell.env("HOME") + "/True-Frutiger-Glass/wlogout/"
+    // --- Menú de apagado: la pradera (Meadow.qml). wlogout/ queda de reserva, sin uso. ---
+    // Solo existe mientras está abierto: cerrado no gasta nada.
     function openPowerMenu() {
+        if (meadowLoader.active) { meadowLoader.item.close(); return; }   // otro clic lo cierra
         if (slamClock.running) return;            // ya viene de camino
         if (!ambientMotion) { launchPowerMenu(); return; }
         powerLaunched = false;
         slamClock.restart();
     }
-    function launchPowerMenu() {
-        Quickshell.execDetached(["wlogout",
-            "-l", wlogoutDir + "layout", "-C", wlogoutDir + "style.css",
-            "-b", "5",                  // 5 botones en una sola fila
-            // Márgenes en px, pensados para la pantalla de 1366x768
-            "-L", "193", "-R", "193", "-T", "286", "-B", "286"]);
+    function launchPowerMenu() { meadowLoader.active = true; }
+    LazyLoader {
+        id: meadowLoader
+        Meadow {
+            animate: root.ambientMotion
+            onFinished: Qt.callLater(() => meadowLoader.active = false)
+        }
     }
 
     // ========================================================
     // GOTA GRANDE (botón de encendido, idea del usuario): una gota grande cae sobre el botón,
     // lo aplasta, salen anillos y la onda recorre la barra hacia la izquierda: cada cápsula
-    // se aparta y vuelve con rebote, como los números de los workspaces. Luego sale wlogout.
+    // se aparta y vuelve con rebote, como los números de los workspaces. Luego sale la pradera (Meadow.qml).
     // Un solo reloj (slamMs); cada cápsula lee la misma curva más tarde según su distancia.
     // ========================================================
     property real slamMs: 9999
@@ -245,7 +245,7 @@ PanelWindow {
     NumberAnimation { id: slamClock; target: root; property: "slamMs"; from: 0; to: 1700; duration: 1700 }
     onSlamMsChanged: if (!powerLaunched && slamMs >= slamOpen && slamMs < 9999) { powerLaunched = true; launchPowerMenu(); }
     // AJUSTES
-    readonly property int slamOpen: 540      // ms hasta abrir wlogout (deja ver la onda)
+    readonly property int slamOpen: 540      // ms hasta abrir la pradera (deja ver la onda)
     readonly property real slamSpeed: 0.24   // ms de retraso por px de distancia al botón
     readonly property real slamPush: 16      // px que se aparta la cápsula más cercana
     function slamHump(ms, peak) { const x = ms / peak; return x <= 0 ? 0 : x * x * Math.exp(2 * (1 - x)); }
@@ -1121,7 +1121,7 @@ PanelWindow {
         }
 
         // ========================================================
-        // EXTREMO DERECHO: BOTÓN DE ENCENDIDO (abre wlogout)
+        // EXTREMO DERECHO: BOTÓN DE ENCENDIDO (abre la pradera)
         // ========================================================
         GlassCapsule {
             id: powerCapsule
