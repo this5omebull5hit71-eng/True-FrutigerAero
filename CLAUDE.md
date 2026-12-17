@@ -147,15 +147,15 @@ Responde en español.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
 
 ## Menú de apagado "pradera de noche" (quickshell/Meadow.qml)
-- Elegido por el usuario (idea 3 de cinco). Lo quiere Frutiger Aero **realista, no de dibujo, y de noche**, por el modo oscuro; dio dos láminas de referencia: una pradera Aero de día y una noche con luna, planeta, ciudad y burbujas. No volver a dibujos planos ni a cielo de día.
-- La escena la pinta `shaders/night.frag` **una sola vez** y queda como foto (`ShaderEffectSource` con `live: false`): `part` 0 = cielo con nubes, estrellas, luna, planeta transparente, ciudad con ventanas y lago que lo refleja; `part` 1 = colinas con hierba plateada por la luna y flores que brillan. Posiciones en constantes al principio del shader (`HY` horizonte, `MOON`, `EARTH`).
-- Encima, piezas que se mueven: estrellas que titilan, una estrella fugaz cada 7 s, burbujas con borde cian, luciérnagas y una mariposa morpho azul (un ala en `butterfly.svg`, la otra reflejada).
+- Elegido por el usuario (idea 3 de cinco). Lo quiere Frutiger Aero **realista, no de dibujo, y de noche**, por el modo oscuro; dio láminas de referencia: praderas Aero de día (lomas verdes redondeadas, árbol, ciudad, burbujas en la hierba, mariposas) y una noche con luna, planeta y burbujas. No volver a dibujos planos ni a cielo de día. Pidió además más fauna y un televisor viejo tirado en la hierba.
+- La escena la pinta `shaders/night.frag` **una sola vez** y queda como foto (`ShaderEffectSource` con `live: false`): `part` 0 = cielo con nubes, estrellas, luna, planeta transparente y ciudad con ventanas; `part` 1 = cuatro lomas redondeadas (`hillTop`, de lejos a cerca) con luz de luna en las laderas, sombra en los valles y flores que brillan, más el árbol (`TREE`) y el televisor de tubo (`TV`, `TV_ANG`, `TV_S`). Posiciones en constantes del shader (`HY` horizonte, `MOON`, `EARTH`).
+- Encima, piezas que se mueven: estrellas que titilan, una estrella fugaz cada 7 s, pájaros en V, burbujas con borde cian, luciérnagas, una bandada de mariposas morpho (un ala en `butterfly.svg`, la otra reflejada), los ojos de un búho en el árbol, la pantalla animada del televisor y tres esferas de cristal en la hierba (`dew.frag` con `sphere: 1`). Lo que va pegado a las colinas usa `groundShift` para subir con ellas. Si se mueve el televisor en el shader, mover también su pantalla en Meadow.qml.
 - Cinco briznas con una gota de rocío colgando = Bloquear, Cerrar sesión, Suspender, Reiniciar y Apagar (`actions`). Dentro de la gota se ve la escena del revés (`shaders/dew.frag` lee las dos fotos), con filo cian y el brillo de la luna. Etiquetas en cristal oscuro con letra cian, como la barra.
 - Con el ratón encima, la brizna pesa más y la gota crece. Al pulsar, la gota se suelta, cae (`gravity`), salpica en la hierba (`ground`) y entonces se hace la acción. La brizna da un latigazo.
 - Teclas L E U R S (como en wlogout), ← → y Enter. Para salir: Esc o clic en el cielo.
 - Todo sale de un reloj (`t`): las colinas suben con rebote, crecen las briznas y se forman las gotas. Ajustes: `dropR`, `tipX/tipY`, `fadeTime`.
 - Iconos y adornos en `assets/pradera/`. Las fuentes son Cantarell.
-- Abierto suma ~30 puntos de CPU (sobre todo las piezas que se mueven: `Repeater` de estrellas y luciérnagas); cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
+- Abierto suma ~35 puntos de CPU (las piezas que se mueven; la escena pintada no gasta); cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
 - Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
 ## Notificaciones (quickshell/Notif*.qml)

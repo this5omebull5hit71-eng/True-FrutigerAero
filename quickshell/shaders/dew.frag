@@ -13,6 +13,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 center;
     vec2 radius;
     float hover;
+    float sphere;  // 1 = esfera de cristal (sin pico arriba)
 };
 layout(binding = 1) uniform sampler2D sky;
 layout(binding = 2) uniform sampler2D ground;
@@ -27,7 +28,7 @@ void main() {
     vec2 p = (qt_TexCoord0 - 0.5) * 2.0;           // -1..1
     // Forma de gota colgante: arriba se estrecha hacia la brizna
     float up = max(-p.y, 0.0);
-    vec2 q = vec2(p.x * (1.0 + 0.55 * up * up * up), p.y);
+    vec2 q = vec2(p.x * (1.0 + 0.55 * (1.0 - sphere) * up * up * up), p.y);
     float r = length(q);
     float a = smoothstep(1.0, 0.955, r);
     if (a <= 0.0) { fragColor = vec4(0.0); return; }

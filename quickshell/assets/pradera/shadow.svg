@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16" viewBox="0 0 64 16">
+  <!-- Sombra suave de una esfera sobre la hierba -->
+  <defs>
+    <radialGradient id="s" cx="32" cy="8" r="32" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 8) scale(1 0.25) translate(0 -8)">
+      <stop offset="0" stop-color="#000804" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#000804" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="16" fill="url(#s)"/>
+</svg>

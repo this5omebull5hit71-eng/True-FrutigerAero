@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- Pájaro en silueta (gaviota), con un filo de luz de luna -->
+  <path d="M32 20 C 26 10, 14 6, 2 10 C 14 10, 24 14, 31 24 C 32 25, 32 25, 33 24 C 40 14, 50 10, 62 10 C 50 6, 38 10, 32 20 Z" fill="#050b1a"/>
+  <path d="M2 10 C 14 6, 26 10, 32 20 C 38 10, 50 6, 62 10" fill="none" stroke="#7fa8d8" stroke-width="0.8" opacity="0.6"/>
+</svg>

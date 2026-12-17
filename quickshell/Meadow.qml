@@ -47,6 +47,8 @@ PanelWindow {
 
     readonly property real sx: width / 1366
     readonly property real sy: height / 768
+    // Las colinas suben con rebote al abrir y se hunden al cerrar
+    readonly property real groundShift: 230 * sy * (1 - backOut(0.12, 0.7, t)) + 260 * fade * fade
 
     // ========================================================
     // RELOJ
@@ -180,7 +182,7 @@ PanelWindow {
             }
             Rectangle { width: 4; height: 4; radius: 2; x: -2; y: -2; color: "#ffffff" }
         }
-        // Burbujas que brillan: unas suben, dos flotan sobre el lago
+        // Burbujas que brillan y suben
         Repeater {
             model: [ { x: 150, s: 46, v: 30, o: 0 }, { x: 1250, s: 30, v: 40, o: 300 }, { x: 610, s: 22, v: 36, o: 520 }, { x: 990, s: 36, v: 26, o: 140 } ]
             Image {
@@ -195,16 +197,25 @@ PanelWindow {
                 opacity: menu.smooth(0.4, 1.0, menu.t) * menu.smooth(0, 120, h) * (1 - menu.smooth(span - 200, span - 60, h))
             }
         }
+
+        // Pájaros en bandada (en V) que cruzan por delante de la luna
         Repeater {
-            model: [ { x: 1190, y: 528, s: 74, p: 0 }, { x: 1268, y: 568, s: 50, p: 2 } ]
+            model: [ { dx: 0, dy: 0, s: 1.0 }, { dx: 30, dy: 13, s: 0.85 }, { dx: 30, dy: -12, s: 0.9 }, { dx: 60, dy: 25, s: 0.75 }, { dx: 62, dy: -23, s: 0.8 } ]
             Image {
                 required property var modelData
-                source: "assets/pradera/bubble.svg"
-                sourceSize: Qt.size(128, 128)
-                width: modelData.s * menu.sx; height: width
-                x: modelData.x * menu.sx - width / 2
-                y: modelData.y * menu.sy - height / 2 + 5 * Math.sin(menu.t * 1.1 + modelData.p)
-                opacity: menu.smooth(0.6, 1.2, menu.t)
+                required property int index
+                readonly property real lane: menu.width + 400 * menu.sx
+                readonly property real head: menu.width + 120 * menu.sx - ((menu.t * 34 + 620) % (lane / menu.sx)) * menu.sx
+                source: "assets/pradera/bird.svg"
+                sourceSize: Qt.size(64, 32)
+                width: 36 * modelData.s * menu.sx; height: width / 2
+                x: head + modelData.dx * menu.sx
+                y: (150 + modelData.dy + 18 * Math.sin(menu.t * 0.4)) * menu.sy + 2 * Math.sin(menu.t * 2 + index)
+                opacity: menu.smooth(0.5, 1.2, menu.t)
+                transform: Scale {
+                    origin.x: width / 2; origin.y: height * 0.55
+                    yScale: menu.animate ? Math.sin(menu.t * 6.5 + index * 0.9) : 1
+                }
             }
         }
 
@@ -215,7 +226,112 @@ PanelWindow {
             sourceItem: groundPaint
             hideSource: true
             live: false
-            transform: Translate { y: 230 * menu.sy * (1 - menu.backOut(0.12, 0.7, menu.t)) + 260 * menu.fade * menu.fade }
+            transform: Translate { y: menu.groundShift }
+        }
+
+        // Lo que va pegado a las colinas sube con ellas
+        Item {
+            anchors.fill: parent
+            transform: Translate { y: menu.groundShift }
+
+            // Pantalla del televisor: encendida, con burbujas y rayas de tubo
+            Rectangle {
+                width: 72.8 * menu.sx; height: 57.2 * menu.sx
+                x: 710.5 * menu.sx - width / 2; y: 536 * menu.sy - height / 2
+                rotation: -9.74
+                radius: 9 * menu.sx
+                clip: true
+                opacity: 0.92 * menu.smooth(1.0, 1.5, menu.t) * (menu.animate ? 0.9 + 0.1 * Math.sin(menu.t * 23) * Math.sin(menu.t * 7) : 1)
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "#0b6a8c" }
+                    GradientStop { position: 0.6; color: "#06a7c4" }
+                    GradientStop { position: 1; color: "#0a4f78" }
+                }
+                // ola de luz que cruza la pantalla
+                Rectangle {
+                    width: parent.width * 1.6; height: parent.height * 0.5
+                    radius: height / 2
+                    x: -parent.width * 0.3 + parent.width * 0.25 * Math.sin(menu.t * 0.8)
+                    y: parent.height * (0.35 + 0.15 * Math.sin(menu.t * 0.6))
+                    rotation: -14
+                    color: "#4000f2fe"
+                }
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        required property int index
+                        readonly property real u: ((menu.t * 0.35 + index / 3) % 1)
+                        width: (6 + 4 * index) * menu.sx; height: width; radius: width / 2
+                        x: parent.width * (0.25 + 0.25 * index) + 4 * Math.sin(menu.t * 2 + index)
+                        y: parent.height * (1.05 - 1.2 * u)
+                        color: "#30ffffff"
+                        border.width: 1; border.color: "#c0e8ffff"
+                    }
+                }
+                Image {
+                    anchors.fill: parent
+                    source: "assets/pradera/scanlines.svg"
+                    fillMode: Image.Tile
+                    opacity: 0.5
+                }
+                // brillo curvo del cristal del tubo
+                Rectangle {
+                    width: parent.width * 0.7; height: parent.height * 0.22
+                    x: parent.width * 0.08; y: parent.height * 0.08
+                    radius: height / 2
+                    color: "#26ffffff"
+                }
+            }
+
+            // Búho en el árbol: dos ojos que brillan y parpadean
+            Repeater {
+                model: 2
+                Rectangle {
+                    required property int index
+                    width: 4.6 * menu.sx; height: width; radius: width / 2
+                    x: (1236 + 9 * index) * menu.sx - width / 2
+                    y: 430 * menu.sy - height / 2
+                    color: "#ffe27a"
+                    opacity: menu.smooth(1.6, 2.2, menu.t)
+                    transform: Scale {
+                        origin.y: 2.3 * menu.sx
+                        yScale: menu.animate && (menu.t % 5.3) > 5.1 ? 0.12 : 1
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width * 3; height: width; radius: width / 2
+                        color: "#30ffd860"
+                    }
+                }
+            }
+
+            // Esferas de cristal apoyadas en la hierba (dentro, la escena del revés)
+            Repeater {
+                model: [ { x: 446, y: 666, r: 46 }, { x: 1176, y: 634, r: 34 }, { x: 1312, y: 684, r: 26 } ]
+                Item {
+                    required property var modelData
+                    readonly property real rad: modelData.r * menu.sx
+                    x: modelData.x * menu.sx - rad; y: modelData.y * menu.sy - rad
+                    width: 2 * rad; height: 2 * rad
+                    opacity: menu.smooth(0.9, 1.4, menu.t)
+                    // sombra en la hierba
+                    Image {
+                        source: "assets/pradera/shadow.svg"
+                        width: parent.width * 1.5; height: parent.height * 0.32
+                        x: -parent.width * 0.25; y: parent.height * 0.82
+                    }
+                    ShaderEffect {
+                        anchors.fill: parent
+                        property var sky: skyTex
+                        property var ground: groundTex
+                        property point center: Qt.point(modelData.x / 1366, modelData.y / 768)
+                        property size radius: Qt.size(modelData.r / 1366 * 0.8, modelData.r / 768 * 0.8)
+                        property real hover: 0
+                        property real sphere: 1
+                        fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
+                    }
+                }
+            }
         }
 
         // Luciérnagas sobre la hierba
@@ -234,28 +350,34 @@ PanelWindow {
             }
         }
 
-        // Mariposa azul que revolotea
-        Item {
-            id: butterfly
-            readonly property real k: menu.t * 0.11 + 0.3
-            x: (690 + 560 * Math.sin(k * 2.1)) * menu.sx
-            y: (470 + 110 * Math.sin(k * 3.3 + 1) + 14 * Math.sin(menu.t * 3)) * menu.sy
-            rotation: 12 * Math.cos(k * 2.1)
-            opacity: menu.smooth(1.4, 2.0, menu.t)
-            readonly property real flap: menu.animate ? 0.25 + 0.75 * Math.abs(Math.sin(menu.t * 8.5)) : 0.8
-            Image {
-                source: "assets/pradera/butterfly.svg"
-                sourceSize: Qt.size(64, 64)
-                width: 30 * menu.sx; height: width
-                x: 0; y: -height / 2
-                transform: Scale { xScale: butterfly.flap }
-            }
-            Image {
-                source: "assets/pradera/butterfly.svg"
-                sourceSize: Qt.size(64, 64)
-                width: 30 * menu.sx; height: width
-                x: 0; y: -height / 2
-                transform: Scale { xScale: -butterfly.flap }
+        // Bandada de mariposas morpho azules
+        Repeater {
+            model: [ { a: 0.9, b: 0.7, p: 0, s: 1.0 }, { a: 0.7, b: 1.1, p: 1.3, s: 0.8 }, { a: 1.2, b: 0.8, p: 2.6, s: 0.9 },
+                     { a: 0.8, b: 1.3, p: 3.9, s: 0.7 }, { a: 1.1, b: 0.6, p: 5.2, s: 0.85 }, { a: 0.6, b: 0.9, p: 0.7, s: 0.65 } ]
+            Item {
+                id: fly
+                required property var modelData
+                required property int index
+                readonly property real k: menu.t * 0.09 + 0.3
+                x: (680 + 520 * Math.sin(k * 2.1) + 70 * Math.sin(menu.t * modelData.a + modelData.p)) * menu.sx
+                y: (430 + 100 * Math.sin(k * 3.3 + 1) + 45 * Math.cos(menu.t * modelData.b + modelData.p) + 10 * Math.sin(menu.t * 3 + index)) * menu.sy
+                rotation: 14 * Math.cos(menu.t * modelData.a + modelData.p)
+                opacity: menu.smooth(1.4 + 0.1 * index, 2.0 + 0.1 * index, menu.t)
+                readonly property real flap: menu.animate ? 0.2 + 0.8 * Math.abs(Math.sin(menu.t * 8.5 + index * 1.9)) : 0.8
+                Image {
+                    source: "assets/pradera/butterfly.svg"
+                    sourceSize: Qt.size(64, 64)
+                    width: 28 * fly.modelData.s * menu.sx; height: width
+                    x: 0; y: -height / 2
+                    transform: Scale { xScale: fly.flap }
+                }
+                Image {
+                    source: "assets/pradera/butterfly.svg"
+                    sourceSize: Qt.size(64, 64)
+                    width: 28 * fly.modelData.s * menu.sx; height: width
+                    x: 0; y: -height / 2
+                    transform: Scale { xScale: -fly.flap }
+                }
             }
         }
 

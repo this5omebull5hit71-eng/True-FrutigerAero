@@ -1,7 +1,7 @@
 #version 440
 // PRADERA DE NOCHE (Meadow.qml): la escena entera, pintada una sola vez y guardada como foto.
-// part = 0: cielo, luna, planeta, ciudad y lago (opaco)
-// part = 1: colinas con hierba (con transparencia arriba)
+// part = 0: cielo, luna, planeta y ciudad (opaco)
+// part = 1: colinas con hierba, árbol y televisor (con transparencia arriba)
 // Medidas en px de una pantalla de 1366x768; se estira a otras.
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -13,7 +13,7 @@ layout(std140, binding = 0) uniform buf {
     float part;
 };
 
-const float HY = 522.0;                 // horizonte (orilla del lago)
+const float HY = 548.0;                 // horizonte (pie de la ciudad, tras las colinas)
 const vec2 MOON = vec2(1110.0, 122.0);
 const float MOON_R = 40.0;
 const vec2 EARTH = vec2(372.0, 318.0);
@@ -129,62 +129,135 @@ vec3 world(vec2 P) {
     return mix(col, c.rgb, c.w);
 }
 
+// ---------- Colinas: lomas redondeadas, de la más lejana (0) a la más cercana (3) ----------
+float gs(float x, float c, float w) { return exp(-pow((x - c) / w, 2.0)); }
+float hillTop(int k, float x) {
+    if (k == 0) return 548.0 - 62.0 * gs(x, 190.0, 330.0) - 44.0 * gs(x, 1240.0, 260.0) + 3.0 * sin(x / 60.0);
+    if (k == 1) return 600.0 - 52.0 * gs(x, 560.0, 280.0) - 48.0 * gs(x, 1060.0, 250.0);
+    if (k == 2) return 652.0 - 46.0 * gs(x, 250.0, 300.0) - 22.0 * gs(x, 880.0, 230.0) + 14.0 * gs(x, 1240.0, 150.0);
+    return 714.0 - 30.0 * gs(x, 1220.0, 260.0) - 22.0 * gs(x, 520.0, 260.0);
+}
+
+// Televisor de tubo tirado en la hierba (la pantalla animada la pone Meadow.qml encima)
+const vec2 TV = vec2(722.0, 534.0);
+const float TV_S = 1.3;               // tamaño
+const float TV_ANG = -0.17;              // radianes (unos -10°)
+float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+
+vec3 grass(int k, vec2 P, float top, float nextTop) {
+    float x = P.x;
+    float d = P.y - top;                                   // cuánto se baja desde la cresta
+    float slope = (hillTop(k, x + 2.0) - hillTop(k, x - 2.0)) / 4.0;
+    // Luz de luna: brilla la ladera que mira a la derecha y la cresta; los valles, en sombra
+    float lit = 0.45 + 0.55 * clamp(slope * 3.0, -1.0, 1.0) * exp(-d / 110.0);
+    lit = lit * (0.55 + 0.45 * exp(-d / 160.0));
+    float ao = 0.45 + 0.55 * smoothstep(0.0, 55.0, nextTop - P.y);  // sombra donde la loma de delante tapa
+    float sc = 0.6 + 0.45 * float(k);                       // las de cerca, con brizna más grande
+    float fine = noise(vec2(x * 0.8 / sc, P.y * 0.28 / sc) + float(k) * 13.0);
+    float wind = fbm(P / vec2(230.0, 70.0) * vec2(1.0, 1.0) + vec2(float(k) * 4.0, 0.0));
+    vec3 dark = vec3(0.012, 0.05, 0.03);
+    vec3 green = vec3(0.07, 0.24, 0.11);
+    vec3 col = mix(dark, green, clamp(lit * ao, 0.0, 1.0));
+    col *= (0.86 + 0.28 * fine) * (0.75 + 0.5 * wind);
+    // terciopelo plateado en la cresta
+    col += vec3(0.26, 0.46, 0.44) * exp(-d / 5.0) * 0.55 * (0.6 + 0.4 * clamp(slope * 3.0 + 0.5, 0.0, 1.0));
+    col += vec3(0.05, 0.13, 0.12) * exp(-d / 35.0) * 0.6;
+    // las lomas lejanas, más azuladas por la bruma
+    col = mix(col, vec3(0.04, 0.08, 0.16), 0.22 * float(3 - k) / 3.0);
+    // luz cian del televisor sobre la hierba
+    col += vec3(0.08, 0.5, 0.6) * 0.42 * exp(-length((P - TV - vec2(0.0, 30.0)) / vec2(150.0, 55.0)) * 1.4) * step(1.0, float(k) + 0.5);
+    // flores que brillan un poco (rosa y cian) en las lomas cercanas
+    if (k >= 2) {
+        vec2 fc = floor(P / 7.0);
+        if (hash2(fc + 11.0) > 0.988 && d > 10.0) {
+            float fd = length(fract(P / 7.0) - 0.5);
+            vec3 fcol = hash2(fc + 3.0) > 0.5 ? vec3(1.0, 0.45, 0.75) : vec3(0.4, 0.9, 1.0);
+            col += fcol * smoothstep(0.35, 0.0, fd) * 0.5;
+        }
+    }
+    return col;
+}
+
+// Árbol frondoso en la loma del fondo, a contraluz de la luna
+const vec2 TREE = vec2(1248.0, 398.0);  // centro de la copa
+vec4 tree(vec2 P) {
+    vec2 q = (P - TREE) / vec2(92.0, 74.0);
+    float edge = length(q) + 0.33 * (fbm(P / 16.0) - 0.5) + 0.12 * (fbm(P / 5.0) - 0.5);
+    float base = hillTop(0, TREE.x);
+    // tronco con dos ramas
+    float tx = P.x - TREE.x + 4.0 * sin(P.y / 14.0);
+    float trunk = step(abs(tx), mix(4.0, 9.0, smoothstep(TREE.y + 20.0, base, P.y))) * step(TREE.y + 10.0, P.y) * step(P.y, base + 4.0);
+    if (edge < 1.0) {
+        vec2 n = q / max(length(q), 0.001);
+        float lit = max(dot(n, normalize(vec2(-0.5, -0.86))), 0.0);   // la luna queda arriba a la izquierda del árbol
+        float leaves = fbm(P / 4.0 + 7.0);
+        vec3 c = mix(vec3(0.008, 0.03, 0.02), vec3(0.06, 0.18, 0.1), leaves * (0.4 + 0.6 * lit * smoothstep(0.3, 1.0, edge)));
+        c += vec3(0.25, 0.42, 0.45) * pow(lit, 3.0) * smoothstep(0.75, 1.0, edge) * 0.6;
+        return vec4(c, smoothstep(1.0, 0.94, edge));
+    }
+    if (trunk > 0.0) return vec4(vec3(0.02, 0.025, 0.03), 1.0);
+    return vec4(0.0);
+}
+
+vec4 television(vec2 P) {
+    vec2 p = P - TV;
+    float cs = cos(TV_ANG), sn = sin(TV_ANG);
+    p = vec2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y) / TV_S;
+    // antena de conejo
+    float ant = 0.0;
+    for (int i = 0; i < 2; i++) {
+        vec2 dir = normalize(i == 0 ? vec2(-0.55, -1.0) : vec2(0.7, -1.0));
+        vec2 a = p - vec2(4.0, -31.0);
+        float t = clamp(dot(a, dir), 0.0, 40.0);
+        ant = max(ant, smoothstep(1.3, 0.3, length(a - dir * t)));
+    }
+    float back = box(p - vec2(7.0, -6.0), vec2(36.0, 25.0), 9.0);        // la parte de atrás del tubo
+    float body = box(p, vec2(44.0, 31.0), 6.0);
+    float scr = box(p - vec2(-9.0, 0.0), vec2(28.0, 22.0), 7.0);
+    vec4 o = vec4(0.0);
+    if (back < 0.0) o = vec4(vec3(0.05, 0.055, 0.07), 1.0);
+    if (body < 0.0) {
+        vec3 c = vec3(0.13, 0.14, 0.17);
+        c += vec3(0.25, 0.35, 0.45) * smoothstep(-3.0, 0.0, body) * 0.6;      // filo de luz
+        c *= 0.85 + 0.15 * noise(p * 0.6);
+        // mandos a la derecha
+        c = mix(c, vec3(0.05, 0.05, 0.06), smoothstep(4.5, 3.5, length(p - vec2(31.0, -10.0))));
+        c = mix(c, vec3(0.05, 0.05, 0.06), smoothstep(4.5, 3.5, length(p - vec2(31.0, 6.0))));
+        c += vec3(0.5, 0.9, 1.0) * smoothstep(1.6, 0.4, length(p - vec2(31.0, 18.0))) * 0.8;   // piloto encendido
+        if (scr < 0.0) c = vec3(0.04, 0.3, 0.42) * (1.0 - 0.5 * smoothstep(-12.0, 0.0, scr));
+        c += vec3(0.1, 0.4, 0.5) * smoothstep(3.0, 0.0, abs(scr)) * 0.5;     // marco iluminado por la pantalla
+        o = vec4(c, 1.0);
+    }
+    if (o.a < 1.0 && ant > 0.0) o = vec4(vec3(0.35, 0.4, 0.48), ant);
+    return o;
+}
+
 void main() {
     vec2 P = qt_TexCoord0 * vec2(1366.0, 768.0);
 
     if (part < 0.5) {
-        if (P.y < HY) { fragColor = vec4(world(P), 1.0) * qt_Opacity; return; }
-        // Lago: refleja todo, ondulado y algo más oscuro
-        float d = P.y - HY;
-        float wave = (noise(P * vec2(0.02, 0.35)) - 0.5) * (2.0 + d * 0.12);
-        vec2 R = vec2(P.x + wave * 3.0, HY - d * 1.15 - wave);
-        vec3 col = world(R) * (0.55 - 0.25 * smoothstep(0.0, 200.0, d));
-        col = mix(col, vec3(0.01, 0.03, 0.07), 0.25);
-        // Camino de luz de la luna sobre el agua
-        float glit = smoothstep(0.55, 0.9, noise(P * vec2(0.08, 0.9)));
-        col += vec3(0.6, 0.72, 1.0) * glit * 0.5 * exp(-abs(P.x - MOON.x) / (10.0 + d * 0.7));
-        // Reflejos de las ventanas: rayitas verticales
-        col += vec3(1.0, 0.8, 0.5) * 0.05 * exp(-pow((P.x - 880.0) / 200.0, 2.0)) * step(0.8, noise(P * vec2(0.5, 0.06))) * exp(-d / 40.0);
-        col += vec3(0.5, 0.65, 1.0) * 0.6 * smoothstep(1.5, 0.0, abs(d - 0.5)) * 0.3;   // filo de la orilla
-        fragColor = vec4(col, 1.0) * qt_Opacity;
+        fragColor = vec4(world(P), 1.0) * qt_Opacity;   // bajo el horizonte lo tapan las colinas
         return;
     }
 
-    // ---------- Colinas con hierba ----------
-    float x = P.x;
-    float back = 560.0 - 78.0 * exp(-pow((x - 130.0) / 360.0, 2.0)) + 10.0 * sin(x / 150.0 + 1.0) + 38.0 * smoothstep(480.0, 900.0, x);
-    float front = 650.0 - 40.0 * exp(-pow((x - 330.0) / 420.0, 2.0)) + 26.0 * exp(-pow((x - 1000.0) / 300.0, 2.0)) - 16.0 * exp(-pow((x - 1300.0) / 160.0, 2.0)) + 6.0 * sin(x / 90.0);
-    // Puntas de hierba en el borde
-    float tufts = 9.0 * pow(noise(vec2(x * 0.45, 1.0)), 2.0) + 5.0 * noise(vec2(x * 1.3, 7.0));
-    float backTop = back - tufts * 0.6;
-    float frontTop = front - tufts;
-
+    // ---------- Colinas, árbol y televisor (de lejos a cerca) ----------
     vec4 outc = vec4(0.0);
-    for (int k = 0; k < 2; k++) {
-        float top = k == 0 ? backTop : frontTop;
-        if (P.y < top - 1.0) continue;
-        float a = smoothstep(top - 1.0, top + 0.6, P.y);
-        float depth = P.y - top;
-        vec3 g = k == 0 ? vec3(0.015, 0.05, 0.05) : vec3(0.02, 0.075, 0.05);
-        // textura de hierba: rayas finas verticales
-        // hierba: briznas finas e irregulares, y manchas más grandes de luz y sombra
-        float blades = noise(vec2(x * 0.55 + 3.0 * noise(P * 0.03), P.y * 0.045 + float(k) * 5.0));
-        g *= 0.82 + 0.36 * blades;
-        g *= 0.6 + 0.8 * fbm(P / vec2(140.0, 45.0) + float(k) * 3.0);
-        // brillo de la luna sobre la hierba, más fuerte hacia su lado
-        g += vec3(0.04, 0.09, 0.11) * smoothstep(200.0, 1300.0, x) * exp(-depth / 90.0);
-        // luz de luna en la cresta (borde plateado)
-        g += vec3(0.32, 0.5, 0.62) * exp(-depth / (k == 0 ? 3.0 : 4.5)) * (k == 0 ? 0.45 : 0.75);
-        g += vec3(0.05, 0.12, 0.14) * exp(-depth / 40.0) * 0.6;
-        g *= 1.0 - 0.55 * smoothstep(0.0, 200.0, depth);
-        // flores que brillan un poco (rosa y cian)
-        vec2 fc = floor(P / 7.0);
-        if (k == 1 && hash(fc + 11.0) > 0.988 && depth > 12.0) {
-            float fd = length(fract(P / 7.0) - 0.5);
-            vec3 fcol = hash(fc + 3.0) > 0.5 ? vec3(1.0, 0.45, 0.75) : vec3(0.4, 0.9, 1.0);
-            g += fcol * smoothstep(0.35, 0.0, fd) * 0.55 * (1.0 - smoothstep(40.0, 160.0, depth) * 0.6);
+    for (int k = 0; k < 4; k++) {
+        float top = hillTop(k, P.x);
+        if (k >= 2) top -= 5.0 * pow(noise(vec2(P.x * 0.5, float(k))), 2.0) + 2.5 * noise(vec2(P.x * 1.4, 7.0));
+        if (P.y >= top - 1.0) {
+            float nextTop = k < 3 ? hillTop(k + 1, P.x) : 9999.0;
+            float a = smoothstep(top - 1.0, top + 0.7, P.y);
+            outc = mix(outc, vec4(grass(k, P, top, nextTop), 1.0), a);
         }
-        outc = mix(outc, vec4(g, 1.0), a);
+        if (k == 0) { vec4 tr = tree(P); outc = mix(outc, vec4(tr.rgb, 1.0), tr.a); }
+        if (k == 1) {
+            vec4 tv = television(P);
+            // briznas delante del pie del televisor: queda hundido en la hierba
+            float tuft = TV.y + 31.0 - 9.0 * noise(vec2(P.x * 0.7, 3.0)) + 0.17 * (P.x - TV.x);
+            if (P.y > tuft) tv.a *= 0.0;
+            outc = mix(outc, vec4(tv.rgb, 1.0), tv.a);
+        }
     }
     fragColor = vec4(outc.rgb * outc.a, outc.a) * qt_Opacity;
 }
