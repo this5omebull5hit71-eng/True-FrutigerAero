@@ -317,13 +317,6 @@ PanelWindow {
         }
         return o;
     }
-    // Las terminales que abre la barra no tienen ficha de app: se les presta un icono
-    readonly property var appIcons: ({ "barra-btop": "btop", "barra-nmtui": "network-wireless" })
-    function appIcon(appId) {
-        // Leer la lista hace que esto se repita cuando termina de cargar (al arrancar está vacía)
-        const e = DesktopEntries.applications.values.length > 0 ? DesktopEntries.heuristicLookup(appId) : null;
-        return Quickshell.iconPath(appIcons[appId] ?? (e ? e.icon : appId.toLowerCase()), true);
-    }
 
     // ========================================================
     // MENÚ DE ATAJOS (Super + H) — el dibujo está en KeysMenu.qml
@@ -802,7 +795,7 @@ PanelWindow {
                             Halo { spread: 1; border.color: "#9900f2fe" }
                         }
 
-                        // Iconos: una app, uno; dos, juntas; tres o más, tres ventanitas apiladas
+                        // Siluetas (AppGlyph): una app, una; dos, juntas; tres o más, tres ventanitas apiladas
                         Item {
                             visible: opacity > 0
                             opacity: wsBtn.showIcons
@@ -817,21 +810,11 @@ PanelWindow {
                                 spacing: 1
                                 Repeater {
                                     model: ScriptModel { values: wsBtn.apps.slice(0, 2) }
-                                    Item {
-                                        id: appSlot
+                                    AppGlyph {
                                         required property string modelData
-                                        readonly property string src: root.appIcon(modelData)
+                                        appId: modelData
                                         width: wsBtn.apps.length > 1 ? 13.5 : 16; height: width
                                         anchors.verticalCenter: parent.verticalCenter
-                                        Image {
-                                            anchors.fill: parent
-                                            source: appSlot.src
-                                            sourceSize: Qt.size(48, 48)   // grande y encogida: nítida
-                                            mipmap: true
-                                            asynchronous: true
-                                        }
-                                        // App sin icono: una ventanita
-                                        MiniWindow { visible: appSlot.src === ""; anchors.centerIn: parent; width: 12; height: 10 }
                                     }
                                 }
                             }
