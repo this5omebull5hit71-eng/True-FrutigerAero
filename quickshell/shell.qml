@@ -73,7 +73,10 @@ PanelWindow {
     //  - borde neón + halo exterior
     //  - reflejo: una línea fina arriba, en vez del velo blanco grande
     component GlassCapsule: Rectangle {
+        id: cap
         implicitHeight: 40
+        // La onda del botón de encendido la empuja y la hunde un poco (ver "GOTA GRANDE")
+        transform: Translate { x: root.slamX(cap); y: root.slamY(cap) }
         radius: height / 2
         gradient: Gradient {
             GradientStop { position: 0.0;  color: "#4d03101c" }
@@ -218,12 +221,48 @@ PanelWindow {
     // execDetached: wlogout queda independiente y no se cierra si se reinicia la barra.
     readonly property string wlogoutDir: Quickshell.env("HOME") + "/True-Frutiger-Glass/wlogout/"
     function openPowerMenu() {
+        if (slamClock.running) return;            // ya viene de camino
+        if (!ambientMotion) { launchPowerMenu(); return; }
+        powerLaunched = false;
+        slamClock.restart();
+    }
+    function launchPowerMenu() {
         Quickshell.execDetached(["wlogout",
             "-l", wlogoutDir + "layout", "-C", wlogoutDir + "style.css",
             "-b", "5",                  // 5 botones en una sola fila
             // Márgenes en px, pensados para la pantalla de 1366x768
             "-L", "193", "-R", "193", "-T", "286", "-B", "286"]);
     }
+
+    // ========================================================
+    // GOTA GRANDE (botón de encendido, idea del usuario): una gota grande cae sobre el botón,
+    // lo aplasta, salen anillos y la onda recorre la barra hacia la izquierda: cada cápsula
+    // se aparta y vuelve con rebote, como los números de los workspaces. Luego sale wlogout.
+    // Un solo reloj (slamMs); cada cápsula lee la misma curva más tarde según su distancia.
+    // ========================================================
+    property real slamMs: 9999
+    property bool powerLaunched: false
+    NumberAnimation { id: slamClock; target: root; property: "slamMs"; from: 0; to: 1700; duration: 1700 }
+    onSlamMsChanged: if (!powerLaunched && slamMs >= slamOpen && slamMs < 9999) { powerLaunched = true; launchPowerMenu(); }
+    // AJUSTES
+    readonly property int slamOpen: 540      // ms hasta abrir wlogout (deja ver la onda)
+    readonly property real slamSpeed: 0.24   // ms de retraso por px de distancia al botón
+    readonly property real slamPush: 16      // px que se aparta la cápsula más cercana
+    function slamHump(ms, peak) { const x = ms / peak; return x <= 0 ? 0 : x * x * Math.exp(2 * (1 - x)); }
+    // Ida, vuelta pasándose un poco y un segundo rebote pequeño
+    function slamBump(ms) { return slamHump(ms, 170) - 0.32 * slamHump(ms - 360, 150) + 0.1 * slamHump(ms - 620, 140); }
+    function slamDist(item) { return Math.max(0, powerCapsule.mapToItem(null, 20, 0).x - item.mapToItem(null, item.width / 2, 0).x); }
+    function slamX(item) {
+        if (slamMs > 1700 || item === powerCapsule) return 0;
+        const d = slamDist(item);
+        return -(slamPush * Math.exp(-d / 900) + 3) * slamBump(slamMs - 60 - d * slamSpeed);
+    }
+    function slamY(item) {
+        if (slamMs > 1700 || item === powerCapsule) return 0;
+        return 2.5 * slamBump(slamMs - 40 - slamDist(item) * slamSpeed);
+    }
+    // El botón: se aplasta al recibir la gota y tiembla como gelatina
+    readonly property real slamSquash: slamMs > 1700 ? 0 : 0.3 * Math.exp(-slamMs / 170) * Math.sin(slamMs / 1000 * 24) * Math.min(1, slamMs / 40)
 
     // --- Reproductor (MPRIS): el que esté sonando; si ninguno suena, el último que sonó ---
     // (sin recordarlo, al pausar una canción la barra saltaba a otro reproductor abierto)
@@ -1067,6 +1106,43 @@ PanelWindow {
             id: powerCapsule
             Layout.leftMargin: 6
             implicitWidth: 40   // igual que el alto = círculo
+            transform: Scale {  // la gota grande lo aplasta (ver "GOTA GRANDE")
+                origin.x: 20; origin.y: 20
+                xScale: 1 + root.slamSquash; yScale: 1 - root.slamSquash
+            }
+
+            // La gota que cae y los anillos que salen al chocar
+            Item {
+                anchors.centerIn: parent
+                visible: root.slamMs < 1000
+                z: 5
+                // Gota: cae desde arriba de la pantalla y se deshace en el botón
+                Rectangle {
+                    readonly property real k: Math.min(1, root.slamMs / 70)
+                    visible: k < 1
+                    width: 14; height: 22 - 8 * k; radius: 7
+                    x: -7; y: -46 + 40 * k * k
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#9ff7ff" }
+                        GradientStop { position: 1.0; color: "#00c8e8" }
+                    }
+                }
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        required property int index
+                        readonly property real k: Math.max(0, Math.min(1, (root.slamMs - 50 - index * 110) / 650))
+                        visible: k > 0 && k < 1
+                        readonly property real r: 22 + (70 + index * 20) * (1 - Math.pow(1 - k, 2.2))
+                        width: 2 * r; height: Math.min(2 * r, 46 + 4 * index)   // la barra es baja: anillos aplastados
+                        x: -r; y: -height / 2
+                        radius: height / 2
+                        color: "transparent"
+                        border.width: 1.5 - index * 0.3
+                        border.color: Qt.rgba(0.62, 0.97, 1, 0.9 * (1 - k))
+                    }
+                }
+            }
             border.color: powerMouse.containsMouse ? "#ffffff" : "#bf00f2fe"
 
             OrbIcon {

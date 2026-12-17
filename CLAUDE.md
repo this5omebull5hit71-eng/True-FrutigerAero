@@ -53,7 +53,7 @@ Responde en español.
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
 - WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
 - Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena; si ninguno suena, el último que sonó).
-- Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
+- Botón de encendido (`powerCapsule`, extremo derecho): abre wlogout con `root.openPowerMenu()`. Antes, "gota grande" (pedida por el usuario): cae sobre el botón, lo aplasta, salen anillos y la onda recorre la barra hacia la izquierda (todas las `GlassCapsule` leen `slamX/slamY`, un reloj `slamMs`, como la onda de los workspaces); wlogout sale a los `slamOpen` ms. Ajustes: `slamSpeed`, `slamPush`. En modo gaming se abre sin onda. Para probarlo, usar una copia del `layout` con acciones `true`: en el real, la tecla `s` apaga al instante.
 
 ## Servicios de arranque (hypr/Startup.lua)
 - Agente de permisos: `polkit-kde-authentication-agent-1`, lanzado sin `QT_STYLE_OVERRIDE` (con `kvantum` las apps QtQuick fallan: "module kvantum is not installed"). Probar: `pkexec true`.
