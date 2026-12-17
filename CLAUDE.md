@@ -161,6 +161,14 @@ Responde en español.
 - Abierto suma ~40 puntos de CPU (las piezas que se mueven; el paisaje pintado no gasta); cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
 - Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
+## Bloqueo "ciudad y acuario de noche" (quickshell/LockScene.qml) — en curso
+- Pedido por el usuario: su lámina Frutiger Aero (ciudad, hierba con margaritas, agua cortada con peces y burbujas, palomas, mariposas), con **fotos reales, animado y de noche**. hyprlock no anima el fondo, así que el bloqueo será de Quickshell (`WlSessionLock`); hyprlock queda de reserva. De momento solo está hecho el fondo; el resto (reloj, contraseña) lo dirá el usuario.
+- Fotos en `assets/bloqueo/`: `ciudad.jpg` y `agua.jpg` (Unsplash), peces, `paloma.png` y `margarita.png` (pngimg, sin fondo). Reutiliza `luna.jpg`, `mariposa.png` y la hierba de `pradera.jpg`.
+- `shaders/lockscene.frag` pinta lo quieto una vez (ciudad, cielo con estrellas y luna, franja de hierba de noche). La ciudad va centrada al 85 % y en espejo a los lados (`CITY_O`, `CITY_S`). La hierba se lee casi a escala 1:1: estirada sale a rayas.
+- `shaders/lockwater.frag` es el agua que se mueve: superficie, corte ondulado con filo de luz (`SHORE`, `CUT`), foto del agua por dentro pasada a noche, rayos de luna, cáusticas y burbujas. `shaders/sprite.frag` pasa los recortes a noche (`tint`) y mueve colas y tallos (`wiggle`, `tail`).
+- Va a 30 fps (Timer), no 60: el bloqueo puede estar horas. Abierto suma ~9 puntos de CPU. En modo gaming, quieto.
+- Probar sin bloquear: `quickshell ipc call bar lockpreview` (alterna; `LockPreview.qml`, Esc o clic cierran).
+
 ## Notificaciones (quickshell/Notif*.qml)
 - `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.
 - Todo en cian; los urgentes en rojo suave y no caducan. En modo gaming no salta ninguno: van al historial.

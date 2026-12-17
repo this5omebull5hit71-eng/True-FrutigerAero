@@ -43,6 +43,8 @@ PanelWindow {
         function calendar(): void { root.toggleCalendar(); }
         // Historial de avisos
         function notifs(): void { root.toggleNotifs(); }
+        // Vista previa del fondo del bloqueo (LockScene.qml), sin bloquear nada
+        function lockpreview(): void { lockPreviewLoader.active = !lockPreviewLoader.active; }
     }
 
     // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)
@@ -226,6 +228,13 @@ PanelWindow {
         slamClock.restart();
     }
     function launchPowerMenu() { meadowLoader.active = true; }
+    LazyLoader {
+        id: lockPreviewLoader
+        LockPreview {
+            animate: root.ambientMotion
+            onFinished: Qt.callLater(() => lockPreviewLoader.active = false)
+        }
+    }
     LazyLoader {
         id: meadowLoader
         Meadow {
