@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 
 // PANEL GOTA: cuelga de una cápsula de la barra como una gota a punto de caer, pero se
 // queda pegada por un cuello. Es la hermana de BubbleMenu.qml (que sube desde abajo) y se
-// usa igual que GlassPanel.qml: lo que pongas dentro es el contenido. La usa MediaPanel.
+// usa igual que AquariumPanel.qml: lo que pongas dentro es el contenido. La usa MediaPanel.
 PanelWindow {
     id: win
 

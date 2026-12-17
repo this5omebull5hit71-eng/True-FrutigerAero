@@ -859,6 +859,14 @@ PanelWindow {
         GlassCapsule {
             implicitWidth: sysRow.implicitWidth + 16
 
+            // Con el calendario abierto, el agua asoma por dentro de la cápsula partida
+            MouthGlow {
+                panel: calLoader.item
+                width: 116; height: 26
+                x: sysRow.x + clockPill.x + clockPill.width / 2 - width / 2
+                anchors { bottom: parent.bottom; bottomMargin: 1 }
+            }
+
             Row {
                 id: sysRow
                 anchors.centerIn: parent

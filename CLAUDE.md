@@ -108,13 +108,20 @@ Responde en español.
 ## Movimiento y panel del reproductor (quickshell/)
 - Muelles compartidos: `Gota.qml` (paneles; misma física que la curva `gota` de Hyprland, valores / 62.5) y `Gotita.qml` (piezas pequeñas, más rebote). Usarlos en todo lo nuevo; al cerrar, `InOutCubic` de 180 ms sin rebote.
 - `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe.
-- `CalendarPanel.qml`: clic en la fecha. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`).
-- `DropPanel.qml` (pedido por el usuario: "como una burbuja"): base del reproductor. Gota que cuelga de la cápsula central por un cuello; hermana de `BubbleMenu.qml`. Todo sale de `fall`. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `shoulder`/`corner` (redondeces) y `spring/damping` (rebote). `mouth` no debe pasar de la parte recta de la cápsula (98). Se usa igual que `GlassPanel`, así que el calendario podría pasar a gota cambiando la base y `mouth`.
+- `CalendarPanel.qml`: clic en la fecha. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`). Va dentro de `AquariumPanel.qml` (sección "Calendario acuario").
+- `DropPanel.qml` (pedido por el usuario: "como una burbuja"): base del reproductor. Gota que cuelga de la cápsula central por un cuello; hermana de `BubbleMenu.qml`. Todo sale de `fall`. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `shoulder`/`corner` (redondeces) y `spring/damping` (rebote). `mouth` no debe pasar de la parte recta de la cápsula (98).
 - Unión cápsula-gota sin corte (pedida por el usuario): `MouthGlow.qml`, dentro de la cápsula y detrás de las barras, sube el color del cuello (`water` en DropPanel) apagándose. No pintarlo en la ventana de la gota: su blur borra lo que haya debajo en la barra.
 - El borde también va fundido: el blur borra la línea de la cápsula bajo la gota, así que `DropPanel` la copia (`rim`) y `shaders/mouth.frag` enciende poco a poco su propio contorno. Por eso la capa es `quickshell-drop`, con `ignore_alpha = 0.3` (con 0.1 los halos activan el blur y sale un escalón). Para revisarlo, ampliar con el ratón encima de la cápsula, que es como lo ve el usuario.
-- `GlassPanel.qml`: base del calendario (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
+- En los paneles, la `mask` lleva medidas fijas: con `item: panel` los clics los atravesaban.
 - Sin música: un reproductor MPRIS falso por D-Bus (`org.mpris.MediaPlayer2.prueba`) permite probar botones y progreso.
 - Probar: `quickshell ipc call bar media` y `... bar calendar` (alternan). Una captura no basta: hay que comprobar los clics de verdad (p. ej. con `zwlr_virtual_pointer_v1`). Los textos del reproductor van en `Text.PlainText`: los pone la web.
+
+## Calendario acuario (quickshell/AquariumPanel.qml)
+- Idea del usuario, con una lámina Frutiger Aero de referencia: la cápsula se parte por abajo, cae una cascada y llena una pecera con peces, burbujas y arrecife (aquí sí hay colores vivos, no solo cian). El calendario aparece a medida que sube el agua (`clip` en `level`).
+- Todo sale de un reloj (`t`). Ajustes: `tBreak`, `tFall`, `tFill`. Los textos llevan contorno oscuro para leerse con un pez detrás.
+- `shaders/aquarium.frag` pinta rotura, cascada, agua, rayos, burbujas y cristal. La cascada nace 8 px por dentro de la cápsula para que no se vea un corte. `shaders/swim.frag` mueve las colas y las algas.
+- `Fish.qml`: un pez. Añadir uno = otro `Swimmer` en AquariumPanel. Dibujos propios en `assets/acuario/*.svg`, mirando a la derecha; usar `mask`, que Qt no entiende `clipPath`.
+- Abierto suma ~23 puntos de CPU (de un núcleo); cerrado, nada (`LazyLoader`). En modo gaming aparece lleno y quieto. Capa `quickshell-drop`.
 
 ## Indicador de volumen y brillo (quickshell/Osd.qml)
 - Gota de cristal abajo en el centro; sale con cualquier cambio (`showOsd` en shell.qml), salvo con el ratón sobre ese icono de la barra. `LazyLoader`, deja pasar los clics, capa `quickshell-osd`. `stay` = tiempo en pantalla. En modo gaming sale sin animación.

@@ -2,16 +2,13 @@ import QtQuick
 
 // CALENDARIO (clic en la fecha de la barra)
 //   Flechas, rueda o ← → cambian de mes. Clic en el nombre del mes (o Inicio) = hoy.
-//   La ventana, el marco y la animación están en GlassPanel.qml.
-GlassPanel {
+//   La ventana, la cascada, el agua y los peces están en AquariumPanel.qml.
+AquariumPanel {
     id: cal
 
     property date today: new Date()      // la pasa la barra: cambia sola a medianoche
     property int offset: 0               // meses de distancia: 0 = este mes, -1 = el anterior
     readonly property var es: Qt.locale("es_ES")   // nombres en español aunque el sistema esté en inglés
-
-    panelWidth: 318
-    panelHeight: 356
 
     readonly property date first: new Date(today.getFullYear(), today.getMonth() + offset, 1)
     // Casillas vacías antes del día 1 (la semana empieza en lunes; getDay() da 0 = domingo)
@@ -28,6 +25,8 @@ GlassPanel {
         color: "#e6faff"
         font.family: cal.fontFam
         font.pixelSize: 12
+        style: Text.Outline          // contorno oscuro: se lee aunque pase un pez por detrás
+        styleColor: "#cc001a30"
     }
     component ArrowButton: Rectangle {
         id: arrow
@@ -73,9 +72,7 @@ GlassPanel {
             id: todayText
             anchors.horizontalCenter: parent.horizontalCenter
             text: cal.cap(cal.es.toString(cal.today, "dddd d 'de' MMMM"))
-            color: cal.neon
-            style: Text.Outline
-            styleColor: "#4000f2fe"
+            color: "#ffffff"
             font.bold: true
             font.pixelSize: 14
         }
@@ -117,7 +114,7 @@ GlassPanel {
                     text: modelData
                     font.pixelSize: 11
                     font.bold: true
-                    color: index > 4 ? "#4fb8d0" : "#8fd8e8"
+                    color: index > 4 ? "#8fe6f4" : "#c8f6ff"
                 }
             }
         }
@@ -163,21 +160,19 @@ GlassPanel {
                         text: cell.day.getDate()
                         font.pixelSize: 13
                         font.bold: cell.inMonth
-                        style: cell.isToday ? Text.Outline : Text.Normal
-                        styleColor: "#80003a5c"
                         color: cell.isToday ? "#ffffff"
-                             : !cell.inMonth ? "#40a0d8e8"
-                             : cell.index % 7 > 4 ? "#6fc8dc" : "#e6faff"
+                             : !cell.inMonth ? "#66b8e8f4"
+                             : cell.index % 7 > 4 ? "#9cecf8" : "#ffffff"
                     }
                 }
             }
         }
 
         Label {
-            anchors { bottom: parent.bottom; bottomMargin: -4; horizontalCenter: parent.horizontalCenter }
+            anchors { bottom: parent.bottom; bottomMargin: -11; horizontalCenter: parent.horizontalCenter }
             text: cal.offset === 0 ? "← →  o rueda: cambiar de mes" : "Clic en el mes: volver a hoy"
             font.pixelSize: 10
-            color: "#8fd8e8"
+            color: "#d8faff"
         }
     }
 }
