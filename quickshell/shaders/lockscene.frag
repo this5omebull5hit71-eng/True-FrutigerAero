@@ -2,9 +2,11 @@
 // BLOQUEO "CIUDAD Y ACUARIO DE NOCHE" (LockScene.qml): lo quieto, pintado una sola vez y
 // guardado como foto (no gasta después). Pedido por el usuario: la escena Frutiger de su
 // referencia (ciudad, hierba con margaritas, agua con peces) pero real y de noche.
-// - Arriba: foto real de la ciudad de noche (assets/bloqueo/ciudad.jpg), con su cielo
-//   más profundo, estrellas y la luna (assets/pradera/luna.jpg).
-// - Debajo de la ciudad: una franja de hierba de la foto de la pradera, pasada a noche.
+// - Fondo: foto real de la ciudad de noche (assets/bloqueo/ciudad.jpg). Su cielo se
+//   cambia por uno más rico: vía láctea, estrellas de varios tamaños y colores, nubes
+//   finas y la luna (assets/pradera/luna.jpg).
+// - Delante: las lomas y el árbol de la foto de la pradera (pradera.jpg), pasadas a
+//   noche con un filo de luz de luna. Su cielo se detecta por el color (skyAt).
 // El agua (que sí se mueve) la pinta lockwater.frag encima.
 // Medidas en px de una pantalla de 1366x768.
 
@@ -19,13 +21,15 @@ layout(binding = 1) uniform sampler2D city;
 layout(binding = 2) uniform sampler2D moon;
 layout(binding = 3) uniform sampler2D grass;
 
-// La foto de la ciudad (2400x1678) se ve a 1161x812, centrada; la aguja de la torre
-// queda arriba (y ~45) y la orilla iluminada en y ~472. A los lados se refleja en espejo.
+// Ciudad (2400x1678) a 1161x812, centrada; a los lados se refleja en espejo.
 const vec2 CITY_O = vec2(102.5, -84.0);
 const vec2 CITY_S = vec2(1161.0, 812.0);
-const vec2 MOON = vec2(1172.0, 104.0);
-const float MOON_R = 40.0;
-const float GRASS_TOP = 468.0;           // donde empieza la hierba (tapa la orilla)
+// Lomas (pradera.jpg, 16:9) a 847x476, algo a la izquierda; la orilla de su lago queda en y ~533.
+const vec2 HILL_O = vec2(208.0, 156.0);
+const vec2 HILL_S = vec2(847.0, 476.3);
+const float HILL_END = 0.79;             // en la foto, donde empieza su lago
+const vec2 MOON = vec2(1172.0, 96.0);
+const float MOON_R = 38.0;
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -33,61 +37,123 @@ float noise(vec2 p) {
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
 }
+float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 6; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
+    return v;
+}
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
-float grassTop(float x) {
-    return GRASS_TOP + 3.0 * sin(x * 0.011) + 2.0 * sin(x * 0.037 + 1.0) + 4.0 * (noise(vec2(x * 0.08, 0.0)) - 0.5);
+// Una capa de estrellas: celdas de `cell` px; `prob` = cuántas celdas tienen estrella
+vec3 stars(vec2 P, float cell, float prob, float size, float bright) {
+    vec2 c = floor(P / cell);
+    float h = hash2(c + cell);
+    if (h < prob) return vec3(0.0);
+    vec2 pos = vec2(hash2(c + 1.3), hash2(c + 2.7)) * 0.8 + 0.1;
+    float d = length(fract(P / cell) - pos) * cell;
+    float b = pow(hash2(c + 5.1), 2.0);
+    float s = smoothstep(size, 0.0, d) * (0.3 + 0.7 * b) * bright;
+    // color: de azul blanco a amarillo pálido, como las de verdad
+    float k = hash2(c + 8.8);
+    vec3 tint = k < 0.6 ? vec3(0.8, 0.88, 1.0) : (k < 0.85 ? vec3(1.0, 0.95, 0.85) : vec3(1.0, 0.8, 0.65));
+    // las más brillantes con un halo y una cruz suave
+    vec2 q = abs(fract(P / cell) - pos) * cell;
+    float cross = b > 0.7 ? (exp(-q.x / 0.8) * exp(-q.y / (size * 3.0)) + exp(-q.y / 0.8) * exp(-q.x / (size * 3.0))) * 0.35 : 0.0;
+    float halo = exp(-d / (size * 1.6)) * 0.25 * b;
+    return tint * (s + (cross + halo) * bright);
+}
+
+// ¿Este punto de la foto de la pradera es cielo? (como en night.frag)
+float skyAt(vec2 uv) {
+    vec3 c = texture(grass, uv).rgb;
+    float m = max(smoothstep(0.0, 0.045, c.b - c.g), smoothstep(0.74, 0.8, luma(c)) * step(c.g, c.b + 0.02));
+    return m * (1.0 - smoothstep(0.58, 0.62, uv.y));
 }
 
 void main() {
     vec2 P = qt_TexCoord0 * vec2(1366.0, 768.0);
 
-    // ---------- Ciudad y cielo (foto) ----------
+    // ---------- Ciudad (foto) ----------
     vec2 u = (P - CITY_O) / CITY_S;
     if (u.x < 0.0) u.x = -u.x;
     if (u.x > 1.0) u.x = 2.0 - u.x;
     u.y = max(u.y, 0.002);
     vec3 c = texture(city, u).rgb;
-    // cielo = azul oscuro y liso (los edificios son marrones o tienen luces)
     float skyM = smoothstep(0.025, 0.08, c.b - c.r) * (1.0 - smoothstep(0.18, 0.3, luma(c)))
                * (1.0 - smoothstep(0.6, 0.66, u.y));
-    vec3 col = c;
-    // cielo más profundo arriba, como en la pradera
-    vec3 deep = c * mix(0.5, 1.05, smoothstep(0.0, 420.0, P.y)) + vec3(0.0, 0.006, 0.02);
-    col = mix(col, deep, skyM);
 
-    // luna y su resplandor
+    // ---------- Cielo nuevo ----------
+    float g = clamp(P.y / 440.0, 0.0, 1.0);
+    vec3 sky = mix(vec3(0.004, 0.012, 0.04), vec3(0.03, 0.085, 0.16), pow(g, 1.5));
+    sky += vec3(0.16, 0.11, 0.08) * 0.35 * smoothstep(250.0, 460.0, P.y);     // la ciudad alumbra la bruma
     float dm = length(P - MOON);
-    col += (vec3(0.55, 0.72, 1.0) * 0.3 * exp(-dm / 100.0) + vec3(0.25, 0.42, 0.85) * 0.1 * exp(-dm / 400.0)) * (0.3 + 0.7 * skyM);
-    // estrellas (solo en el cielo)
-    vec2 sc = floor(P / 3.0);
-    if (hash2(sc) > 0.9955) {
-        float d = length(fract(P / 3.0) - vec2(hash2(sc + 1.3), hash2(sc + 2.7)));
-        float star = smoothstep(0.55, 0.0, d) * (0.25 + 0.75 * pow(hash2(sc + 5.1), 3.0));
-        col += vec3(0.85, 0.9, 1.0) * star * skyM * smoothstep(60.0, 160.0, dm) * (1.0 - smoothstep(330.0, 440.0, P.y));
-    }
+    sky += vec3(0.55, 0.72, 1.0) * 0.3 * exp(-dm / 95.0) + vec3(0.25, 0.42, 0.85) * 0.12 * exp(-dm / 380.0);
+
+    // vía láctea: banda en diagonal, con nubes de estrellas y franjas de polvo oscuro
+    vec2 dir = normalize(vec2(1366.0, -470.0));
+    vec2 o = P - vec2(0.0, 420.0);
+    float along = dot(o, dir);
+    float across = dot(o, vec2(-dir.y, dir.x));
+    float wob = 40.0 * (fbm(vec2(along * 0.004, 3.0)) - 0.5);
+    float band = exp(-pow((across + wob) / 85.0, 2.0));
+    vec2 mw = vec2(along * 0.012, across * 0.02);
+    float glow = fbm(mw * 1.3) * band;
+    float dust = smoothstep(0.45, 0.75, fbm(mw * 2.2 + 11.0)) * exp(-pow((across + wob + 10.0) / 30.0, 2.0));
+    vec3 mwCol = mix(vec3(0.3, 0.4, 0.62), vec3(0.62, 0.55, 0.5), smoothstep(400.0, 1000.0, along));
+    float moonDim = smoothstep(80.0, 420.0, dm);
+    sky += mwCol * glow * 0.32 * (1.0 - 0.8 * dust) * moonDim;
+    // nubecitas de estrellas dentro de la banda
+    sky += stars(P, 2.0, 1.0 - 0.06 * band, 0.8, 0.35 * band) * moonDim;
+
+    // estrellas en tres capas
+    vec3 st = stars(P, 3.0, 0.993, 0.9, 0.55) + stars(P + 37.0, 7.0, 0.975, 1.3, 0.9) + stars(P + 91.0, 26.0, 0.82, 1.7, 1.3);
+    sky += st * moonDim * (1.0 - smoothstep(330.0, 450.0, P.y));
+
+    // nubes finas que la luna ilumina por el borde
+    vec2 q = P / vec2(300.0, 70.0) + vec2(5.0, 2.0);
+    float n = fbm(q + 0.6 * vec2(fbm(q * 1.7), fbm(q * 1.7 + 4.0)));
+    float cl = smoothstep(0.56, 0.86, n) * smoothstep(20.0, 140.0, P.y) * (1.0 - smoothstep(250.0, 340.0, P.y));
+    vec3 cloudCol = mix(vec3(0.04, 0.07, 0.14), vec3(0.45, 0.55, 0.75), 0.15 + 0.85 * exp(-dm / 300.0));
+    sky = mix(sky, cloudCol, cl * 0.55);
+
+    // la luna
     vec2 m = (P - MOON) / MOON_R;
     float mr = length(m);
     if (mr < 1.02) {
         vec3 mc = texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb * vec3(0.95, 0.98, 1.08) * 1.35;
-        col = mix(col, mc, smoothstep(1.0, 0.97, mr));
+        sky = mix(sky, mc, smoothstep(1.0, 0.97, mr));
     }
 
-    // ---------- Hierba (foto de la pradera pasada a noche) ----------
-    float gt = grassTop(P.x);
-    if (P.y > gt - 1.5) {
-        // la hierba más cercana de la foto, casi a escala 1:1 (si se estira salen rayas)
-        vec2 g = vec2(P.x / 1366.0, mix(0.7, 0.785, clamp((P.y - gt) / 58.0, 0.0, 1.0)));
-        vec3 gc = texture(grass, g).rgb;
-        float L = luma(gc);
-        vec3 night = gc * vec3(0.32, 0.46, 0.6) * 0.62;
-        night = mix(vec3(L) * vec3(0.22, 0.36, 0.58) * 0.55, night, 0.62);
-        night += vec3(0.16, 0.28, 0.34) * pow(L, 3.2) * 0.9;
-        // filo de luz en el borde de arriba (la ciudad y la luna la iluminan por detrás)
-        night += vec3(0.35, 0.45, 0.6) * 0.3 * exp(-(P.y - gt) / 2.0);
-        // a lo lejos, más bruma
-        night = mix(night, vec3(0.03, 0.06, 0.12), 0.25 * exp(-(P.y - gt) / 14.0));
-        col = mix(col, night, smoothstep(gt - 1.5, gt + 1.0, P.y));
+    // el cielo nuevo va donde la foto tenía cielo; en los edificios, la foto
+    vec3 col = mix(c, sky, skyM);
+    // la ciudad recibe un poco de luz de luna fría
+    col += vec3(0.02, 0.035, 0.06) * (1.0 - skyM);
+
+    // ---------- Lomas y árbol (pradera.jpg pasada a noche) ----------
+    // a los lados, la foto en espejo (sin escalón). HILL_O.x deja el espejo de la izquierda
+    // justo antes de la copa del árbol (x < 0.25 de la foto)
+    vec2 h = (P - HILL_O) / HILL_S;
+    if (h.x < 0.0) h.x = -h.x;
+    if (h.x > 1.0) h.x = 2.0 - h.x;
+    h.y = min(h.y, HILL_END - 0.004);
+    if (h.y > 0.25) {
+        float hs = skyAt(h);
+        if (hs < 0.99) {
+            vec3 gc = texture(grass, h).rgb;
+            float L = luma(gc);
+            vec3 night = gc * vec3(0.32, 0.46, 0.6) * 0.62;
+            night = mix(vec3(L) * vec3(0.22, 0.36, 0.58) * 0.55, night, 0.62);
+            night += vec3(0.16, 0.28, 0.34) * pow(L, 3.2) * 0.9;
+            // filo de luz de luna: el cielo está justo encima
+            float above = skyAt(h - vec2(0.0, 2.5 / HILL_S.y)) + skyAt(h - vec2(0.0, 5.0 / HILL_S.y));
+            night += vec3(0.4, 0.55, 0.75) * 0.22 * min(above, 1.0);
+            // la luz de la ciudad, detrás, tiñe las crestas de un poco de cálido
+            night += vec3(0.1, 0.07, 0.04) * 0.4 * min(above, 1.0);
+            // a lo lejos más bruma; cerca de la orilla, más oscuro
+            night = mix(night, vec3(0.03, 0.06, 0.12), 0.3 * (1.0 - smoothstep(0.45, 0.6, h.y)));
+            night *= mix(1.0, 0.7, smoothstep(0.7, HILL_END, h.y));
+            col = mix(col, night, 1.0 - hs);
+        }
     }
     fragColor = vec4(col, 1.0) * qt_Opacity;
 }

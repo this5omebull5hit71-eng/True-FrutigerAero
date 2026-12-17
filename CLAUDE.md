@@ -163,10 +163,22 @@ Responde en español.
 
 ## Bloqueo "ciudad y acuario de noche" (quickshell/LockScene.qml) — en curso
 - Pedido por el usuario: su lámina Frutiger Aero (ciudad, hierba con margaritas, agua cortada con peces y burbujas, palomas, mariposas), con **fotos reales, animado y de noche**. hyprlock no anima el fondo, así que el bloqueo será de Quickshell (`WlSessionLock`); hyprlock queda de reserva. De momento solo está hecho el fondo; el resto (reloj, contraseña) lo dirá el usuario.
-- Fotos en `assets/bloqueo/`: `ciudad.jpg` y `agua.jpg` (Unsplash), peces, `paloma.png` y `margarita.png` (pngimg, sin fondo). Reutiliza `luna.jpg`, `mariposa.png` y la hierba de `pradera.jpg`.
-- `shaders/lockscene.frag` pinta lo quieto una vez (ciudad, cielo con estrellas y luna, franja de hierba de noche). La ciudad va centrada al 85 % y en espejo a los lados (`CITY_O`, `CITY_S`). La hierba se lee casi a escala 1:1: estirada sale a rayas.
-- `shaders/lockwater.frag` es el agua que se mueve: superficie, corte ondulado con filo de luz (`SHORE`, `CUT`), foto del agua por dentro pasada a noche, rayos de luna, cáusticas y burbujas. `shaders/sprite.frag` pasa los recortes a noche (`tint`) y mueve colas y tallos (`wiggle`, `tail`).
-- Va a 30 fps (Timer), no 60: el bloqueo puede estar horas. Abierto suma ~9 puntos de CPU. En modo gaming, quieto.
+- Segunda versión, también a petición suya: más fauna y flora, lomas de más calidad, mejor agua y un cielo menos simple.
+- Fotos en `assets/bloqueo/`: `ciudad.jpg` y `agua.jpg` (Unsplash), peces, `paloma.png` y `margarita.png` (pngimg, sin fondo). Reutiliza `luna.jpg`, `mariposa.png`, `bird.svg`, `firefly.svg` y las lomas de `pradera.jpg`.
+- `shaders/lockscene.frag` pinta lo quieto una vez:
+  - la ciudad, centrada al 85 % y en espejo a los lados (`CITY_O`, `CITY_S`);
+  - su cielo, cambiado por vía láctea, estrellas en capas y nubes finas;
+  - la luna;
+  - las lomas y el árbol de la pradera, pasados a noche (`HILL_O`, `HILL_S`). Van en espejo a los lados: `HILL_O.x` deja el árbol fuera del espejo. Envolver la foto en vez de reflejarla deja un escalón de luz.
+- `shaders/lockwater.frag` es lo que se mueve en el agua:
+  - juncos en las orillas;
+  - superficie, corte ondulado con menisco (`SHORE` = orilla de la foto, `CUT`);
+  - el agua por dentro (foto) pasada a noche, con rayos de luna, cáusticas, plancton y burbujas;
+  - rocas y algas al fondo.
+  Algas y juncos solo miran los vecinos de cada punto, no todos.
+- `shaders/sprite.frag` pasa los recortes a noche (`tint`) y mueve colas y tallos (`wiggle`, `tail`).
+- En QML: peces (los pequeños más hondos y azules), banco de pececitos, palomas, pájaros en V, mariposas, luciérnagas, margaritas (las pequeñas más lejos), estrellas que titilan, estrella fugaz y esferas de cristal.
+- Va a 25 fps (Timer): lo que gasta es actualizar las piezas en cada fotograma, no los shaders (a 15 fps gasta la mitad). Abierto suma ~19 puntos de CPU. En modo gaming, quieto.
 - Probar sin bloquear: `quickshell ipc call bar lockpreview` (alterna; `LockPreview.qml`, Esc o clic cierran).
 
 ## Notificaciones (quickshell/Notif*.qml)
