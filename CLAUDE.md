@@ -109,7 +109,9 @@ Responde en español.
 - Muelles compartidos: `Gota.qml` (paneles; misma física que la curva `gota` de Hyprland, valores / 62.5) y `Gotita.qml` (piezas pequeñas, más rebote). Usarlos en todo lo nuevo; al cerrar, `InOutCubic` de 180 ms sin rebote.
 - `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe.
 - `CalendarPanel.qml`: clic en la fecha. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`).
-- `GlassPanel.qml`: base de los dos (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
+- `DropPanel.qml` (pedido por el usuario: "como una burbuja"): base del reproductor. Gota que cuelga de la cápsula central por un cuello; hermana de `BubbleMenu.qml`. Todo sale de `fall`. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `shoulder`/`corner` (redondeces) y `spring/damping` (rebote). `mouth` no debe pasar de la parte recta de la cápsula (98). Se usa igual que `GlassPanel`, así que el calendario y los avisos podrían pasar a gota cambiando la base y `mouth`.
+- `GlassPanel.qml`: base del calendario y del historial de avisos (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
+- Sin música: un reproductor MPRIS falso por D-Bus (`org.mpris.MediaPlayer2.prueba`) permite probar botones y progreso.
 - Probar: `quickshell ipc call bar media` y `... bar calendar` (alternan). Una captura no basta: hay que comprobar los clics de verdad (p. ej. con `zwlr_virtual_pointer_v1`). Los textos del reproductor van en `Text.PlainText`: los pone la web.
 
 ## Indicador de volumen y brillo (quickshell/Osd.qml)

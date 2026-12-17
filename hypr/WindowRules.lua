@@ -116,7 +116,7 @@ hl.layer_rule({
     ignore_alpha = 0.1,
 })
 
--- Paneles que caen de la barra: reproductor y calendario (quickshell/GlassPanel.qml)
+-- Paneles que caen de la barra: calendario, avisos (quickshell/GlassPanel.qml) y reproductor (DropPanel.qml)
 hl.layer_rule({
     name  = "blur-paneles",
     match = { namespace = "^quickshell-panel$" },

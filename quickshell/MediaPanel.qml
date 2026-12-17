@@ -5,8 +5,8 @@ import Quickshell.Widgets
 // PANEL DEL REPRODUCTOR (clic en la cápsula central de la barra)
 //   Carátula, título, progreso y botones. Habla con el reproductor por MPRIS, el
 //   sistema estándar de Linux: sirve para Spotify, Firefox, mpv...
-//   La ventana, el marco y la animación están en GlassPanel.qml.
-GlassPanel {
+//   La ventana, la forma de gota y la animación están en DropPanel.qml.
+DropPanel {
     id: media
 
     property var player: null
