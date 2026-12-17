@@ -39,7 +39,7 @@ float brokenEdge(float x, float y, float wide, float drop) {
     float v = clamp(x / wide, 0.0, 1.0);
     float slope = 2.0 * drop * (1.0 - v) / wide;
     float d = abs(y - 0.5 - drop * (1.0 - v) * (1.0 - v)) / sqrt(1.0 + slope * slope);
-    float on = smoothstep(-1.0, 0.5, x) * smoothstep(wide + 3.0, wide - 2.0, x) * smoothstep(drop + 2.0, drop * 0.4, y);
+    float on = smoothstep(-1.0, 0.5, x) * smoothstep(wide + 3.0, wide - 2.0, x) * smoothstep(drop + 1.0, drop * 0.15, y);
     return (smoothstep(1.4, 0.3, d) + 0.25 * exp(-d * 0.8)) * on;
 }
 
@@ -129,12 +129,12 @@ void main() {
         float w = hw + 13.0 * (1.0 - sqrt(clamp(y / max(lip, 0.01), 0.0, 1.0))) + 1.1 * min(y, 0.0);
         if (y2 > 0.0) w = max(w, hw + 10.0 * (1.0 - sqrt(clamp(y2 / max(lip2, 0.01), 0.0, 1.0))));
         w += (1.6 * noise(vec2(p.y * 0.07 - t * 9.0, sign(dx) * 5.0)) - 0.8) * smoothstep(8.0, 20.0, y);
-        float body = clamp(w - ax + 0.5, 0.0, 1.0);
+        float body = clamp(w - ax + 0.5, 0.0, 1.0) * smoothstep(0.0, 5.0, end - p.y);
         // Hilos de agua: se estiran al acelerar, por eso la raíz cuadrada
         float s = sqrt(y + 16.0) * 1.5 - t * 9.0;
         float thread = 0.6 * noise(vec2(dx * 0.30, s * 0.55)) + 0.4 * noise(vec2(dx * 0.75 + 9.0, s));
         vec3 col = mix(vec3(0.0, 0.45, 0.64), vec3(0.80, 1.0, 1.0), smoothstep(0.35, 0.80, thread));
-        col = mix(col, vec3(0.9, 1.0, 1.0), 0.65 * smoothstep(w - 3.5, w, ax) * smoothstep(4.0, 14.0, y));
+        col = mix(col, vec3(0.0, 0.74, 0.86), 0.85 * smoothstep(w - 7.0, w - 0.5, ax));   // lados: el cian de la cápsula, no blanco
         col = mix(col, vec3(0.95, 1.0, 1.0), 0.7 * smoothstep(26.0, 0.0, end - p.y));
         col = mix(vec3(0.06, 0.64, 0.76), col, smoothstep(-9.0, 9.0, y));   // arriba, el color del agua de la pastilla
         o = over(o, col, body * (0.66 + 0.26 * thread) * smoothstep(-11.0, 5.0, y));   // nace dentro de la cápsula, para que no se vea un corte
@@ -146,8 +146,8 @@ void main() {
 
     // Los bordes rotos, encima del agua: se doblan hacia la cascada y se apagan en ella
     if (split > 0.0) {
-        o = over(o, vec3(0.75, 1.0, 1.0), brokenEdge(ax - hw, y, 13.0, lip));
-        o = over(o, vec3(0.55, 0.98, 1.0), brokenEdge(ax - hw, y2, 10.0, lip2) * 0.9);
+        o = over(o, NEON, brokenEdge(ax - hw, y, 13.0, lip) * 0.85);
+        o = over(o, NEON, brokenEdge(ax - hw, y2, 10.0, lip2) * 0.6);
     }
     fragColor = o * qt_Opacity;
 }

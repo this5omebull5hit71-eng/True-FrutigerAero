@@ -1058,7 +1058,7 @@ PanelWindow {
                             radius: height / 2
                             color: "transparent"
                             border.width: 1
-                            border.color: clockPill.pool ? "#e6bfffff" : clockMouse.containsMouse ? "#ffffff" : "#e600f2fe"
+                            border.color: clockPill.pool ? "#e600f2fe" : clockMouse.containsMouse ? "#ffffff" : "#e600f2fe"
                             Halo { spread: 1; border.color: "#6600f2fe" }
                             Halo { spread: 3; border.color: "#1a00f2fe" }
                         }
