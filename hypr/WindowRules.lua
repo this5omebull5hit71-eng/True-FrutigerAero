@@ -116,7 +116,7 @@ hl.layer_rule({
     ignore_alpha = 0.1,
 })
 
--- Paneles que caen de la barra: calendario, avisos (quickshell/GlassPanel.qml)
+-- Panel que cae de la barra: calendario (quickshell/GlassPanel.qml)
 hl.layer_rule({
     name  = "blur-paneles",
     match = { namespace = "^quickshell-panel$" },
@@ -125,7 +125,7 @@ hl.layer_rule({
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 
--- Gota del reproductor (quickshell/DropPanel.qml)
+-- Gotas: reproductor (quickshell/DropPanel.qml) y notificaciones (quickshell/NotifPanel.qml)
 hl.layer_rule({
     name  = "blur-gota",
     match = { namespace = "^quickshell-drop$" },

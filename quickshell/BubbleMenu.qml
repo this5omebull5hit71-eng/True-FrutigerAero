@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 
@@ -43,109 +42,13 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; onClicked: menu.close() }   // clic fuera = cerrar
 
-    // ========================================================
-    // LA FORMA. Todo sale de un solo número, "rise": lo que ha subido la parte de arriba.
-    //   rise < bodyH : cúpula pegada al borde que va creciendo
-    //   rise > bodyH : el cuerpo ya no crece; lo que sobra estira el cuello ("gap")
-    // El muelle se pasa de largo: ahí el cuello se afina, como si fuera a soltarse, y vuelve.
-    // ========================================================
-    Item {
+    // La forma y el rebote están en BubbleShape.qml
+    BubbleShape {
         id: bubble
         anchors.fill: parent
-
-        // AJUSTES
-        readonly property real bodyW: 520
-        readonly property real bodyH: 462
-        readonly property real restGap: 92     // largo del cuello en reposo
-        readonly property real neckHalf: 58    // medio grosor del cuello en reposo
-        readonly property real corner: 58      // esquinas de arriba
-        readonly property real belly: 74       // cuánto se redondea la panza hacia el cuello
-
-        property real rise: menu.animate ? 0 : bodyH + restGap
-        // Muelle propio, con más rebote que "Gota": aquí el rebote ES el efecto
-        SpringAnimation {
-            running: menu.shown && menu.animate
-            target: bubble; property: "rise"
-            to: bubble.bodyH + bubble.restGap
-            spring: 2.3; damping: 0.17; epsilon: 0.2
-        }
-        // Cerrar: se hunde en el borde, sin rebote
-        NumberAnimation {
-            running: closeTimer.running && menu.animate
-            target: bubble; property: "rise"; to: 0
-            duration: 220; easing.type: Easing.InOutCubic
-        }
-
-        function mix(a, b, t) { return a + (b - a) * t; }
-        readonly property real base: 14                                  // falda pegada al borde
-        readonly property real gap: Math.max(base, rise - bodyH)         // largo del cuello ahora
-        readonly property real q: Math.min(1, (gap - base) / (restGap - base))   // 0 = cúpula, 1 = burbuja
-        readonly property real over: Math.max(0, gap - restGap)          // cuánto se ha pasado
-        readonly property real grown: Math.min(1, rise / bodyH)
-        // Al estirarse se estrecha un poco, como el agua
-        readonly property real w: mix(220, bodyW, 1 - Math.pow(1 - grown, 2)) - Math.min(28, over * 0.25)
-        readonly property real neck: mix(w / 2, neckHalf, Math.sqrt(q)) - Math.min(neckHalf - 20, over * 0.42)
-        readonly property real cx: width / 2
-        readonly property real topY: height - Math.max(rise, 0.1)
-        readonly property real botY: height - gap
-
-        readonly property string path: {
-            const B = height + 2, L = cx - w / 2, h = Math.max(1, botY - topY);
-            const rb = mix(1, belly, q);                              // dónde empieza a curvarse la panza
-            const rt = Math.min(mix(w / 2, corner, Math.pow(grown, 3)), h);   // arriba: de cúpula a esquina
-            const foot = neck + mix(34, 120, q), m = height - gap * 0.42, k = 0.552;
-            // Mitad izquierda de abajo a arriba; la derecha es su espejo (2·cx - x)
-            const pts = [
-                [cx - foot, B], [cx - neck - (foot - neck) * 0.45, B], [cx - neck, B - gap * 0.08], [cx - neck, m],   // falda
-                [cx - neck, mix(m, botY - 8, q)], [L, botY + 34 * q], [L, botY - rb],                                  // del cuello a la panza
-                [L, topY + rt],
-                [L, topY + rt * (1 - k)], [L + rt * (1 - k), topY], [L + rt, topY]                                     // esquina de arriba
-            ];
-            const f = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
-            const r = pts.map(p => [2 * cx - p[0], p[1]]);
-            return `M ${f(pts[0])} C ${f(pts[1])} ${f(pts[2])} ${f(pts[3])} C ${f(pts[4])} ${f(pts[5])} ${f(pts[6])} `
-                 + `L ${f(pts[7])} C ${f(pts[8])} ${f(pts[9])} ${f(pts[10])} `
-                 + `L ${f(r[10])} C ${f(r[9])} ${f(r[8])} ${f(r[7])} L ${f(r[6])} `
-                 + `C ${f(r[5])} ${f(r[4])} ${f(r[3])} C ${f(r[2])} ${f(r[1])} ${f(r[0])}`;
-        }
-
-        component Edge: ShapePath {
-            fillColor: "transparent"
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { path: bubble.path }
-        }
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer   // bordes suaves sin gastar en antialias
-            // Cristal: oscuro arriba, cian hacia el borde, que es donde está "el agua"
-            ShapePath {
-                strokeWidth: -1
-                fillGradient: LinearGradient {
-                    x1: 0; x2: 0; y1: bubble.topY; y2: bubble.height
-                    GradientStop { position: 0.0;  color: "#a603101c" }
-                    GradientStop { position: 0.55; color: "#a603101c" }
-                    GradientStop { position: 0.88; color: "#b3004a60" }
-                    GradientStop { position: 1.0;  color: "#cc0090b4" }
-                }
-                PathSvg { path: bubble.path }
-            }
-            // Halo (dos trazos anchos y tenues) y borde neón
-            Edge { strokeWidth: 7; strokeColor: "#1400f2fe" }
-            Edge { strokeWidth: 3; strokeColor: "#4000f2fe" }
-            Edge { strokeWidth: 1.2; strokeColor: "#d900f2fe" }
-            // Brillo de burbuja en la esquina de arriba a la izquierda
-            ShapePath {
-                fillColor: "transparent"
-                strokeWidth: 2.5
-                strokeColor: Qt.rgba(1, 1, 1, 0.5 * bubble.q)
-                capStyle: ShapePath.RoundCap
-                startX: bubble.cx - bubble.w / 2 + 8; startY: bubble.topY + 50
-                PathQuad {
-                    x: bubble.cx - bubble.w / 2 + 50; y: bubble.topY + 8
-                    controlX: bubble.cx - bubble.w / 2 + 11; controlY: bubble.topY + 11
-                }
-            }
-        }
+        open: menu.shown
+        closing: closeTimer.running
+        animate: menu.animate
 
         // ====================================================
         // CONTENIDO: viaja con la parte de arriba y aparece cuando ya cabe
@@ -155,7 +58,7 @@ PanelWindow {
             y: bubble.topY + 20
             width: 474
             height: bubble.bodyH - 38
-            opacity: Math.max(0, Math.min(1, (bubble.rise - bubble.bodyH * 0.7) / (bubble.bodyH * 0.3)))
+            opacity: bubble.reveal
             visible: opacity > 0
 
             MouseArea { anchors.fill: parent }   // los clics dentro no cierran

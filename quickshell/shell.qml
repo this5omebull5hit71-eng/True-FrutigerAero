@@ -437,7 +437,6 @@ PanelWindow {
         NotifPanel {
             store: notifs
             now: sysClock.date
-            barWindow: root
             animate: root.ambientMotion
             centerX: bellMouse.mapToItem(null, bellMouse.width / 2, 0).x
             onFinished: Qt.callLater(() => notifLoader.active = false)

@@ -61,7 +61,7 @@ Responde en español.
 
 ## Burbuja: buscador de apps y portapapeles (quickshell/BubbleMenu.qml)
 - Pedido por el usuario: sube desde el borde de abajo como una burbuja a punto de despegarse, pero queda pegada por un cuello. No cambiarla por un deslizamiento ni un popin.
-- Toda la forma sale de `rise` (lo que ha subido): hasta `bodyH` es una cúpula; lo que sobra estira el cuello. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `belly` (panza) y `spring/damping` (rebote).
+- La forma está en `BubbleShape.qml`, compartida con las notificaciones; un cambio ahí afecta a las tres. Toda sale de `rise` (lo que ha subido): hasta `bodyH` es una cúpula; lo que sobra estira el cuello. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `belly` (panza) y `spring/damping` (rebote).
 - `AppMenu.qml` (Super+D, `quickshell:apps`): ordena por uso (`Quickshell.statePath("apps.json")`, copiado de rofi la primera vez). `ClipMenu.qml` (Super+Shift+V, `quickshell:clipboard`): cliphist; el texto va siempre como argumento, nunca dentro del comando.
 - En reposo no gasta nada extra. No usar `count` como `id` dentro de una lista: tapa el `count` del ListView.
 - Para probar el portapapeles, poner `cliphist` y `wl-copy` falsos en el PATH y no capturar el real.
@@ -109,10 +109,10 @@ Responde en español.
 - Muelles compartidos: `Gota.qml` (paneles; misma física que la curva `gota` de Hyprland, valores / 62.5) y `Gotita.qml` (piezas pequeñas, más rebote). Usarlos en todo lo nuevo; al cerrar, `InOutCubic` de 180 ms sin rebote.
 - `MediaPanel.qml`: clic izquierdo en la cápsula central (clic derecho = título dentro de la cápsula). Carátula, progreso con salto y botones por MPRIS. `LazyLoader`: cerrado no existe.
 - `CalendarPanel.qml`: clic en la fecha. Semana desde el lunes, nombres en español (`Qt.locale("es_ES")`).
-- `DropPanel.qml` (pedido por el usuario: "como una burbuja"): base del reproductor. Gota que cuelga de la cápsula central por un cuello; hermana de `BubbleMenu.qml`. Todo sale de `fall`. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `shoulder`/`corner` (redondeces) y `spring/damping` (rebote). `mouth` no debe pasar de la parte recta de la cápsula (98). Se usa igual que `GlassPanel`, así que el calendario y los avisos podrían pasar a gota cambiando la base y `mouth`.
+- `DropPanel.qml` (pedido por el usuario: "como una burbuja"): base del reproductor. Gota que cuelga de la cápsula central por un cuello; hermana de `BubbleMenu.qml`. Todo sale de `fall`. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `shoulder`/`corner` (redondeces) y `spring/damping` (rebote). `mouth` no debe pasar de la parte recta de la cápsula (98). Se usa igual que `GlassPanel`, así que el calendario podría pasar a gota cambiando la base y `mouth`.
 - Unión cápsula-gota sin corte (pedida por el usuario): `MouthGlow.qml`, dentro de la cápsula y detrás de las barras, sube el color del cuello (`water` en DropPanel) apagándose. No pintarlo en la ventana de la gota: su blur borra lo que haya debajo en la barra.
 - El borde también va fundido: el blur borra la línea de la cápsula bajo la gota, así que `DropPanel` la copia (`rim`) y `shaders/mouth.frag` enciende poco a poco su propio contorno. Por eso la capa es `quickshell-drop`, con `ignore_alpha = 0.3` (con 0.1 los halos activan el blur y sale un escalón). Para revisarlo, ampliar con el ratón encima de la cápsula, que es como lo ve el usuario.
-- `GlassPanel.qml`: base del calendario y del historial de avisos (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
+- `GlassPanel.qml`: base del calendario (ventana, marco, animación, cierre). Capa `quickshell-panel`. Su `mask` lleva medidas fijas: con `item: panel` los clics atravesaban el panel.
 - Sin música: un reproductor MPRIS falso por D-Bus (`org.mpris.MediaPlayer2.prueba`) permite probar botones y progreso.
 - Probar: `quickshell ipc call bar media` y `... bar calendar` (alternan). Una captura no basta: hay que comprobar los clics de verdad (p. ej. con `zwlr_virtual_pointer_v1`). Los textos del reproductor van en `Text.PlainText`: los pone la web.
 
@@ -136,8 +136,9 @@ Responde en español.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
 
 ## Notificaciones (quickshell/Notif*.qml)
-- `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial, sobre GlassPanel), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.
+- `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.
 - Todo en cian; los urgentes en rojo suave y no caducan. En modo gaming no salta ninguno: van al historial.
+- Gota que cae (idea del usuario): al pulsar la campana, `FallingDrop.qml` suelta una gota que se despega, cae al fondo y salpica; al tocar, sube la burbuja (`BubbleShape`) con los avisos. Todo sale de un reloj (`t`, en segundos): no encadenar animaciones. Ajustes: `size`, `reach` (cuánto se estira), `tForm`, `tFall`. El cuello usa `shaders/mouth.frag` para no marcar un corte en la cápsula. Capa `quickshell-drop`. En modo gaming no hay gota: la burbuja aparece sin más.
 - dunst está enmascarado (`systemctl --user mask --now dunst.service`): si no, D-Bus lo arranca solo y le quita el puesto a Quickshell. Hay que repetirlo en una instalación nueva. Volver a dunst: `unmask` y quitar `NotifStore` de shell.qml.
 - Seguridad: los textos van en `PlainText` y solo se cargan imágenes locales; un aviso nunca descarga nada. `expireTimeout` llega en milisegundos.
 - Probar clics en un workspace vacío (8): si la zona de clic falla, atraviesan a la ventana de debajo.

@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// PANEL DE CRISTAL que cae de la barra. Es la base de MediaPanel y CalendarPanel:
+// PANEL DE CRISTAL que cae de la barra. Es la base de CalendarPanel:
 // aquí están la ventana, el marco, la animación "gota" y la forma de cerrarse
 // (Esc, clic fuera u otro clic donde se abrió). Lo que pongas dentro es el contenido.
 PanelWindow {
