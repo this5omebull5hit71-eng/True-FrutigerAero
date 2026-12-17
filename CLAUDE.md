@@ -40,7 +40,7 @@ Responde en español.
 - `mediaCapsule` (centro) va fuera del `RowLayout`, con `anchors.centerIn: parent`, para quedar centrada en la pantalla aunque los lados midan distinto.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`, salvo los de la derecha.
-- Iconos de la derecha (volumen, brillo, red, campana, apagado): `OrbIcon.qml`, burbuja de cristal con dibujo propio (estilo A, elegido por el usuario; brillo pequeño, como lo pidió). Con el ratón encima tiembla la burbuja y el dibujo hace su gesto (ondas, sol que gira, rayas del WiFi por turnos, campana, círculo que se dibuja). Los relojes solo corren con el ratón encima: en reposo no gasta; encima, ~6 puntos. Muestra silencio, señal, cable y no molestar con `level` y `off`.
+- Iconos de la derecha (volumen, brillo, red, campana, apagado): `OrbIcon.qml`, burbuja de cristal con dibujo propio (estilo A, elegido por el usuario; brillo pequeño, como lo pidió). Con el ratón encima tiembla la burbuja y el dibujo hace su gesto (ondas, sol que gira, rayas del WiFi por turnos, campana, círculo que se dibuja). Los relojes solo corren con el ratón encima: en reposo no gasta; encima, ~6 puntos. Muestra silencio, señal, cable y no molestar con `level` y `off`. Opción 3 del usuario: burbujas de 30 px con un aro de nivel (`ring`, volumen, brillo y señal; va hasta el valor con un muelle) y el dato exacto (`tip`) en una pastillita bajo la barra solo con el ratón encima (`PopupWindow` en un `LazyLoader`, deja pasar los clics). Ya no hay texto fijo en la barra.
 - Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
 - Icono de IA personal (`aiCapsule`, a la izquierda de los workspaces; dibujo en `quickshell/assets/ai-mask.svg`): solo visual por ahora. El usuario quiere convertirlo en su IA personal más adelante; los pasos están en un TODO en el QML.
 - Visualizador (`Visualizer.qml` + `shaders/cava.frag`, pedido por el usuario: más grande, centrado y ligero): 28 barras en espejo, graves en el centro. Un solo shader las pinta y suaviza entre dato y dato. Ajustes: `side` (barras por lado, máx. 16), `barW`, `gap`, `rate`.
@@ -49,7 +49,7 @@ Responde en español.
   - cava va con `exec setpriv --pdeathsig TERM ...` para que no queden huérfanos al reiniciar Quickshell.
   - Probar sin que suene: `pactl load-module module-null-sink sink_name=prueba`, `source=prueba` en lugar de `auto` y `paplay --device=prueba`.
 - Reloj: real (`SystemClock`, precisión de minutos).
-- Volumen: real (Quickshell.Services.Pipewire, `root.volText`).
+- Volumen: real (Quickshell.Services.Pipewire, `root.volText`, que sale en la pastillita del icono).
 - Brillo: real (`root.briPct`). Se lee con `FileView` vigilando `/sys/class/backlight/intel_backlight/brightness` (sin sondeo) y se cambia con scroll sobre el icono → `brightnessctl` (un proceso a la vez). 120 de delta = 5 %; mínimo `briMin` = 5 %.
 - WiFi: real (Quickshell.Networking, `root.netText`; muestra "ETH" si hay cable).
 - Canción: real (Quickshell.Services.Mpris, `root.trackText`; el reproductor que suena; si ninguno suena, el último que sonó).

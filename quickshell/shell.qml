@@ -901,14 +901,8 @@ PanelWindow {
                             animate: root.ambientMotion
                             level: Math.max(0, root.volPct) / 100
                             off: root.volMuted || root.volPct === 0
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.volText
-                            color: "#e6faff"
-                            font.bold: true
-                            font.pixelSize: 12
-                            font.family: root.fontFam
+                            ring: true
+                            tip: root.volMuted ? "Silencio" : root.volText
                         }
                     }
                 }
@@ -935,14 +929,8 @@ PanelWindow {
                             hover: briMouse.containsMouse
                             animate: root.ambientMotion
                             level: Math.max(0, root.briPct) / 100
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.briPct + "%"
-                            color: "#e6faff"
-                            font.bold: true
-                            font.pixelSize: 12
-                            font.family: root.fontFam
+                            ring: true
+                            tip: root.briPct + "%"
                         }
                     }
                 }
@@ -968,16 +956,8 @@ PanelWindow {
                             animate: root.ambientMotion
                             level: root.wifiNet ? root.wifiNet.signalStrength : 0
                             off: !root.wiredUp && (!Networking.wifiEnabled || !root.wifiNet)
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.netText
-                            width: Math.min(implicitWidth, 120)
-                            elide: Text.ElideRight
-                            color: "#e6faff"
-                            font.bold: true
-                            font.pixelSize: 12
-                            font.family: root.fontFam
+                            ring: !root.wiredUp
+                            tip: root.wifiNet && !root.wiredUp ? root.netText + "  " + Math.round(root.wifiNet.signalStrength * 100) + "%" : root.netText
                         }
                     }
                 }
@@ -1002,11 +982,12 @@ PanelWindow {
                         hover: bellMouse.containsMouse
                         animate: root.ambientMotion
                         off: notifs.dnd
+                        tip: notifs.dnd ? "No molestar" : notifs.unread > 0 ? notifs.unread + (notifs.unread === 1 ? " aviso" : " avisos") : "Sin avisos"
                     }
                     // Puntito LED: hay avisos sin ver
                     Rectangle {
                         visible: notifs.unread > 0
-                        x: parent.width - 6; y: 7
+                        x: parent.width - 9; y: 5
                         width: 6; height: 6; radius: 3
                         color: "#ffffff"
                         Halo { spread: 1; border.color: "#e600f2fe" }
@@ -1092,6 +1073,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 kind: "power"
                 size: 30
+                tip: "Apagar"
                 hover: powerMouse.containsMouse
                 animate: root.ambientMotion
             }

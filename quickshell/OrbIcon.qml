@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Shapes
+import Quickshell
 
 // ICONO EN BURBUJA (estilo A, elegido por el usuario): una burbujita de cristal con un
 // dibujo propio dentro. Con el ratón encima, la burbuja tiembla como gelatina y el dibujo
 // hace su gesto: el volumen suelta ondas, el sol gira, el WiFi se enciende por rayas, la
 // campana suena y el círculo de apagado se dibuja. En reposo está quieto y no gasta.
+// Alrededor, un aro que se llena con el nivel (volumen, brillo, señal) y, al pasar el
+// ratón, el dato exacto en una pastillita debajo de la barra (opción 3 del usuario).
 Item {
     id: orb
 
@@ -13,9 +16,11 @@ Item {
     property bool animate: true  // false en modo gaming
     property real level: 1       // volumen o señal, de 0 a 1
     property bool off: false     // silencio, WiFi apagado, no molestar
-    property real size: 26
+    property real size: 30       // la burbuja; con aro, la pieza mide size + 8
+    property bool ring: false    // aro de nivel alrededor
+    property string tip: ""      // texto que sale debajo al pasar el ratón
 
-    implicitWidth: size; implicitHeight: size
+    implicitWidth: size + 8; implicitHeight: size + 8
     readonly property color ink: hover ? "#ffffff" : (off ? "#806fb4c8" : "#00f2fe")
 
     // ---- Relojes: solo corren con el ratón encima ----
@@ -30,11 +35,35 @@ Item {
     NumberAnimation { id: jelly; target: orb; property: "j"; from: 0; to: 1; duration: 650 }
     readonly property real wob: 0.2 * Math.exp(-5 * j) * Math.sin(j * 19)
 
+    // ---- El aro: se llena con el nivel y, cuando cambia, va hasta él con un muelle ----
+    property real shown: level
+    Behavior on shown { enabled: orb.animate; SpringAnimation { spring: 3; damping: 0.28; epsilon: 0.002 } }
+    Shape {
+        anchors.fill: parent
+        visible: orb.ring
+        preferredRendererType: Shape.CurveRenderer
+        component Arc: ShapePath {
+            property real part: 1
+            fillColor: "transparent"
+            strokeWidth: 2.4
+            capStyle: ShapePath.RoundCap
+            PathAngleArc {
+                centerX: orb.width / 2; centerY: orb.height / 2
+                radiusX: orb.width / 2 - 1.6; radiusY: radiusX
+                startAngle: -90; sweepAngle: 360 * Math.max(0.001, Math.min(1, part))
+            }
+        }
+        Arc { strokeColor: "#cc0f4a60" }                                  // carril
+        Arc { strokeColor: "#4000f2fe"; strokeWidth: 5; part: orb.shown } // halo
+        Arc { strokeColor: orb.off ? "#806fb4c8" : (orb.hover ? "#bffcff" : "#00f2fe"); part: orb.shown }
+    }
+
     // ---- La burbuja ----
     Rectangle {
-        anchors.fill: parent
+        width: orb.size; height: orb.size
+        anchors.centerIn: parent
         radius: width / 2
-        transform: Scale { origin.x: orb.size / 2; origin.y: orb.size / 2; xScale: 1 + orb.wob; yScale: 1 - orb.wob }
+        transform: Scale { origin.x: width / 2; origin.y: height / 2; xScale: 1 + orb.wob; yScale: 1 - orb.wob }
         border.width: 1
         border.color: orb.hover ? "#e6bffcff" : "#a65fe8f8"
         gradient: Gradient {
@@ -44,7 +73,7 @@ Item {
         }
         // Brillo: un óvalo pequeño arriba a la izquierda
         Rectangle {
-            x: parent.width * 0.27; y: parent.height * 0.1
+            x: parent.width * 0.28; y: parent.height * 0.1
             width: parent.width * 0.26; height: parent.height * 0.11
             radius: height / 2
             rotation: -18
@@ -123,8 +152,54 @@ Item {
             readonly property real len: (1.6 + 1.4 * orb.level) * k
             width: 2.2 * k; height: len; radius: width / 2
             color: orb.ink
-            x: orb.size / 2 - width / 2; y: orb.size / 2 - 9.6 * k
+            x: orb.width / 2 - width / 2; y: orb.height / 2 - 9.6 * k
             transform: Rotation { origin.x: 1.1 * k; origin.y: 9.6 * k; angle: index * 45 + orb.p * 90 }
+        }
+    }
+
+    // ---- El dato, debajo de la barra, solo con el ratón encima ----
+    LazyLoader {
+        active: orb.hover && orb.tip !== ""
+        PopupWindow {
+            anchor.item: orb
+            anchor.rect: Qt.rect(orb.width / 2 - width / 2, orb.height + 6, width, height)
+            implicitWidth: pill.width + 16
+            implicitHeight: pill.height + 14
+            color: "transparent"
+            mask: Region {}          // solo se mira: los clics pasan
+            visible: true
+            Rectangle {
+                id: pill
+                property real k: orb.animate ? 0 : 1      // 0 = escondida en la burbuja, 1 = fuera
+                Component.onCompleted: k = 1
+                Behavior on k { enabled: orb.animate; Gotita {} }
+                x: 8; y: 4
+                width: label.implicitWidth + 20; height: 22; radius: 11
+                transformOrigin: Item.Top
+                scale: 0.5 + 0.5 * k
+                opacity: Math.min(1, k * 1.5)
+                border.width: 1
+                border.color: "#bf00f2fe"
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#f2062a3a" }
+                    GradientStop { position: 1.0; color: "#f20a5a74" }
+                }
+                Rectangle {   // halo
+                    anchors { fill: parent; margins: -2 }
+                    radius: 13; color: "transparent"
+                    border.width: 1; border.color: "#3300f2fe"
+                }
+                Text {
+                    id: label
+                    anchors.centerIn: parent
+                    text: orb.tip
+                    textFormat: Text.PlainText   // el nombre del WiFi viene de fuera
+                    color: "#e6faff"
+                    font.bold: true
+                    font.pixelSize: 12
+                    font.family: "JetBrainsMono Nerd Font"
+                }
+            }
         }
     }
 }
