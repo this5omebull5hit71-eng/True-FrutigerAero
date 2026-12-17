@@ -19,6 +19,7 @@ Responde en español.
 - `wlogout/` → menú de apagado antiguo, **sin uso** (lo sustituye la pradera, `quickshell/Meadow.qml`; queda de reserva).
 - `hypr/hyprlock.conf` → pantalla de bloqueo (formato `.conf`, no Lua). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
+  - waywallen arranca con `--no-ui` (Startup.lua): pone el fondo sin abrir su ventana. El usuario no quiere que la app se abra sola; para elegir otro fondo, abrirla a mano.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
 - `zsh/.zshrc`
 

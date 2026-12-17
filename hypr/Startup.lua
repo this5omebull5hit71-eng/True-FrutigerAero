@@ -1,7 +1,8 @@
 hl.on("hyprland.start", function ()
     hl.exec_cmd("quickshell")
     hl.exec_cmd("waywallen-layer-shell --socket " .. os.getenv("XDG_RUNTIME_DIR") .. "/waywallen/display.sock")
-    hl.exec_cmd("flatpak run org.waywallen.waywallen")
+    -- Fondo animado sin abrir la ventana de la app (--no-ui); la app se abre a mano desde el menú
+    hl.exec_cmd("flatpak run org.waywallen.waywallen --no-ui")
 
     -- Apps GTK (mezclador, selector de archivos, apps de GNOME): oscuras, con el cursor y la
     -- fuente del rice. Los colores cian están en gtk/. "prefer-dark" también avisa a las webs.
