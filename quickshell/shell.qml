@@ -308,6 +308,23 @@ PanelWindow {
         return o;
     }
 
+    // Apps abiertas en cada workspace: { número: [nombre de la app, ...] }, sin repetir.
+    property var wsApps: {
+        const o = {};
+        for (const ws of Hyprland.workspaces.values) {
+            const ids = ws.toplevels.values.map(t => t.wayland ? t.wayland.appId : "");
+            o[ws.id] = ids.filter((id, i) => id && ids.indexOf(id) === i);
+        }
+        return o;
+    }
+    // Las terminales que abre la barra no tienen ficha de app: se les presta un icono
+    readonly property var appIcons: ({ "barra-btop": "btop", "barra-nmtui": "network-wireless" })
+    function appIcon(appId) {
+        // Leer la lista hace que esto se repita cuando termina de cargar (al arrancar está vacía)
+        const e = DesktopEntries.applications.values.length > 0 ? DesktopEntries.heuristicLookup(appId) : null;
+        return Quickshell.iconPath(appIcons[appId] ?? (e ? e.icon : appId.toLowerCase()), true);
+    }
+
     // ========================================================
     // MENÚ DE ATAJOS (Super + H) — el dibujo está en KeysMenu.qml
     // Solo existe mientras está abierto: cerrado no gasta memoria ni CPU.
@@ -712,8 +729,18 @@ PanelWindow {
                         Behavior on hoverGrow { enabled: root.ambientMotion; Gotita {} }
 
                         implicitWidth: 27 + 31 * near + 6 * hoverGrow
-                        implicitHeight: 28
-                        radius: 14
+                        implicitHeight: 36
+                        radius: 13
+
+                        // Qué hay debajo del número: a 1 o 2 puestos de la gota, los iconos de sus
+                        // apps; más lejos, un punto; bajo la gota, nada. Se funden al viajar ella.
+                        readonly property real gap: Math.abs(index - (wsDrop.headL + wsDrop.headR) / 2)
+                        readonly property var apps: root.wsApps[modelData] ?? []
+                        property real filled: isOccupied ? 1 : 0
+                        Behavior on filled { enabled: root.ambientMotion; NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+                        readonly property real showIcons: filled * (1 - near) * Math.max(0, Math.min(1, 3 - gap))
+                        readonly property real showDot: filled * (1 - near) * Math.max(0, Math.min(1, gap - 2))
+                        readonly property real lift: 8 * showIcons + 3 * showDot   // el número sube para hacer sitio
 
                         // Flotación continua del número activo (se apaga en modo gaming).
                         // RENDIMIENTO: al ser infinita, redibuja la barra en cada frame.
@@ -739,7 +766,7 @@ PanelWindow {
                         // Sombra del número activo
                         Text {
                             anchors.centerIn: parent
-                            anchors.verticalCenterOffset: 1 + wsBtn.floatY
+                            anchors.verticalCenterOffset: 1 + wsBtn.floatY - wsBtn.lift
                             text: wsBtn.modelData
                             color: "#66003a5c"
                             font.weight: Font.ExtraBold
@@ -754,7 +781,7 @@ PanelWindow {
                         Text {
                             id: textMain
                             anchors.centerIn: parent
-                            anchors.verticalCenterOffset: wsBtn.floatY - (wsBtn.isOccupied && !wsBtn.isActive ? 2 : 0)
+                            anchors.verticalCenterOffset: wsBtn.floatY - wsBtn.lift
                             text: wsBtn.modelData
                             color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#e6faff" : (wsBtn.isOccupied ? "#d4f6ff" : "#6fb4c8"))
                             font.weight: Font.ExtraBold
@@ -764,15 +791,58 @@ PanelWindow {
                             Behavior on color { enabled: root.ambientMotion; ColorAnimation { duration: 200 } }
                         }
 
-                        // Puntito LED: el workspace tiene ventanas abiertas
+                        // Punto LED: hay algo abierto, pero está lejos
                         Rectangle {
-                            visible: wsBtn.isOccupied && !wsBtn.isActive
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 3
+                            visible: opacity > 0
+                            opacity: wsBtn.showDot
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: 8
                             width: 4; height: 4; radius: 2
                             color: "#bffcff"
                             Halo { spread: 1; border.color: "#9900f2fe" }
+                        }
+
+                        // Iconos: una app, uno; dos, juntas; tres o más, tres ventanitas apiladas
+                        Item {
+                            visible: opacity > 0
+                            opacity: wsBtn.showIcons
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: 9
+                            width: 28; height: 16
+                            scale: Math.max(0.8, Math.min(1, wsBtn.numSize / 15)) * (0.4 + 0.6 * opacity)
+
+                            Row {
+                                visible: wsBtn.apps.length < 3
+                                anchors.centerIn: parent
+                                spacing: 1
+                                Repeater {
+                                    model: ScriptModel { values: wsBtn.apps.slice(0, 2) }
+                                    Item {
+                                        id: appSlot
+                                        required property string modelData
+                                        readonly property string src: root.appIcon(modelData)
+                                        width: wsBtn.apps.length > 1 ? 13.5 : 16; height: width
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        Image {
+                                            anchors.fill: parent
+                                            source: appSlot.src
+                                            sourceSize: Qt.size(48, 48)   // grande y encogida: nítida
+                                            mipmap: true
+                                            asynchronous: true
+                                        }
+                                        // App sin icono: una ventanita
+                                        MiniWindow { visible: appSlot.src === ""; anchors.centerIn: parent; width: 12; height: 10 }
+                                    }
+                                }
+                            }
+                            Item {
+                                visible: wsBtn.apps.length > 2
+                                anchors.centerIn: parent
+                                width: 19; height: 14
+                                MiniWindow { x: 8; y: 0; width: 11; height: 8; opacity: 0.55 }
+                                MiniWindow { x: 4; y: 3; width: 11; height: 8; opacity: 0.8 }
+                                MiniWindow { x: 0; y: 6; width: 11; height: 8 }
+                            }
                         }
 
                         MouseArea {
