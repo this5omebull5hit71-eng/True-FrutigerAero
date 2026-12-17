@@ -146,14 +146,16 @@ Responde en español.
   - Para otra app: pasar a `toggleApp/toggleTerm` el tercer dato, `root.midX(pieza)`. La ventana debe abrirse centrada.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
 
-## Menú de apagado "pradera" (quickshell/Meadow.qml)
-- Elegido por el usuario (idea 3 de cinco, "como en las imágenes cuando uno busca Frutiger"): aquí sí va el Frutiger Aero clásico, con cielo azul, sol con rayos y destellos, nubes, burbujas de jabón y colinas verdes brillantes con margaritas. No pasarlo a cristal oscuro y cian.
-- Cinco briznas con una gota de rocío colgando = Bloquear, Cerrar sesión, Suspender, Reiniciar y Apagar (`actions`). Dentro de la gota se ve la pradera del revés (`shaders/dew.frag`, que lee una foto quieta de la escena: `mirrorTex`).
+## Menú de apagado "pradera de noche" (quickshell/Meadow.qml)
+- Elegido por el usuario (idea 3 de cinco). Lo quiere Frutiger Aero **realista, no de dibujo, y de noche**, por el modo oscuro; dio dos láminas de referencia: una pradera Aero de día y una noche con luna, planeta, ciudad y burbujas. No volver a dibujos planos ni a cielo de día.
+- La escena la pinta `shaders/night.frag` **una sola vez** y queda como foto (`ShaderEffectSource` con `live: false`): `part` 0 = cielo con nubes, estrellas, luna, planeta transparente, ciudad con ventanas y lago que lo refleja; `part` 1 = colinas con hierba plateada por la luna y flores que brillan. Posiciones en constantes al principio del shader (`HY` horizonte, `MOON`, `EARTH`).
+- Encima, piezas que se mueven: estrellas que titilan, una estrella fugaz cada 7 s, burbujas con borde cian, luciérnagas y una mariposa morpho azul (un ala en `butterfly.svg`, la otra reflejada).
+- Cinco briznas con una gota de rocío colgando = Bloquear, Cerrar sesión, Suspender, Reiniciar y Apagar (`actions`). Dentro de la gota se ve la escena del revés (`shaders/dew.frag` lee las dos fotos), con filo cian y el brillo de la luna. Etiquetas en cristal oscuro con letra cian, como la barra.
 - Con el ratón encima, la brizna pesa más y la gota crece. Al pulsar, la gota se suelta, cae (`gravity`), salpica en la hierba (`ground`) y entonces se hace la acción. La brizna da un latigazo.
 - Teclas L E U R S (como en wlogout), ← → y Enter. Para salir: Esc o clic en el cielo.
 - Todo sale de un reloj (`t`): las colinas suben con rebote, crecen las briznas y se forman las gotas. Ajustes: `dropR`, `tipX/tipY`, `fadeTime`.
-- Dibujos en `assets/pradera/`. Las colinas (`back.svg`, `front.svg`) salen de `crear.py`, con semilla fija. Las fuentes son Cantarell.
-- Abierto suma ~18 puntos de CPU; cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
+- Iconos y adornos en `assets/pradera/`. Las fuentes son Cantarell.
+- Abierto suma ~30 puntos de CPU (sobre todo las piezas que se mueven: `Repeater` de estrellas y luciérnagas); cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
 - Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
 ## Notificaciones (quickshell/Notif*.qml)

@@ -1,7 +1,7 @@
 #version 440
 // GOTA DE ROCÍO (Meadow.qml): una lente de agua colgando de una brizna.
 // Dentro se ve la pradera del revés y ampliada, como en una gota de verdad.
-// scene  = foto quieta del cielo y las colinas
+// sky, ground = fotos quietas del cielo y de las colinas (night.frag)
 // center = centro de la gota en esa foto (0..1); radius = su medio tamaño (0..1)
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -14,7 +14,14 @@ layout(std140, binding = 0) uniform buf {
     vec2 radius;
     float hover;
 };
-layout(binding = 1) uniform sampler2D scene;
+layout(binding = 1) uniform sampler2D sky;
+layout(binding = 2) uniform sampler2D ground;
+
+vec3 scene(vec2 uv) {
+    uv = clamp(uv, 0.001, 0.999);
+    vec4 g = texture(ground, uv);
+    return texture(sky, uv).rgb * (1.0 - g.a) + g.rgb;
+}
 
 void main() {
     vec2 p = (qt_TexCoord0 - 0.5) * 2.0;           // -1..1
@@ -27,26 +34,26 @@ void main() {
 
     // Refracción: imagen invertida, con ojo de pez hacia el borde
     vec2 look = center - q * radius * (2.6 + 1.4 * r * r);
-    vec3 col = texture(scene, clamp(look, 0.001, 0.999)).rgb;
-    col = mix(col, vec3(0.86, 0.97, 1.0), 0.10);            // agua clara
-    col = (col - 0.5) * 1.08 + 0.5;                          // algo más de contraste
+    vec3 col = scene(look) * 1.35;                           // el agua junta la luz
+    col = mix(col, vec3(0.10, 0.25, 0.45), 0.18);            // agua de noche
 
-    // Borde: el agua se oscurece hacia azul y lleva un filo blanco
+    // Borde: el agua se oscurece hacia el azul de la noche
     float edge = smoothstep(0.5, 1.0, r);
-    col = mix(col, vec3(0.04, 0.33, 0.62), edge * 0.42);
-    col += smoothstep(0.84, 0.95, r) * smoothstep(1.0, 0.95, r) * 0.55;
+    col = mix(col, vec3(0.0, 0.08, 0.2), edge * 0.5);
+    // filo cian que brilla (se ve en la oscuridad)
+    col += vec3(0.25, 0.85, 1.0) * smoothstep(0.82, 0.95, r) * smoothstep(1.0, 0.95, r) * (0.55 + 0.45 * hover);
 
-    // Cáustica: luz que se concentra abajo a la derecha
+    // Cáustica: la luz de la luna se concentra abajo a la izquierda
     vec2 n = q / max(r, 0.001);
     float caus = smoothstep(0.45, 0.85, r) * smoothstep(1.0, 0.86, r)
-               * pow(max(dot(n, normalize(vec2(0.45, 0.9))), 0.0), 2.0);
-    col += vec3(0.95, 1.0, 0.85) * caus * 0.75;
+               * pow(max(dot(n, normalize(vec2(-0.45, 0.9))), 0.0), 2.0);
+    col += vec3(0.55, 0.85, 1.0) * caus * 0.55;
 
-    // Brillos del sol arriba a la izquierda
-    float spec = smoothstep(1.0, 0.15, length((q - vec2(-0.36, -0.44)) / vec2(0.30, 0.17)));
-    float dot2 = smoothstep(1.0, 0.3, length((q - vec2(0.38, -0.5)) / 0.07));
-    col += (spec * 0.95 + dot2 * 0.8);
+    // Brillos de la luna (está arriba a la derecha)
+    float spec = smoothstep(1.0, 0.15, length((q - vec2(0.36, -0.44)) / vec2(0.30, 0.17)));
+    float dot2 = smoothstep(1.0, 0.3, length((q - vec2(-0.38, -0.5)) / 0.07));
+    col += vec3(0.85, 0.92, 1.0) * (spec * 0.75 + dot2 * 0.8);
 
-    col *= 1.0 + 0.10 * hover;
+    col *= 1.0 + 0.25 * hover;
     fragColor = vec4(min(col, 1.0) * a, a) * qt_Opacity;
 }

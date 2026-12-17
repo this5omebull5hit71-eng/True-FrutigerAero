@@ -3,13 +3,15 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 
-// MENÚ DE APAGADO "PRADERA" (idea del usuario: Frutiger Aero clásico, sustituye a wlogout)
-//   Cielo azul con sol, nubes y burbujas; colinas verdes brillantes y cinco briznas de
-//   hierba con una gota de rocío colgando de la punta. Cada gota es un botón y dentro se
-//   ve la pradera del revés (shaders/dew.frag), como en una gota de verdad.
+// MENÚ DE APAGADO "PRADERA DE NOCHE" (idea del usuario: Frutiger Aero realista y de noche,
+//   sustituye a wlogout). La escena la pinta shaders/night.frag una sola vez (cielo con
+//   nubes, luna, un planeta transparente, ciudad, lago y colinas) y se guarda como foto:
+//   después no gasta. Encima se mueven estrellas, luciérnagas, burbujas y una mariposa.
+//   Cinco briznas de hierba con una gota de rocío colgando de la punta: cada gota es un
+//   botón y dentro se ve la pradera del revés (shaders/dew.frag), como en una gota de verdad.
 //   Al pulsar una, la gota se suelta, cae a la hierba, salpica y entonces se hace la acción.
 //   Teclas: L E U R S (como en wlogout), ← → y Enter, Esc o clic en el cielo para salir.
-//   Todo sale de un reloj (t, en segundos). Dibujos en assets/pradera (colinas: crear.py).
+//   Todo sale de un reloj (t, en segundos). Iconos y adornos en assets/pradera.
 //   Para probar sin apagar nada: QS_PRADERA_PRUEBA=1 quickshell (solo escribe la acción).
 PanelWindow {
     id: menu
@@ -107,22 +109,20 @@ PanelWindow {
     }
 
     // ========================================================
-    // FOTO QUIETA DE LA ESCENA: lo que se ve dentro de las gotas
+    // ESCENA PINTADA UNA VEZ (night.frag): cielo+lago y colinas, cada uno en su foto.
+    // Las fotos se ven en pantalla y también las leen las gotas.
     // ========================================================
-    Item {
-        id: mirror
+    ShaderEffect {
+        id: skyPaint
         width: menu.width; height: menu.height
-        Image { anchors.fill: parent; source: "assets/pradera/sky.svg"; sourceSize: Qt.size(683, 384) }
-        Image { anchors.fill: parent; source: "assets/pradera/back.svg"; sourceSize: Qt.size(683, 384) }
-        Image { anchors.fill: parent; source: "assets/pradera/front.svg"; sourceSize: Qt.size(683, 384) }
+        property real part: 0
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/night.frag.qsb")
     }
-    ShaderEffectSource {
-        id: mirrorTex
-        sourceItem: mirror
-        hideSource: true
-        live: false
-        visible: false
-        textureSize: Qt.size(683, 384)
+    ShaderEffect {
+        id: groundPaint
+        width: menu.width; height: menu.height
+        property real part: 1
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/night.frag.qsb")
     }
 
     // ========================================================
@@ -136,58 +136,127 @@ PanelWindow {
         // Clic en el cielo o la hierba = salir
         MouseArea { anchors.fill: parent; onClicked: menu.close() }
 
-        Image {
+        ShaderEffectSource {
+            id: skyTex
             anchors.fill: parent
-            source: "assets/pradera/sky.svg"
-            sourceSize: Qt.size(menu.width, menu.height)
-            opacity: menu.smooth(0, 0.35, menu.t)
+            sourceItem: skyPaint
+            hideSource: true
+            live: false
+            opacity: menu.smooth(0, 0.45, menu.t)
         }
-        // Rayos del sol, giran muy despacio
-        Image {
-            source: "assets/pradera/rays.svg"
-            width: 900 * menu.sx; height: width
-            x: 1110 * menu.sx - width / 2; y: 140 * menu.sy - height / 2
-            rotation: menu.t * 3
-            opacity: 0.8 * menu.smooth(0.15, 0.7, menu.t)
-        }
-        // Nubes que cruzan
+
+        // Estrellas que titilan
         Repeater {
-            model: [ { y: 70, s: 1.0, v: 14, o: 120 }, { y: 170, s: 0.62, v: 22, o: 760 }, { y: 120, s: 0.8, v: 10, o: 1300 } ]
-            Image {
-                required property var modelData
-                source: "assets/pradera/cloud.svg"
-                width: 320 * modelData.s * menu.sx; height: 130 * modelData.s * menu.sx
-                x: ((modelData.o + menu.t * modelData.v) % (menu.width + 400 * menu.sx)) - 330 * menu.sx
-                y: modelData.y * menu.sy - 30 * (1 - menu.backOut(0.1, 0.8, menu.t))
-                opacity: 0.95 * menu.smooth(0.15, 0.6, menu.t)
+            model: 18
+            Rectangle {
+                required property int index
+                readonly property real h1: (index * 0.6180339) % 1
+                readonly property real h2: (index * 0.7548776 + 0.3) % 1
+                width: (1.5 + 1.5 * ((index * 7) % 3) / 2) * menu.sx; height: width; radius: width / 2
+                x: h1 * menu.width
+                y: h2 * 330 * menu.sy
+                color: "#e8f4ff"
+                visible: Math.hypot(x - 1110 * menu.sx, y - 122 * menu.sy) > 90 * menu.sx
+                opacity: menu.smooth(0.3, 0.9, menu.t) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(menu.t * (1.3 + h1 * 2.5) + index * 2.1)))
             }
         }
-        // Burbujas de jabón que suben
+        // Estrella fugaz, cada 7 s
+        Item {
+            readonly property real u: ((menu.t + 4) % 7) / 0.9
+            visible: menu.animate && u < 1
+            x: (420 + 380 * u) * menu.sx
+            y: (40 + 150 * u) * menu.sy
+            rotation: 21.5
+            opacity: Math.sin(Math.PI * Math.min(u, 1))
+            Rectangle {
+                width: 140 * menu.sx; height: 2
+                x: -width; y: -1
+                radius: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#00bfe8ff" }
+                    GradientStop { position: 1; color: "#ffffffff" }
+                }
+            }
+            Rectangle { width: 4; height: 4; radius: 2; x: -2; y: -2; color: "#ffffff" }
+        }
+        // Burbujas que brillan: unas suben, dos flotan sobre el lago
         Repeater {
-            model: [ { x: 150, s: 46, v: 38, o: 0 }, { x: 1240, s: 30, v: 52, o: 300 }, { x: 590, s: 22, v: 44, o: 520 }, { x: 980, s: 38, v: 34, o: 140 } ]
+            model: [ { x: 150, s: 46, v: 30, o: 0 }, { x: 1250, s: 30, v: 40, o: 300 }, { x: 610, s: 22, v: 36, o: 520 }, { x: 990, s: 36, v: 26, o: 140 } ]
             Image {
                 required property var modelData
                 readonly property real span: menu.height + 120
                 readonly property real h: (modelData.o + menu.t * modelData.v) % span
                 source: "assets/pradera/bubble.svg"
+                sourceSize: Qt.size(128, 128)
                 width: modelData.s * menu.sx; height: width
                 x: modelData.x * menu.sx + 18 * Math.sin(menu.t * 0.9 + modelData.o)
                 y: menu.height - h
                 opacity: menu.smooth(0.4, 1.0, menu.t) * menu.smooth(0, 120, h) * (1 - menu.smooth(span - 200, span - 60, h))
             }
         }
-        // Colinas: suben desde abajo con rebote; al cerrar, se hunden
-        Image {
-            anchors.fill: parent
-            source: "assets/pradera/back.svg"
-            sourceSize: Qt.size(menu.width, menu.height)
-            transform: Translate { y: 160 * menu.sy * (1 - menu.backOut(0.05, 0.6, menu.t)) + 160 * menu.fade * menu.fade }
+        Repeater {
+            model: [ { x: 1190, y: 528, s: 74, p: 0 }, { x: 1268, y: 568, s: 50, p: 2 } ]
+            Image {
+                required property var modelData
+                source: "assets/pradera/bubble.svg"
+                sourceSize: Qt.size(128, 128)
+                width: modelData.s * menu.sx; height: width
+                x: modelData.x * menu.sx - width / 2
+                y: modelData.y * menu.sy - height / 2 + 5 * Math.sin(menu.t * 1.1 + modelData.p)
+                opacity: menu.smooth(0.6, 1.2, menu.t)
+            }
         }
-        Image {
+
+        // Colinas: suben desde abajo con rebote; al cerrar, se hunden
+        ShaderEffectSource {
+            id: groundTex
             anchors.fill: parent
-            source: "assets/pradera/front.svg"
-            sourceSize: Qt.size(menu.width, menu.height)
+            sourceItem: groundPaint
+            hideSource: true
+            live: false
             transform: Translate { y: 230 * menu.sy * (1 - menu.backOut(0.12, 0.7, menu.t)) + 260 * menu.fade * menu.fade }
+        }
+
+        // Luciérnagas sobre la hierba
+        Repeater {
+            model: 10
+            Image {
+                required property int index
+                readonly property real h1: (index * 0.6180339 + 0.1) % 1
+                readonly property real h2: (index * 0.4142135 + 0.5) % 1
+                source: "assets/pradera/firefly.svg"
+                sourceSize: Qt.size(48, 48)
+                width: (14 + 10 * h2) * menu.sx; height: width
+                x: h1 * menu.width + 34 * Math.sin(menu.t * (0.35 + 0.3 * h2) + index) - width / 2
+                y: (585 + 165 * h2) * menu.sy + 18 * Math.sin(menu.t * (0.5 + 0.4 * h1) + index * 1.7) - height / 2
+                opacity: menu.smooth(0.9, 1.6, menu.t) * (0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(menu.t * (1.1 + h1) + index * 3.3), 2))
+            }
+        }
+
+        // Mariposa azul que revolotea
+        Item {
+            id: butterfly
+            readonly property real k: menu.t * 0.11 + 0.3
+            x: (690 + 560 * Math.sin(k * 2.1)) * menu.sx
+            y: (470 + 110 * Math.sin(k * 3.3 + 1) + 14 * Math.sin(menu.t * 3)) * menu.sy
+            rotation: 12 * Math.cos(k * 2.1)
+            opacity: menu.smooth(1.4, 2.0, menu.t)
+            readonly property real flap: menu.animate ? 0.25 + 0.75 * Math.abs(Math.sin(menu.t * 8.5)) : 0.8
+            Image {
+                source: "assets/pradera/butterfly.svg"
+                sourceSize: Qt.size(64, 64)
+                width: 30 * menu.sx; height: width
+                x: 0; y: -height / 2
+                transform: Scale { xScale: butterfly.flap }
+            }
+            Image {
+                source: "assets/pradera/butterfly.svg"
+                sourceSize: Qt.size(64, 64)
+                width: 30 * menu.sx; height: width
+                x: 0; y: -height / 2
+                transform: Scale { xScale: -butterfly.flap }
+            }
         }
 
         // Briznas con su gota
@@ -229,18 +298,18 @@ PanelWindow {
                         strokeColor: "transparent"
                         fillGradient: LinearGradient {
                             x1: dew.bx - 20; y1: 0; x2: dew.tx; y2: 0
-                            GradientStop { position: 0; color: "#1c7f1a" }
-                            GradientStop { position: 0.5; color: "#43bf2b" }
-                            GradientStop { position: 1; color: "#a2f25a" }
+                            GradientStop { position: 0; color: "#03170f" }
+                            GradientStop { position: 0.5; color: "#08331f" }
+                            GradientStop { position: 1; color: "#1d5f4a" }
                         }
                         startX: dew.bx - 9; startY: dew.by
                         PathCubic { control1X: dew.bx - 16; control1Y: dew.ty + 150; control2X: dew.tx - 50; control2Y: dew.ty - 98; x: dew.tx; y: dew.ty }
                         PathCubic { control1X: dew.tx - 36; control1Y: dew.ty - 80; control2X: dew.bx + 4; control2Y: dew.ty + 160; x: dew.bx + 9; y: dew.by }
                     }
-                    // Reflejo de la brizna
+                    // Luz de luna en el borde de la brizna
                     ShapePath {
-                        strokeWidth: 1.6
-                        strokeColor: "#aaeaffc8"
+                        strokeWidth: 1.4
+                        strokeColor: "#b0a8dcff"
                         fillColor: "transparent"
                         capStyle: ShapePath.RoundCap
                         startX: dew.bx - 3; startY: dew.by - 40
@@ -260,7 +329,8 @@ PanelWindow {
 
                     ShaderEffect {
                         anchors.fill: parent
-                        property var scene: mirrorTex
+                        property var sky: skyTex
+                        property var ground: groundTex
                         property point center: Qt.point(dew.tx / menu.width, (drop.y + drop.height / 2) / menu.height)
                         property size radius: Qt.size(dew.rad / menu.width, 1.1 * dew.rad / menu.height)
                         property real hover: dew.hv
@@ -288,7 +358,7 @@ PanelWindow {
                         radius: width / 2
                         color: "transparent"
                         border.width: 2.5
-                        border.color: "#ffffff"
+                        border.color: "#bfeeff"
                         opacity: 0.9 * (1 - k)
                     }
                     Repeater {
@@ -301,7 +371,7 @@ PanelWindow {
                             width: 9 * menu.sx; height: width; radius: width / 2
                             x: Math.cos(ang) * v * s - width / 2
                             y: -Math.sin(ang) * v * s + 0.5 * 1800 * s * s - height / 2
-                            color: "#e8fbff"
+                            color: "#cfefff"
                             border.width: 1; border.color: "#ffffff"
                             opacity: 1 - menu.clamp01(s / 0.6)
                         }
@@ -329,13 +399,14 @@ PanelWindow {
                     id: pill
                     width: row.implicitWidth + 26; height: 28
                     radius: height / 2
+                    // Cristal oscuro con brillo arriba, como las cápsulas de la barra
                     border.width: 1
-                    border.color: "#ffffff"
+                    border.color: lit ? "#00f2fe" : "#8058c8e8"
                     gradient: Gradient {
-                        GradientStop { position: 0; color: lit ? "#ffffff" : "#f2fbff" }
-                        GradientStop { position: 0.5; color: lit ? "#d4f5ff" : "#c8ecfb" }
-                        GradientStop { position: 0.51; color: lit ? "#a6e6ff" : "#9fd8f2" }
-                        GradientStop { position: 1; color: lit ? "#d8f7ff" : "#c4eafa" }
+                        GradientStop { position: 0; color: lit ? "#e0245a80" : "#d0163a58" }
+                        GradientStop { position: 0.5; color: lit ? "#e0103850" : "#d00a2640" }
+                        GradientStop { position: 0.51; color: lit ? "#e0062638" : "#d0041828" }
+                        GradientStop { position: 1; color: lit ? "#e00e3a54" : "#d00a2438" }
                     }
                     Row {
                         id: row
@@ -343,17 +414,17 @@ PanelWindow {
                         spacing: 8
                         Text {
                             text: act.text
-                            color: "#0a4f9a"
+                            color: "#e2f8ff"
                             font.family: "Cantarell"; font.pixelSize: 14; font.weight: Font.Bold
                         }
                         Rectangle {
                             width: 18; height: 18; radius: 5
                             anchors.verticalCenter: parent.verticalCenter
-                            color: "#330a4f9a"
+                            color: "#3000f2fe"
                             Text {
                                 anchors.centerIn: parent
                                 text: act.key.toUpperCase()
-                                color: "#0a4f9a"
+                                color: "#7feaff"
                                 font.family: "Cantarell"; font.pixelSize: 11; font.weight: Font.Bold
                             }
                         }
@@ -381,8 +452,7 @@ PanelWindow {
         Text {
             anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
             text: "Esc para volver"
-            color: "#ffffff"
-            style: Text.Outline; styleColor: "#55105a20"
+            color: "#9fdcff"
             font.family: "Cantarell"; font.pixelSize: 13
             opacity: 0.85 * menu.smooth(1.2, 1.6, menu.t)
         }
