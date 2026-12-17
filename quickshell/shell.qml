@@ -458,7 +458,7 @@ PanelWindow {
             barWindow: root
             animate: root.ambientMotion
             centerX: clockPill.mapToItem(null, clockPill.width / 2, 0).x
-            mouth: clockPill.width / 2 - 8      // la cascada, tan ancha como la pastilla de la hora
+            mouth: clockPill.width / 2 - clockPill.radius   // la cascada sale solo del tramo recto del borde
             onFinished: Qt.callLater(() => calLoader.active = false)
         }
     }
@@ -1061,7 +1061,7 @@ PanelWindow {
                     id: clockPill
                     anchors.verticalCenter: parent.verticalCenter
                     implicitHeight: 30
-                    implicitWidth: clockText.implicitWidth + 40
+                    implicitWidth: clockText.implicitWidth + 58
                     radius: height / 2
 
                     readonly property var pool: calLoader.item   // el acuario abierto, o null
