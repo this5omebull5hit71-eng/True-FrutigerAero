@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3" viewBox="0 0 4 3">
-  <!-- Rayas de la pantalla de tubo (se repite en mosaico) -->
-  <rect y="2" width="4" height="1" fill="#000000" opacity="0.45"/>
-</svg>

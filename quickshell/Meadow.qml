@@ -40,8 +40,8 @@ PanelWindow {
     // ========================================================
     readonly property real dropR: 56          // medio ancho de cada gota
     readonly property var tipX: [263, 473, 683, 893, 1103]   // punta de cada brizna
-    readonly property var tipY: [338, 298, 278, 298, 338]
-    readonly property real ground: 702        // donde cae la gota
+    readonly property var tipY: [420, 392, 378, 392, 420]   // bajas: el árbol de la foto queda a la vista
+    readonly property real ground: 650        // donde cae la gota (en el lago)
     readonly property real gravity: 2600      // px/s²
     readonly property real fadeTime: 0.32     // s que tarda en irse
 
@@ -111,19 +111,28 @@ PanelWindow {
     }
 
     // ========================================================
-    // ESCENA PINTADA UNA VEZ (night.frag): cielo+lago y colinas, cada uno en su foto.
-    // Las fotos se ven en pantalla y también las leen las gotas.
+    // ESCENA PINTADA UNA VEZ (night.frag): la foto real pasada a noche, en dos capas
+    // (cielo y paisaje). Las capas se ven en pantalla y también las leen las gotas.
     // ========================================================
+    Image { id: photoImg; source: "assets/pradera/pradera.jpg"; visible: false }
+    Image { id: moonImg; source: "assets/pradera/luna.jpg"; sourceSize: Qt.size(256, 243); visible: false }
+    Image { id: earthImg; source: "assets/pradera/tierra.jpg"; sourceSize: Qt.size(640, 640); visible: false }
     ShaderEffect {
         id: skyPaint
         width: menu.width; height: menu.height
         property real part: 0
+        property var photo: photoImg
+        property var moon: moonImg
+        property var earth: earthImg
         fragmentShader: "file://" + Quickshell.shellPath("shaders/night.frag.qsb")
     }
     ShaderEffect {
         id: groundPaint
         width: menu.width; height: menu.height
         property real part: 1
+        property var photo: photoImg
+        property var moon: moonImg
+        property var earth: earthImg
         fragmentShader: "file://" + Quickshell.shellPath("shaders/night.frag.qsb")
     }
 
@@ -234,92 +243,33 @@ PanelWindow {
             anchors.fill: parent
             transform: Translate { y: menu.groundShift }
 
-            // Pantalla del televisor: encendida, con burbujas y rayas de tubo
-            Rectangle {
-                width: 72.8 * menu.sx; height: 57.2 * menu.sx
-                x: 710.5 * menu.sx - width / 2; y: 536 * menu.sy - height / 2
-                rotation: -9.74
-                radius: 9 * menu.sx
-                clip: true
-                opacity: 0.92 * menu.smooth(1.0, 1.5, menu.t) * (menu.animate ? 0.9 + 0.1 * Math.sin(menu.t * 23) * Math.sin(menu.t * 7) : 1)
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "#0b6a8c" }
-                    GradientStop { position: 0.6; color: "#06a7c4" }
-                    GradientStop { position: 1; color: "#0a4f78" }
-                }
-                // ola de luz que cruza la pantalla
-                Rectangle {
-                    width: parent.width * 1.6; height: parent.height * 0.5
-                    radius: height / 2
-                    x: -parent.width * 0.3 + parent.width * 0.25 * Math.sin(menu.t * 0.8)
-                    y: parent.height * (0.35 + 0.15 * Math.sin(menu.t * 0.6))
-                    rotation: -14
-                    color: "#4000f2fe"
-                }
-                Repeater {
-                    model: 3
-                    Rectangle {
-                        required property int index
-                        readonly property real u: ((menu.t * 0.35 + index / 3) % 1)
-                        width: (6 + 4 * index) * menu.sx; height: width; radius: width / 2
-                        x: parent.width * (0.25 + 0.25 * index) + 4 * Math.sin(menu.t * 2 + index)
-                        y: parent.height * (1.05 - 1.2 * u)
-                        color: "#30ffffff"
-                        border.width: 1; border.color: "#c0e8ffff"
-                    }
-                }
-                Image {
-                    anchors.fill: parent
-                    source: "assets/pradera/scanlines.svg"
-                    fillMode: Image.Tile
-                    opacity: 0.5
-                }
-                // brillo curvo del cristal del tubo
-                Rectangle {
-                    width: parent.width * 0.7; height: parent.height * 0.22
-                    x: parent.width * 0.08; y: parent.height * 0.08
-                    radius: height / 2
-                    color: "#26ffffff"
-                }
+            // Televisor de tubo tirado en la loma, lejos, con la pantalla encendida (shaders/tv.frag)
+            Image {
+                source: "assets/pradera/glow.svg"
+                width: 190 * menu.sx; height: 140 * menu.sx
+                x: 1240 * menu.sx - width / 2; y: 318 * menu.sy - height / 2
+                opacity: menu.smooth(1.0, 1.6, menu.t) * (menu.animate ? 0.85 + 0.15 * Math.sin(menu.t * 7) : 1)
+            }
+            ShaderEffect {
+                width: 68 * menu.sx; height: 83 * menu.sx
+                x: 1252 * menu.sx - width / 2; y: 322 * menu.sy - height / 2
+                rotation: 7
+                property var source: Image { source: "assets/pradera/tele.png"; visible: false }
+                property real time: menu.t
+                property real power: menu.smooth(1.0, 1.25, menu.t)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/tv.frag.qsb")
             }
 
-            // Búho en el árbol: dos ojos que brillan y parpadean
+            // Esferas de cristal flotando en el lago (dentro, la escena del revés)
             Repeater {
-                model: 2
-                Rectangle {
-                    required property int index
-                    width: 4.6 * menu.sx; height: width; radius: width / 2
-                    x: (1236 + 9 * index) * menu.sx - width / 2
-                    y: 430 * menu.sy - height / 2
-                    color: "#ffe27a"
-                    opacity: menu.smooth(1.6, 2.2, menu.t)
-                    transform: Scale {
-                        origin.y: 2.3 * menu.sx
-                        yScale: menu.animate && (menu.t % 5.3) > 5.1 ? 0.12 : 1
-                    }
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width * 3; height: width; radius: width / 2
-                        color: "#30ffd860"
-                    }
-                }
-            }
-
-            // Esferas de cristal apoyadas en la hierba (dentro, la escena del revés)
-            Repeater {
-                model: [ { x: 446, y: 666, r: 46 }, { x: 1176, y: 634, r: 34 }, { x: 1312, y: 684, r: 26 } ]
+                model: [ { x: 450, y: 676, r: 40, p: 0 }, { x: 1186, y: 664, r: 30, p: 1.7 }, { x: 1316, y: 686, r: 20, p: 3.1 } ]
                 Item {
                     required property var modelData
                     readonly property real rad: modelData.r * menu.sx
-                    x: modelData.x * menu.sx - rad; y: modelData.y * menu.sy - rad
+                    x: modelData.x * menu.sx - rad
+                    y: modelData.y * menu.sy - rad + 2.5 * Math.sin(menu.t * 1.2 + modelData.p)
                     width: 2 * rad; height: 2 * rad
                     opacity: menu.smooth(0.9, 1.4, menu.t)
-                    // sombra en la hierba
-                    Image {
-                        source: "assets/pradera/shadow.svg"
-                        width: parent.width * 1.5; height: parent.height * 0.32
-                        x: -parent.width * 0.25; y: parent.height * 0.82
-                    }
                     ShaderEffect {
                         anchors.fill: parent
                         property var sky: skyTex
@@ -345,12 +295,12 @@ PanelWindow {
                 sourceSize: Qt.size(48, 48)
                 width: (14 + 10 * h2) * menu.sx; height: width
                 x: h1 * menu.width + 34 * Math.sin(menu.t * (0.35 + 0.3 * h2) + index) - width / 2
-                y: (585 + 165 * h2) * menu.sy + 18 * Math.sin(menu.t * (0.5 + 0.4 * h1) + index * 1.7) - height / 2
+                y: (440 + 150 * h2) * menu.sy + 18 * Math.sin(menu.t * (0.5 + 0.4 * h1) + index * 1.7) - height / 2
                 opacity: menu.smooth(0.9, 1.6, menu.t) * (0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(menu.t * (1.1 + h1) + index * 3.3), 2))
             }
         }
 
-        // Bandada de mariposas morpho azules
+        // Bandada de mariposas morpho azules (foto real)
         Repeater {
             model: [ { a: 0.9, b: 0.7, p: 0, s: 1.0 }, { a: 0.7, b: 1.1, p: 1.3, s: 0.8 }, { a: 1.2, b: 0.8, p: 2.6, s: 0.9 },
                      { a: 0.8, b: 1.3, p: 3.9, s: 0.7 }, { a: 1.1, b: 0.6, p: 5.2, s: 0.85 }, { a: 0.6, b: 0.9, p: 0.7, s: 0.65 } ]
@@ -364,19 +314,23 @@ PanelWindow {
                 rotation: 14 * Math.cos(menu.t * modelData.a + modelData.p)
                 opacity: menu.smooth(1.4 + 0.1 * index, 2.0 + 0.1 * index, menu.t)
                 readonly property real flap: menu.animate ? 0.2 + 0.8 * Math.abs(Math.sin(menu.t * 8.5 + index * 1.9)) : 0.8
-                Image {
-                    source: "assets/pradera/butterfly.svg"
-                    sourceSize: Qt.size(64, 64)
-                    width: 28 * fly.modelData.s * menu.sx; height: width
-                    x: 0; y: -height / 2
-                    transform: Scale { xScale: fly.flap }
-                }
-                Image {
-                    source: "assets/pradera/butterfly.svg"
-                    sourceSize: Qt.size(64, 64)
-                    width: 28 * fly.modelData.s * menu.sx; height: width
-                    x: 0; y: -height / 2
-                    transform: Scale { xScale: -fly.flap }
+                // Cada ala es media foto (mariposa.png); el cuerpo queda en x = 0
+                readonly property real w: 46 * fly.modelData.s * menu.sx
+                Repeater {
+                    model: 2
+                    Item {
+                        required property int index
+                        width: fly.w / 2; height: fly.w * 0.9
+                        x: index === 0 ? 0 : -width; y: -height / 2
+                        clip: true
+                        transform: Scale { origin.x: index === 0 ? 0 : fly.w / 2; xScale: fly.flap }
+                        Image {
+                            source: "assets/pradera/mariposa.png"
+                            width: fly.w; height: fly.w * 0.9
+                            x: index === 0 ? -fly.w / 2 : 0
+                            opacity: 0.92
+                        }
+                    }
                 }
             }
         }
@@ -420,9 +374,9 @@ PanelWindow {
                         strokeColor: "transparent"
                         fillGradient: LinearGradient {
                             x1: dew.bx - 20; y1: 0; x2: dew.tx; y2: 0
-                            GradientStop { position: 0; color: "#03170f" }
-                            GradientStop { position: 0.5; color: "#08331f" }
-                            GradientStop { position: 1; color: "#1d5f4a" }
+                            GradientStop { position: 0; color: "#050f0d" }
+                            GradientStop { position: 0.5; color: "#10261f" }
+                            GradientStop { position: 1; color: "#2b4a40" }
                         }
                         startX: dew.bx - 9; startY: dew.by
                         PathCubic { control1X: dew.bx - 16; control1Y: dew.ty + 150; control2X: dew.tx - 50; control2Y: dew.ty - 98; x: dew.tx; y: dew.ty }
@@ -430,8 +384,8 @@ PanelWindow {
                     }
                     // Luz de luna en el borde de la brizna
                     ShapePath {
-                        strokeWidth: 1.4
-                        strokeColor: "#b0a8dcff"
+                        strokeWidth: 1
+                        strokeColor: "#5590c0cc"
                         fillColor: "transparent"
                         capStyle: ShapePath.RoundCap
                         startX: dew.bx - 3; startY: dew.by - 40
@@ -456,6 +410,7 @@ PanelWindow {
                         property point center: Qt.point(dew.tx / menu.width, (drop.y + drop.height / 2) / menu.height)
                         property size radius: Qt.size(dew.rad / menu.width, 1.1 * dew.rad / menu.height)
                         property real hover: dew.hv
+                        property real sphere: 0
                         fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
                     }
                     Image {

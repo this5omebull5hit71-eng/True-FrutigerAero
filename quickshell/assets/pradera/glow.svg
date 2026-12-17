@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Resplandor cian de la pantalla del televisor -->
+  <defs>
+    <radialGradient id="g" cx="32" cy="32" r="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#40e8ff" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#20b8e8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#1090d0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#g)"/>
+</svg>
