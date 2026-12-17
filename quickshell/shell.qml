@@ -1029,12 +1029,40 @@ PanelWindow {
                     implicitWidth: clockText.implicitWidth + 22
                     radius: height / 2
 
-                    color: clockMouse.containsMouse ? "#b3006a8c" : "#8c003c5a"
-                    border.color: clockMouse.containsMouse ? "#ffffff" : "#e600f2fe"
-                    border.width: 1
+                    readonly property var pool: calLoader.item   // el acuario abierto, o null
+                    color: clockMouse.containsMouse || pool ? "#b3006a8c" : "#8c003c5a"
 
-                    Halo { spread: 1; border.color: "#6600f2fe" }
-                    Halo { spread: 3; border.color: "#1a00f2fe" }
+                    // El agua que hay dentro, antes de salir por la rotura
+                    Rectangle {
+                        anchors { fill: parent; margins: 1 }
+                        radius: height / 2
+                        visible: clockPill.pool !== null
+                        opacity: clockPill.pool ? clockPill.pool.pour : 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.25; color: "#0014c8e6" }
+                            GradientStop { position: 1.0;  color: "#b314c8e6" }
+                        }
+                    }
+                    // Borde y halos, aparte del fondo: con el calendario abierto se parten por abajo
+                    Item {
+                        id: pillEdge
+                        anchors { fill: parent; margins: -4 }
+                        layer.enabled: clockPill.pool !== null
+                        layer.effect: ShaderEffect {
+                            property real gap: clockPill.pool ? clockPill.pool.gap : 0
+                            property size size: Qt.size(width, height)
+                            fragmentShader: "file://" + Quickshell.shellPath("shaders/gap.frag.qsb")
+                        }
+                        Rectangle {
+                            anchors { fill: parent; margins: 4 }
+                            radius: height / 2
+                            color: "transparent"
+                            border.width: 1
+                            border.color: clockPill.pool ? "#e6bfffff" : clockMouse.containsMouse ? "#ffffff" : "#e600f2fe"
+                            Halo { spread: 1; border.color: "#6600f2fe" }
+                            Halo { spread: 3; border.color: "#1a00f2fe" }
+                        }
+                    }
 
                     Text {
                         id: clockText

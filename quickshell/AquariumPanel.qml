@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// PANEL ACUARIO (idea del usuario): la cápsula de la barra se parte por abajo, cae una
+// PANEL ACUARIO (idea del usuario): la pastilla de la fecha y la cápsula se parten por abajo, cae una
 // cascada y el agua llena una pecera con peces, burbujas y un arrecife. Lo que pongas
 // dentro es el contenido: aparece a medida que sube el agua. Lo usa CalendarPanel.qml.
 // Todo sale de un reloj ("t", en segundos). Solo gasta mientras está abierto.
@@ -33,9 +33,11 @@ PanelWindow {
     readonly property color water: "#cc0590b0"
     readonly property real pour: split
     readonly property real neck: -14
+    readonly property real gap: 41 * split     // medio hueco en el borde de la pastilla (shell.qml)
 
     readonly property int pad: 14
     readonly property int above: 24     // la ventana tapa un poco la barra: ahí se dibujan las grietas
+    readonly property int pillUp: 5     // la pastilla de la fecha acaba 5 px más arriba que la cápsula
     readonly property int drop: 34      // de la cápsula al borde de la pecera
     readonly property int air: 16       // del borde al agua
     implicitWidth: panelWidth + pad * 2
@@ -103,6 +105,7 @@ PanelWindow {
         property size size: Qt.size(width, height)
         property vector4d tank: Qt.vector4d(win.pad, win.above + win.drop, win.panelWidth, win.panelHeight)
         property real lineY: win.above
+        property real pillY: win.above - win.pillUp
         property real cx: win.cx
         property real split: win.split
         property real front: win.front
@@ -177,7 +180,7 @@ PanelWindow {
 
     // ---- El crujido: grietas de luz y esquirlas de cristal que caen ----
     Item {
-        x: win.cx; y: win.above
+        x: win.cx; y: win.above - win.pillUp
         visible: win.animate && win.t < 1.2
         Shape {
             preferredRendererType: Shape.CurveRenderer

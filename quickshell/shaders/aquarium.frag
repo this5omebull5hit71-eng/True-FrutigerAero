@@ -11,6 +11,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     vec4 tank;        // pecera: x, y, ancho, alto
     float lineY;      // línea de abajo de la cápsula
+    float pillY;      // línea de abajo de la pastilla de la fecha
     float cx;         // centro de la cascada
     float split;      // 0-1: cuánto se ha abierto la cápsula
     float front;      // hasta dónde ha caído el agua
@@ -30,6 +31,16 @@ float noise(vec2 p) {
 vec4 over(vec4 under, vec3 c, float a) {   // pinta encima (color premultiplicado)
     a = clamp(a, 0.0, 1.0);
     return under * (1.0 - a) + vec4(c * a, a);
+}
+
+// Borde de cristal roto: recto en la bisagra (x = wide) y doblado hacia abajo en la punta (x = 0)
+float brokenEdge(float x, float y, float wide, float drop) {
+    if (x < -2.0 || x > wide + 3.0 || y < -3.0 || y > drop + 4.0) return 0.0;
+    float v = clamp(x / wide, 0.0, 1.0);
+    float slope = 2.0 * drop * (1.0 - v) / wide;
+    float d = abs(y - 0.5 - drop * (1.0 - v) * (1.0 - v)) / sqrt(1.0 + slope * slope);
+    float on = smoothstep(-1.0, 0.5, x) * smoothstep(wide + 3.0, wide - 2.0, x) * smoothstep(drop + 2.0, drop * 0.4, y);
+    return (smoothstep(1.4, 0.3, d) + 0.25 * exp(-d * 0.8)) * on;
 }
 
 const vec3 NEON = vec3(0.0, 0.95, 1.0);
@@ -104,18 +115,19 @@ void main() {
     float gl = smoothstep(1.6, 0.2, abs(p.x - tank.x - 8.0)) * smoothstep(0.0, 60.0, p.y - tank.y - 30.0) * smoothstep(0.0, 70.0, tank.y + 170.0 - p.y);
     o = over(o, vec3(1.0), gl * 0.45 * glass);
 
-    // ---- La cápsula, partida: los dos bordes rotos se doblan hacia abajo ----
-    float y = p.y - lineY;
+    // ---- Dos cristales partidos, uno tras otro: la pastilla de la fecha y la cápsula ----
+    float y = p.y - pillY;                          // 0 = línea de abajo de la pastilla
+    float y2 = p.y - lineY;                         // 0 = línea de abajo de la cápsula
     float ax = abs(dx);
-    float hw = 30.0 * split;                        // medio ancho de la abertura
-    float lip = 9.0 * split;                        // lo que cuelga cada borde
-    float v = clamp((ax - hw) / 13.0, 0.0, 1.0);    // 0 = punta del borde, 1 = bisagra
-    float lipY = lip * (1.0 - v) * (1.0 - v);
+    float hw = 28.0 * split;                        // medio ancho de la abertura
+    float lip = 15.0 * split;                       // lo que cuelga el borde de la pastilla
+    float lip2 = 8.0 * split;                       // y el de la cápsula
 
     // ---- Cascada ----
     float end = min(front + 16.0 * noise(vec2(p.x * 0.16, 3.0)) - 8.0, mix(bottom, surf + 3.0, step(level, bottom - 1.0)));
-    if (split > 0.0 && y > -8.0 && p.y < end) {
-        float w = hw + (y < lip ? 13.0 * (1.0 - sqrt(clamp(y / max(lip, 0.01), 0.0, 1.0))) : 0.0) + 1.1 * min(y, 0.0);
+    if (split > 0.0 && y > -11.0 && p.y < end) {
+        float w = hw + 13.0 * (1.0 - sqrt(clamp(y / max(lip, 0.01), 0.0, 1.0))) + 1.1 * min(y, 0.0);
+        if (y2 > 0.0) w = max(w, hw + 10.0 * (1.0 - sqrt(clamp(y2 / max(lip2, 0.01), 0.0, 1.0))));
         w += (1.6 * noise(vec2(p.y * 0.07 - t * 9.0, sign(dx) * 5.0)) - 0.8) * smoothstep(8.0, 20.0, y);
         float body = clamp(w - ax + 0.5, 0.0, 1.0);
         // Hilos de agua: se estiran al acelerar, por eso la raíz cuadrada
@@ -124,19 +136,18 @@ void main() {
         vec3 col = mix(vec3(0.0, 0.45, 0.64), vec3(0.80, 1.0, 1.0), smoothstep(0.35, 0.80, thread));
         col = mix(col, vec3(0.9, 1.0, 1.0), 0.65 * smoothstep(w - 3.5, w, ax) * smoothstep(4.0, 14.0, y));
         col = mix(col, vec3(0.95, 1.0, 1.0), 0.7 * smoothstep(26.0, 0.0, end - p.y));
-        o = over(o, col, body * (0.66 + 0.26 * thread) * smoothstep(-8.0, 5.0, y));   // nace dentro de la cápsula, para que no se vea un corte
+        col = mix(vec3(0.06, 0.64, 0.76), col, smoothstep(-9.0, 9.0, y));   // arriba, el color del agua de la pastilla
+        o = over(o, col, body * (0.66 + 0.26 * thread) * smoothstep(-11.0, 5.0, y));   // nace dentro de la cápsula, para que no se vea un corte
     }
     // Vapor de agua al chocar
     float my = p.y - (min(level, bottom) - 5.0);
     float mist = fall * exp(-dx * dx / 1500.0 - my * my / 70.0) * (0.25 + 0.75 * noise(vec2(p.x * 0.12 + t, p.y * 0.12 + t * 2.0)));
     o = over(o, vec3(0.92, 1.0, 1.0), mist * 0.62 * max(inside, glass * step(p.y, tank.y + 30.0)));
 
-    // Los bordes rotos, encima del agua
-    if (split > 0.0 && y > -3.0 && ax > hw - 2.0 && ax < hw + 16.0) {
-        float slope = 2.0 * lip * (1.0 - v) / 13.0;
-        float dl = abs(y - 0.5 - lipY) / sqrt(1.0 + slope * slope);
-        float tip = smoothstep(hw - 1.0, hw + 0.5, ax) * smoothstep(hw + 16.0, hw + 8.0, ax);
-        o = over(o, vec3(0.75, 1.0, 1.0), (smoothstep(1.4, 0.3, dl) + 0.25 * exp(-dl * 0.8)) * tip);
+    // Los bordes rotos, encima del agua: se doblan hacia la cascada y se apagan en ella
+    if (split > 0.0) {
+        o = over(o, vec3(0.75, 1.0, 1.0), brokenEdge(ax - hw, y, 13.0, lip));
+        o = over(o, vec3(0.55, 0.98, 1.0), brokenEdge(ax - hw, y2, 10.0, lip2) * 0.9);
     }
     fragColor = o * qt_Opacity;
 }

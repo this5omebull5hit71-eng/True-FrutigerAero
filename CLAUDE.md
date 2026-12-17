@@ -119,7 +119,7 @@ Responde en español.
 ## Calendario acuario (quickshell/AquariumPanel.qml)
 - Idea del usuario, con una lámina Frutiger Aero de referencia: la cápsula se parte por abajo, cae una cascada y llena una pecera con peces, burbujas y arrecife (aquí sí hay colores vivos, no solo cian). El calendario aparece a medida que sube el agua (`clip` en `level`).
 - Todo sale de un reloj (`t`). Ajustes: `tBreak`, `tFall`, `tFill`. Los textos llevan contorno oscuro para leerse con un pez detrás.
-- `shaders/aquarium.frag` pinta rotura, cascada, agua, rayos, burbujas y cristal. La cascada nace 8 px por dentro de la cápsula para que no se vea un corte. `shaders/swim.frag` mueve las colas y las algas.
+- `shaders/aquarium.frag` pinta rotura, cascada, agua, rayos, burbujas y cristal. La cascada nace dentro de la pastilla de la fecha, que también se rompe (pedido por el usuario), y se funde con su color para que no se vea un corte. El hueco del borde de la pastilla lo abre `shaders/gap.frag` (`pillEdge` en shell.qml, `gap` en AquariumPanel). `shaders/swim.frag` mueve las colas y las algas.
 - `Fish.qml`: un pez. Añadir uno = otro `Swimmer` en AquariumPanel. Dibujos propios en `assets/acuario/*.svg`, mirando a la derecha; usar `mask`, que Qt no entiende `clipPath`.
 - Abierto suma ~23 puntos de CPU (de un núcleo); cerrado, nada (`LazyLoader`). En modo gaming aparece lleno y quieto. Capa `quickshell-drop`.
 
