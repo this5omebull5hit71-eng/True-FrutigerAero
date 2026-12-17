@@ -1032,16 +1032,14 @@ PanelWindow {
                     readonly property var pool: calLoader.item   // el acuario abierto, o null
                     color: clockMouse.containsMouse || pool ? "#b3006a8c" : "#8c003c5a"
 
-                    // El agua que hay dentro, antes de salir por la rotura
-                    Rectangle {
+                    // Al abrir el calendario se llena de agua desde la rotura (shaders/pill.frag)
+                    ShaderEffect {
                         anchors { fill: parent; margins: 1 }
-                        radius: height / 2
                         visible: clockPill.pool !== null
-                        opacity: clockPill.pool ? clockPill.pool.pour : 0
-                        gradient: Gradient {
-                            GradientStop { position: 0.25; color: "#0014c8e6" }
-                            GradientStop { position: 1.0;  color: "#b314c8e6" }
-                        }
+                        property real t: clockPill.pool ? clockPill.pool.t : 0
+                        property real fill: clockPill.pool ? Math.min(1, clockPill.pool.pour * 1.25) : 0
+                        property size size: Qt.size(width, height)
+                        fragmentShader: "file://" + Quickshell.shellPath("shaders/pill.frag.qsb")
                     }
                     // Borde y halos, aparte del fondo: con el calendario abierto se parten por abajo
                     Item {
@@ -1070,7 +1068,7 @@ PanelWindow {
                         text: Qt.formatDateTime(sysClock.date, "hh:mm - dd/MM")
                         color: "#ffffff"
                         style: Text.Outline
-                        styleColor: "#5900f2fe"
+                        styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
                         font.bold: true
                         font.pixelSize: 12
                         font.family: root.fontFam
