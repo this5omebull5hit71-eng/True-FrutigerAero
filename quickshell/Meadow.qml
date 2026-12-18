@@ -44,6 +44,11 @@ PanelWindow {
     readonly property real ground: 650        // donde cae la gota (en el lago)
     readonly property real gravity: 2600      // px/s²
     readonly property real fadeTime: 0.32     // s que tarda en irse
+    // Al bloquear, la pradera se funde a negro (más despacio) y el bloqueo nace de ese negro
+    // (pedido por el usuario: antes había un corte). La pradera sigue en negro `lockHold` s,
+    // hasta que el bloqueo la tapa, para que no asome el escritorio entre medias.
+    readonly property real lockFade: 0.6
+    readonly property real lockHold: 1.2
 
     readonly property real sx: width / 1366
     readonly property real sy: height / 768
@@ -61,6 +66,8 @@ PanelWindow {
     property int picked: -1               // gota que cae
     property real pickT: 0
     property bool ran: false
+    property bool toLock: false           // se va a negro y luego bloquea
+    property real holdT: 0
 
     FrameAnimation {
         running: menu.animate && !menu.done
@@ -69,8 +76,14 @@ PanelWindow {
             if (menu.picked >= 0 && !menu.ran && menu.t - menu.pickT > menu.fallTime(menu.picked) + 0.3)
                 menu.run(menu.picked);
             if (menu.leaving) {
-                menu.fade = Math.min(1, menu.fade + frameTime / menu.fadeTime);
-                if (menu.fade >= 1) { menu.done = true; menu.finished(); }
+                menu.fade = Math.min(1, menu.fade + frameTime / (menu.toLock ? menu.lockFade : menu.fadeTime));
+                if (menu.fade < 1) return;
+                if (menu.toLock) {
+                    if (menu.holdT === 0) menu.exec(menu.actions[menu.picked]);     // ya en negro: bloquea
+                    menu.holdT += frameTime;
+                    if (menu.holdT < menu.lockHold) return;
+                }
+                menu.done = true; menu.finished();
             }
         }
     }
@@ -100,9 +113,13 @@ PanelWindow {
         if (ran) return;
         ran = true;
         const a = actions[i];
+        if (a.name === "lock" && animate) toLock = true;      // bloquea al terminar el fundido
+        else exec(a);
+        close();
+    }
+    function exec(a) {
         if (dryRun) console.log("PRADERA ACCION " + a.name);
         else Quickshell.execDetached(["sh", "-c", a.cmd]);
-        close();
     }
     function close() {
         if (leaving) return;
@@ -142,7 +159,7 @@ PanelWindow {
     Item {
         id: scene
         anchors.fill: parent
-        opacity: 1 - menu.fade * menu.fade
+        opacity: menu.toLock ? 1 : 1 - menu.fade * menu.fade
 
         // Clic en el cielo o la hierba = salir
         MouseArea { anchors.fill: parent; onClicked: menu.close() }
@@ -565,5 +582,13 @@ PanelWindow {
             }
             e.accepted = true;
         }
+    }
+
+    // Velo negro del paso al bloqueo
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        visible: menu.toLock
+        opacity: menu.smooth(0, 1, menu.fade)
     }
 }

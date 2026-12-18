@@ -59,17 +59,26 @@ Scope {
 
         WlSessionLockSurface {
             color: "black"
-            LockScene { id: scene; anchors.fill: parent; animate: root.animate }
-            LockFront {
-                id: front
+            // Nace del negro (la pradera se va a negro antes de bloquear): espera dos fotogramas
+            // a que el fondo quieto esté pintado y aparece en 0,8 s. En modo gaming, de golpe.
+            Item {
+                id: content
                 anchors.fill: parent
-                scene: scene
-                player: root.player
-                beat: root.beat
-                Component.onCompleted: root.fronts = root.fronts.concat([front])
-                Component.onDestruction: root.fronts = root.fronts.filter(f => f !== front)
-                onSubmitted: password => root.check(password)
-                onOpened: lock.locked = false
+                opacity: root.animate ? 0 : 1
+                Timer { running: root.animate; interval: 60; onTriggered: content.opacity = 1 }
+                Behavior on opacity { enabled: root.animate; NumberAnimation { duration: 800; easing.type: Easing.InOutQuad } }
+                LockScene { id: scene; anchors.fill: parent; animate: root.animate }
+                LockFront {
+                    id: front
+                    anchors.fill: parent
+                    scene: scene
+                    player: root.player
+                    beat: root.beat
+                    Component.onCompleted: root.fronts = root.fronts.concat([front])
+                    Component.onDestruction: root.fronts = root.fronts.filter(f => f !== front)
+                    onSubmitted: password => root.check(password)
+                    onOpened: lock.locked = false
+                }
             }
         }
     }

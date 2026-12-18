@@ -159,6 +159,7 @@ Responde en español.
 - Teclas L E U R S (como en wlogout), ← → y Enter. Para salir: Esc o clic en el cielo.
 - Todo sale de un reloj (`t`). Ajustes: `dropR`, `tipX/tipY`, `fadeTime`. Fuentes: Cantarell.
 - Abierto suma ~40 puntos de CPU (las piezas que se mueven; el paisaje pintado no gasta); cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
+- Bloquear sin corte (pedido por el usuario): la pradera se funde a negro (`lockFade`), entonces bloquea y sigue en negro `lockHold` s; el bloqueo (`Lock.qml`) nace del negro en 0,8 s.
 - Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
 ## Bloqueo "ciudad y acuario de noche" (quickshell/LockScene.qml)
