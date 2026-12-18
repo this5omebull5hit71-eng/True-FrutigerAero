@@ -232,6 +232,8 @@ PanelWindow {
         id: lockPreviewLoader
         LockPreview {
             animate: root.ambientMotion
+            player: root.player
+            beat: cavaRow.level
             onFinished: Qt.callLater(() => lockPreviewLoader.active = false)
         }
     }

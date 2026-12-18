@@ -4,11 +4,13 @@ import Quickshell.Wayland
 
 // VISTA PREVIA del fondo del bloqueo (LockScene.qml) en una ventana normal, sin bloquear
 // nada: para probarlo y ajustarlo. Se abre y cierra con `quickshell ipc call bar lockpreview`;
-// Esc o clic también la cierran.
+// Esc la cierra, y Enter con cualquier contraseña (sin comprobarla).
 PanelWindow {
     id: win
     signal finished()
     property bool animate: true
+    property var player: null
+    property real beat: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-pradera"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -16,7 +18,14 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "black"
 
-    LockScene { anchors.fill: parent; animate: win.animate }
-    MouseArea { anchors.fill: parent; onClicked: win.finished() }
-    Item { focus: true; Keys.onEscapePressed: win.finished() }
+    LockScene { id: scene; anchors.fill: parent; animate: win.animate }
+    // Delante: hora, clima, contraseña... En la vista previa cualquier contraseña "abre".
+    LockFront {
+        anchors.fill: parent
+        scene: scene
+        player: win.player
+        beat: win.beat
+        onSubmitted: win.finished()
+        onCancelled: win.finished()
+    }
 }

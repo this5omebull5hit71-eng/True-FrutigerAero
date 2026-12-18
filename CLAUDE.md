@@ -162,7 +162,7 @@ Responde en español.
 - Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
 ## Bloqueo "ciudad y acuario de noche" (quickshell/LockScene.qml) — en curso
-- Pedido por el usuario: su lámina Frutiger Aero (ciudad, hierba con margaritas, agua cortada con peces y burbujas, palomas, mariposas), con **fotos reales, animado y de noche**. hyprlock no anima el fondo, así que el bloqueo será de Quickshell (`WlSessionLock`); hyprlock queda de reserva. De momento solo está hecho el fondo; el resto (reloj, contraseña) lo dirá el usuario.
+- Pedido por el usuario: su lámina Frutiger Aero (ciudad, hierba con margaritas, agua cortada con peces y burbujas, palomas, mariposas), con **fotos reales, animado y de noche**. hyprlock no anima el fondo, así que el bloqueo será de Quickshell (`WlSessionLock`); hyprlock queda de reserva. Hechos el fondo y lo de delante; falta que bloquee de verdad (`WlSessionLock` + PAM).
 - Segunda versión, también a petición suya: más fauna y flora, lomas de más calidad, mejor agua y un cielo menos simple.
 - Fotos en `assets/bloqueo/`: `ciudad.jpg` y `agua.jpg` (Unsplash), peces, `paloma.png` y `margarita.png` (pngimg, sin fondo). Reutiliza `luna.jpg`, `mariposa.png`, `bird.svg`, `firefly.svg` y las lomas de `pradera.jpg`.
 - `shaders/lockscene.frag` pinta lo quieto una vez:
@@ -180,9 +180,13 @@ Responde en español.
 - `shaders/sprite.frag` pasa los recortes a noche (`tint`) y mueve colas y tallos (`wiggle`, `tail`).
 - Burbujas grandes (pedidas por el usuario, estilo Frutiger): `shaders/glassbubble.frag`, casi transparentes, con borde de arcoíris y brillos. Tres flotan (una en el corte) y seis suben bajo el agua y revientan arriba (`pop`).
 - En QML: peces (los pequeños más hondos y azules), banco de pececitos, palomas, pájaros en V, mariposas, luciérnagas, margaritas (las pequeñas más lejos), estrellas que titilan, estrella fugaz.
-- Va a 25 fps (Timer): lo que gasta es actualizar las piezas en cada fotograma, no los shaders (a 15 fps gasta la mitad). Abierto suma ~19 puntos de CPU. En modo gaming, quieto.
+- Va a 25 fps (Timer): lo que gasta es actualizar las piezas en cada fotograma, no los shaders (a 15 fps gasta la mitad). Abierto (fondo + delante) suma ~24 puntos de CPU. En modo gaming, quieto.
 - En QML no llamar `top` a una propiedad: choca con una de Qt y tumba toda la barra ("Cannot override FINAL property").
-- Probar sin bloquear: `quickshell ipc call bar lockpreview` (alterna; `LockPreview.qml`, Esc o clic cierran).
+- Delante (`LockFront.qml`, mosaico 5 elegido por el usuario: "la cascada es la música"; idea suya de su lámina: un globo de cristal roto que vierte una cascada al agua):
+  - esfera rota (`shaders/lockglobe.frag`: borde de dientes `cutY`, agua dentro a ras del borde de la derecha, rejilla de globo) con la contraseña como burbujitas en su agua. De su borde sale la cascada (`shaders/lockfall.frag`; el camino está en el shader y en `fallX/fallY`: cambiar los dos a la vez). Cada letra suelta una gota por la cascada. Enter: el agua llena la esfera (`flood`);
+  - con música la cascada late: `beat` = nivel medio de cava (`level` en Visualizer.qml); el título va junto a la cascada y los botones son burbujas en el agua (MPRIS, `root.player`);
+  - hora, fecha y una frase propia por día (`phrases`); clima real en una nube junto a la luna (Open-Meteo con curl, sin cuenta; ciudad en `city/lat/lon`, Bogotá por la zona horaria; último dato en `statePath("clima.json")`); tiempo en uso en una burbuja (reloj monótono: sin contar la suspensión).
+- Probar sin bloquear: `quickshell ipc call bar lockpreview` (alterna; `LockPreview.qml`). Esc cierra; Enter con cualquier texto hace la animación y cierra (no comprueba nada). Para los botones, un reproductor MPRIS falso (ver "Movimiento y panel del reproductor").
 
 ## Notificaciones (quickshell/Notif*.qml)
 - `NotifStore` (servidor, historial en memoria de 50, no molestar), `NotifPopups` (los que saltan, máx. 4), `NotifPanel` (historial), `NotifCard` (tarjeta común). Campana en la barra: izq. = historial, der. = no molestar. IPC: `bar notifs`.

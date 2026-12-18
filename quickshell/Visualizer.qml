@@ -15,6 +15,7 @@ Item {
     property int rate: 20        // datos por segundo: es lo que más gasta. La gráfica rellena
                                  // el movimiento entre uno y otro, así que se ve fluido igual
     property bool paused: false  // modo gaming: cierra cava
+    property real level: 0       // nivel medio (0..1): la cascada del bloqueo late con él
 
     implicitWidth: side * 2 * (barW + gap) + 4   // +4: sitio para el brillo de los bordes
     implicitHeight: 36
@@ -23,6 +24,7 @@ Item {
     // `phase` lleva de unas a otras. Sin datos nuevos no se mueve: en silencio no gasta.
     function feed(line) {
         const n = line.split(";").map(s => (parseInt(s) || 0) / 1000), f = fx.phase;
+        vis.level = n.reduce((a, b) => a + b, 0) / Math.max(1, n.length);
         const mix = (a, b) => Qt.vector4d(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f, a.w + (b.w - a.w) * f);
         const four = i => Qt.vector4d(n[i] || 0, n[i + 1] || 0, n[i + 2] || 0, n[i + 3] || 0);
         glide.stop();
