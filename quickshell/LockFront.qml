@@ -288,19 +288,59 @@ Item {
         y: 22 * front.sy
         width: col.width; height: col.height
         layer.enabled: true
-        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#d0020a18"; shadowBlur: 0.9; shadowHorizontalOffset: 0; shadowVerticalOffset: 2 }
+        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#e0020a18"; shadowBlur: 1; shadowHorizontalOffset: 0; shadowVerticalOffset: 3 }
         Column {
             id: col
             spacing: 2 * front.sy
-            Text {
+            // La hora, de cristal Aero (pedido por el usuario: mejores letras): degradado de
+            // blanco a cian en franjas finas, con el corte de brillo a media altura, luz que
+            // rebota abajo, canto claro y un halo cian. Quieto: se pinta una vez por minuto.
+            Item {
+                id: clockGlass
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatDateTime(clock.date, "HH:mm")
-                color: "#f4fbff"; font.family: front.textFam; font.weight: Font.Light; font.pixelSize: 92 * front.sx
+                width: clockBase.implicitWidth; height: clockBase.implicitHeight
+                layer.enabled: true
+                layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#c038c8ff"; shadowBlur: 1; blurMax: 40; shadowHorizontalOffset: 0; shadowVerticalOffset: 0 }
+                Text {
+                    id: clockBase
+                    text: Qt.formatDateTime(clock.date, "HH:mm")
+                    color: "transparent"; font.family: front.textFam; font.weight: Font.Normal
+                    font.pixelSize: 104 * front.sx; font.letterSpacing: 2 * front.sx
+                }
+                // el color de cada franja (y de 0 a 1 en el alto de las cifras)
+                function glassAt(y) {
+                    const mix = (a, b, k) => Qt.rgba(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, 1);
+                    if (y < 0.5) return mix([1, 1, 1], [0.86, 0.96, 1], y / 0.5);
+                    if (y < 0.86) return mix([0.6, 0.88, 1], [0.27, 0.7, 0.94], (y - 0.5) / 0.36);
+                    return mix([0.27, 0.7, 0.94], [0.62, 0.9, 1], (y - 0.86) / 0.14);
+                }
+                // las cifras ocupan más o menos del 22 % al 84 % del alto del texto
+                Repeater {
+                    model: 24
+                    Item {
+                        required property int index
+                        readonly property real y0: index === 0 ? 0 : 0.22 + 0.62 * index / 24
+                        readonly property real y1: index === 23 ? 1 : 0.22 + 0.62 * (index + 1) / 24
+                        y: clockGlass.height * y0; width: clockGlass.width; height: Math.ceil(clockGlass.height * (y1 - y0))
+                        clip: true
+                        Text {
+                            y: -parent.y
+                            text: clockBase.text; font: clockBase.font
+                            color: clockGlass.glassAt((index + 0.5) / 24)
+                        }
+                    }
+                }
+                // canto de cristal
+                Text {
+                    text: clockBase.text; font: clockBase.font
+                    color: "transparent"
+                    style: Text.Outline; styleColor: "#90ffffff"
+                }
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: { const s = Qt.locale("es_ES").toString(clock.date, "dddd, d 'de' MMMM"); return s.charAt(0).toUpperCase() + s.slice(1); }
-                color: "#c4ecfa"; font.family: front.textFam; font.pixelSize: 18 * front.sx
+                color: "#d4f2fc"; font.family: front.textFam; font.weight: Font.DemiBold; font.letterSpacing: 1 * front.sx; font.pixelSize: 18 * front.sx
             }
             Item { width: 1; height: 6 * front.sy }
             Text {
