@@ -90,6 +90,12 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"), { locked = true, repeating = true, description = "Audio: Subir volumen" })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"),      { locked = true, repeating = true, description = "Audio: Bajar volumen" })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, description = "Audio: Silenciar" })
+-- Música: el reproductor que muestra la barra (Quickshell); si no está, playerctl.
+-- locked: también desde la pantalla de bloqueo
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("quickshell ipc call bar playPause || playerctl play-pause"), { locked = true, description = "Audio: Pausar o seguir la música" })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("quickshell ipc call bar playPause || playerctl play-pause"), { locked = true, description = "Audio: Pausar o seguir la música" })
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("quickshell ipc call bar next || playerctl next"),           { locked = true, description = "Audio: Canción siguiente" })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("quickshell ipc call bar previous || playerctl previous"),   { locked = true, description = "Audio: Canción anterior" })
 
 -- 6. Brillo (teclas de función). La barra vigila el brillo y enseña el indicador sola.
 -- --min-value: nunca baja del 5 %, para no dejar la pantalla en negro

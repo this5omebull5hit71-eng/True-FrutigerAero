@@ -46,6 +46,11 @@ PanelWindow {
         // Vista previa del fondo del bloqueo (LockScene.qml), sin bloquear nada
         function lockpreview(): void { lockPreviewLoader.active = !lockPreviewLoader.active; }
         function lock(): void { lockLoader.active = true; }
+        // Música (el reproductor que muestra la barra): las teclas multimedia de Keybinds.lua,
+        // que también funcionan con la pantalla bloqueada
+        function playPause(): void { if (root.player) root.player.togglePlaying(); }
+        function next(): void { if (root.player) root.player.next(); }
+        function previous(): void { if (root.player) root.player.previous(); }
     }
 
     // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)

@@ -237,6 +237,11 @@ Item {
         }
         onAccepted: front.accept()
         Keys.onEscapePressed: { text = ""; front.cancelled(); }
+        // Espacio con la contraseña vacía = pausar/seguir la música (con texto, es un espacio más)
+        Keys.onSpacePressed: event => {
+            if (text === "" && front.player) { front.player.togglePlaying(); event.accepted = true; }
+            else event.accepted = false;
+        }
         readOnly: front.busy
     }
     // Las letras: burbujas en el agua de la pecera (hasta 16, en dos filas). Pedidas más
