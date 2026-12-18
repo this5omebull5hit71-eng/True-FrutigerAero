@@ -41,6 +41,15 @@ Item {
 
     implicitHeight: frame.height
 
+    // Saludo de Fede al llegar (una vez): espera a que la ventanita termine de subir y dura 1,8 s.
+    // En modo gaming, quieto.
+    property real hi: toast.animate ? 0 : 1
+    SequentialAnimation on hi {
+        running: toast.animate
+        PauseAnimation { duration: 380 }
+        NumberAnimation { from: 0; to: 1; duration: 1800 }
+    }
+
     // ---------- La ventanita ----------
     Rectangle {
         id: frame
@@ -151,12 +160,35 @@ Item {
                     radius: 4
                     color: "#ffffff"
                     border.width: 1; border.color: "#7aa6c9"
-                    // Fede, siempre (pedido por el usuario): la silueta del meme en 3D (assets/fede.svg)
-                    Image {
+                    // Fede, siempre (pedido por el usuario): la silueta del meme en 3D. Al llegar el
+                    // aviso da dos saltitos y saluda moviendo la cabeza (`hi`, 0..1, una sola vez);
+                    // luego se queda quieto y no gasta.
+                    Item {
+                        id: fede
                         anchors.fill: parent
-                        source: "assets/fede.svg"
-                        sourceSize: Qt.size(108, 108)
-                        smooth: true
+                        readonly property real k: toast.hi
+                        readonly property real fall: 1 - k
+                        // dos saltos que se apagan; al tocar el suelo se aplasta un poco
+                        readonly property real hop: Math.abs(Math.sin(k * Math.PI * 2)) * fall
+                        readonly property real land: Math.pow(Math.max(0, Math.cos(k * Math.PI * 2)), 8) * fall * (k > 0.05 ? 1 : 0)
+                        Image {
+                            anchors.fill: parent
+                            source: "assets/fede-cuerpo.svg"
+                            sourceSize: Qt.size(108, 108)
+                            transform: [
+                                Scale { origin.x: fede.width / 2; origin.y: fede.height; yScale: 1 - 0.08 * fede.land; xScale: 1 + 0.05 * fede.land },
+                                Translate { y: -9 * fede.hop }
+                            ]
+                        }
+                        Image {
+                            anchors.fill: parent
+                            source: "assets/fede-cabeza.svg"
+                            sourceSize: Qt.size(108, 108)
+                            transform: [
+                                Rotation { origin.x: fede.width * 0.5; origin.y: fede.height * 0.58; angle: 20 * Math.sin(fede.k * Math.PI * 5) * fede.fall },
+                                Translate { y: -12 * fede.hop + 3 * fede.land }
+                            ]
+                        }
                     }
                 }
                 // el icono de la app (o la imagen del aviso), en chiquito en la esquina del marco
