@@ -6,7 +6,7 @@ import Quickshell.Services.Notifications
 // FEDE, EL ASISTENTE DE AVISOS (pedido por el usuario, como el meme "fede p dice: hola"):
 // cada aviso que salta es una ventanita de mensajero de los 2000: barra de título clara,
 // foto en un marco verde brillante y "Fede dice:" con el mensaje. Dibujo propio (sin logos).
-//   - Foto: la imagen del aviso o el icono de la app; si no hay, la silueta de Fede.
+//   - Foto: siempre Fede (la silueta del meme); el icono de la app va en chiquito en la esquina.
 //   - Urgentes: marco rojo (como "Ocupado") y no caducan.
 //   Clic = abrir. Aspa o clic derecho = borrar. La usa NotifPopups; el historial sigue con NotifCard.
 Item {
@@ -151,10 +151,9 @@ Item {
                     radius: 4
                     color: "#ffffff"
                     border.width: 1; border.color: "#7aa6c9"
-                    // silueta de Fede (si el aviso no trae foto)
+                    // Fede, siempre (pedido por el usuario): la silueta del meme
                     Item {
                         anchors.fill: parent
-                        visible: img.status !== Image.Ready
                         Rectangle { anchors.fill: parent
                             gradient: Gradient { GradientStop { position: 0; color: "#ffffff" } GradientStop { position: 1; color: "#dfe9f2" } } }
                         Rectangle { x: parent.width * 0.3; y: parent.height * 0.16; width: parent.width * 0.4; height: width; radius: width / 2
@@ -162,13 +161,26 @@ Item {
                         Rectangle { x: parent.width * 0.14; y: parent.height * 0.6; width: parent.width * 0.72; height: parent.height * 0.6; radius: width / 2.4
                             gradient: Gradient { GradientStop { position: 0; color: "#e8eef4" } GradientStop { position: 1; color: "#a9b9c9" } } }
                     }
-                    Image {
-                        id: img
-                        anchors.fill: parent
-                        source: toast.picture
-                        sourceSize: Qt.size(108, 108)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
+                }
+                // el icono de la app (o la imagen del aviso), en chiquito en la esquina del marco
+                Rectangle {
+                    visible: img.status === Image.Ready
+                    x: parent.width - width + 6; y: parent.height - height + 6
+                    width: 28; height: 28; radius: 7
+                    color: "#ffffff"
+                    border.width: 1; border.color: "#8fa9c4"
+                    ClippingRectangle {
+                        anchors { fill: parent; margins: 3 }
+                        radius: 4
+                        color: "transparent"
+                        Image {
+                            id: img
+                            anchors.fill: parent
+                            source: toast.picture
+                            sourceSize: Qt.size(48, 48)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
                     }
                 }
             }
