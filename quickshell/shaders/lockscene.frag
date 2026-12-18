@@ -90,7 +90,6 @@ void main() {
     sky += vec3(0.16, 0.11, 0.08) * 0.35 * smoothstep(250.0, 460.0, P.y);     // la ciudad alumbra la bruma
     float dm = length(P - MOON);
     float de = max(dm - MOON_R, 0.0);                    // distancia al borde de la luna
-    sky += vec3(0.5, 0.7, 1.0) * 0.12 * exp(-de / 25.0) + vec3(0.25, 0.42, 0.85) * 0.14 * exp(-de / 260.0);
 
     // vía láctea: banda en diagonal, con nubes de estrellas y franjas de polvo oscuro
     vec2 dir = normalize(vec2(1366.0, -470.0));
@@ -103,7 +102,7 @@ void main() {
     float glow = fbm(mw * 1.3) * band;
     float dust = smoothstep(0.45, 0.75, fbm(mw * 2.2 + 11.0)) * exp(-pow((across + wob + 10.0) / 30.0, 2.0));
     vec3 mwCol = mix(vec3(0.3, 0.4, 0.62), vec3(0.62, 0.55, 0.5), smoothstep(400.0, 1000.0, along));
-    float moonDim = smoothstep(10.0, 260.0, de);
+    float moonDim = 1.0;                                 // estrellas y vía láctea siguen hasta la luna (lo pidió el usuario)
     sky += mwCol * glow * 0.32 * (1.0 - 0.8 * dust) * moonDim;
     // nubecitas de estrellas dentro de la banda
     sky += stars(P, 2.0, 1.0 - 0.06 * band, 0.8, 0.35 * band) * moonDim;
@@ -132,19 +131,18 @@ void main() {
         float z = sqrt(1.0 - mr * mr);
         // translúcida: más opaca en el centro, deja ver el cielo y las estrellas hacia el borde
         float body = 0.72 * pow(z, 0.5) * (1.0 - 0.75 * haze);
+        body *= smoothstep(1.0, 0.86, mr);                  // borde que se funde, sin anillo
         vec3 inside = mix(sky, mc, body);
         // filo de cristal (fresnel) cian y un brillo grande arriba a la izquierda
-        inside += vec3(0.3, 0.65, 1.0) * pow(1.0 - z, 2.5) * 0.55 * (1.0 - 0.5 * haze);
+        inside += vec3(0.3, 0.6, 0.95) * pow(1.0 - z, 3.0) * 0.18 * (1.0 - 0.5 * haze);   // filo muy leve, sin aura
         float spec = smoothstep(1.0, 0.0, length((m - vec2(-0.38, -0.46)) / vec2(0.42, 0.26)));
         inside += vec3(0.75, 0.88, 1.0) * spec * spec * 0.22;
         // reflejo en el lado de abajo (la luz de la ciudad en el cristal)
         inside += vec3(0.35, 0.3, 0.25) * smoothstep(0.55, 0.95, m.y) * smoothstep(0.6, 1.0, mr) * 0.25;
         sky = mix(sky, inside, smoothstep(1.0, 0.985, mr));
     }
-    // halo amplio y suave que la funde con el cielo, también apagado por la bruma
-    sky += vec3(0.25, 0.45, 0.8) * 0.12 * exp(-max(mr - 1.0, 0.0) * MOON_R / 70.0) * step(1.0, mr) * (1.0 - 0.5 * haze);
     // y la bruma misma, azulada, encima de todo el cielo bajo
-    sky = mix(sky, vec3(0.06, 0.12, 0.22), 0.35 * haze * exp(-de / 400.0));
+    sky = mix(sky, vec3(0.06, 0.12, 0.22), 0.25 * haze);
     // las nubes pasan por delante de la luna
     sky = mix(sky, cloudCol, cl * 0.55 * (1.0 - smoothstep(1.0, 0.99, mr)) + cl * 0.25 * smoothstep(1.0, 0.99, mr));
 
