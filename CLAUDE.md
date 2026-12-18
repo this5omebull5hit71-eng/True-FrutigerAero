@@ -128,6 +128,7 @@ Responde en español.
 - Abierto suma ~23 puntos de CPU (de un núcleo); cerrado, nada (`LazyLoader`). En modo gaming aparece lleno y quieto. Capa `quickshell-drop`.
 
 ## Indicador de volumen y brillo (quickshell/Osd.qml)
+- Dentro, un tubo de agua viva (opción 2 de cuatro, elegida por el usuario): `shaders/osdwater.frag` pinta el agua hasta el nivel con oleaje, frente que se mueve, espuma y burbujitas; se agita al cambiar (`slosh`) y su reloj solo corre mientras se ve. Marcas cada 25 % y el número en una pastillita que flota sobre el nivel. Silenciado: agua gris y "Mute".
 - Gota de cristal abajo en el centro; sale con cualquier cambio (`showOsd` en shell.qml), salvo con el ratón sobre ese icono de la barra. `LazyLoader`, deja pasar los clics, capa `quickshell-osd`. `stay` = tiempo en pantalla. En modo gaming sale sin animación.
 - Teclas de brillo en Keybinds.lua (sección 6) con `brightnessctl`, mínimo 5 %.
 - Probar con teclas simuladas (códigos evdev: volumen 114/115, mute 113, brillo 224/225) y devolver los valores del usuario.

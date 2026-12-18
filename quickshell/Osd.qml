@@ -3,7 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 
 // INDICADOR DE VOLUMEN Y BRILLO
-//   Una gota de cristal que nace de un punto, se llena de "gel" cian y se va sola.
+//   Una gota de cristal que nace de un punto y se va sola. Dentro, un TUBO DE AGUA VIVA (elegido
+//   por el usuario): el agua corre hasta el valor con oleaje y burbujas (shaders/osdwater.frag),
+//   se agita al cambiar, tiene marcas cada 25 % y el número flota sobre el nivel.
 //   shell.qml lo crea cuando cambia un valor; escondido no existe y no gasta nada.
 //   Deja pasar los clics y no toma el teclado: nunca estorba a lo que usas.
 PanelWindow {
@@ -33,8 +35,14 @@ PanelWindow {
     mask: Region { }   // región vacía = los clics pasan a lo de debajo
 
     // Cada cambio de valor vuelve a empezar la cuenta
-    function revive() { shown = true; stayTimer.restart(); goneTimer.stop(); }
+    function revive() { shown = true; stayTimer.restart(); goneTimer.stop(); if (animate) sloshAnim.restart(); }
     Component.onCompleted: { gel.level = Qt.binding(() => osd.value / 100); revive(); }
+    // Reloj del agua: solo corre mientras se ve (en modo gaming, quieta)
+    property real t: 0
+    FrameAnimation { running: osd.animate && osd.visible; onTriggered: osd.t += frameTime }
+    // Cada cambio agita el agua, que se calma sola
+    property real slosh: 0
+    NumberAnimation { id: sloshAnim; target: osd; property: "slosh"; from: 1; to: 0; duration: 1300; easing.type: Easing.OutQuad }
     Timer { id: stayTimer; interval: osd.stay; onTriggered: { osd.shown = false; goneTimer.start(); } }
     Timer { id: goneTimer; interval: osd.animate ? 200 : 1; onTriggered: osd.finished() }
 
@@ -51,7 +59,7 @@ PanelWindow {
     Rectangle {
         id: drop
         anchors.centerIn: parent
-        width: 280; height: 52; radius: 26
+        width: 280; height: 58; radius: 29
         scale: 0.01
         opacity: osd.shown ? 1 : 0
         Behavior on opacity { enabled: osd.animate; NumberAnimation { duration: 160 } }
@@ -92,44 +100,69 @@ PanelWindow {
             font { pixelSize: 22; family: osd.fontFam }
         }
 
-        // Tubo con gel
+        // Tubo de agua viva
         Rectangle {
             id: tube
-            x: 56
+            x: 54
             anchors.verticalCenter: parent.verticalCenter
-            width: 154; height: 16; radius: 8
-            color: "#80000a12"
-            border { width: 1; color: "#5900f2fe" }
-            Rectangle {
+            anchors.verticalCenterOffset: 3
+            width: 200; height: 20; radius: 10
+            color: "#a0000a12"
+            border { width: 1; color: "#6600f2fe" }
+            // nivel (0..1): corre hasta el valor nuevo con un muelle
+            Item {
                 id: gel
                 property real level: osd.from / 100
                 Behavior on level { enabled: osd.animate; Gotita { } }
-                x: 2; y: 2
-                height: parent.height - 4
-                // nunca más estrecho que alto: con poco volumen queda una gotita redonda
-                width: Math.min(tube.width - 4, height + (tube.width - 4 - height) * Math.max(0, level))
+            }
+            ShaderEffect {
+                anchors { fill: parent; margins: 2 }
                 visible: osd.value > 0
-                radius: height / 2
-                opacity: osd.off ? 0.3 : 1
-                Behavior on opacity { enabled: osd.animate; NumberAnimation { duration: 150 } }
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#9ff7ff" }
-                    GradientStop { position: 0.55; color: "#00c8e8" }
-                    GradientStop { position: 1.0; color: "#0086b0" }
-                }
-                Rectangle {   // brillo del gel
-                    x: 3; y: 1
-                    width: parent.width - 6; height: 4; radius: 2
-                    color: "#80ffffff"
+                property real time: osd.t
+                property real level: Math.max(0, Math.min(1, gel.level))
+                property real slosh: osd.slosh
+                property real off: osd.off ? 1 : 0
+                property size size: Qt.size(width, height)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/osdwater.frag.qsb")
+            }
+            // marcas cada 25 %
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    x: 2 + (tube.width - 4) * (index + 1) / 4
+                    y: tube.height - 5
+                    width: 1; height: 3
+                    color: "#7093e8ff"
                 }
             }
         }
-
-        Text {
-            anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-            text: osd.off ? "Mute" : osd.value
-            color: "#ffffff"
-            font { pixelSize: 15; bold: true; family: osd.fontFam }
+        // El número flota sobre el nivel del agua
+        Rectangle {
+            id: valuePill
+            readonly property real lx: tube.x + 2 + (tube.width - 4) * Math.max(0, Math.min(1, gel.level))
+            width: valueText.implicitWidth + 14; height: 18; radius: 9
+            x: Math.max(tube.x - 4, Math.min(tube.x + tube.width - width + 4, lx - width / 2))
+            y: tube.y - height - 3 + (osd.animate ? -1.5 * Math.sin(osd.t * 3) : 0)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: osd.off ? "#8fa3ad" : "#9ff7ff" }
+                GradientStop { position: 1.0; color: osd.off ? "#56707c" : "#00b4d8" }
+            }
+            border { width: 1; color: osd.off ? "#b0c4cc" : "#e0ffffff" }
+            Text {
+                id: valueText
+                anchors.centerIn: parent
+                text: osd.off ? "Mute" : osd.value
+                color: "#03121c"
+                font { pixelSize: 11; bold: true; family: osd.fontFam }
+            }
+            // puntita hacia el agua
+            Rectangle {
+                width: 6; height: 6; rotation: 45
+                x: Math.max(4, Math.min(parent.width - 10, valuePill.lx - valuePill.x - 3))
+                y: parent.height - 4
+                color: osd.off ? "#56707c" : "#00b4d8"
+            }
         }
     }
 }
