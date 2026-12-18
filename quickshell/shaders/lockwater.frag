@@ -24,7 +24,7 @@ layout(binding = 2) uniform sampler2D water;   // agua.jpg
 
 const float SHORE = 534.0;    // donde las lomas tocan el agua (orilla del lago de pradera.jpg)
 const float CUT = 557.0;      // línea del corte (media)
-const float MOON_X = 1172.0;
+const float MOON_X = 405.0;     // la luna grande (MOON en lockscene.frag)
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -166,8 +166,8 @@ void main() {
         float band = noise(vec2(P.x * 0.05 + time * 0.6, e * 0.25 - time));
         col += vec3(0.25, 0.6, 0.75) * under * band * 0.45;
 
-        // rayos de luna, inclinados desde la luna (arriba a la derecha), que se mecen
-        float xr = P.x + (P.y - CUT) * 0.42 + 14.0 * sin(time * 0.3 + P.y * 0.01);
+        // rayos de luna, inclinados desde la luna (arriba a la izquierda), que se mecen
+        float xr = P.x - (P.y - CUT) * 0.42 + 14.0 * sin(time * 0.3 + P.y * 0.01);
         float ray = pow(noise(vec2(xr * 0.011, time * 0.12)), 3.0) + 0.7 * pow(noise(vec2(xr * 0.028 + 7.0, time * 0.18)), 4.0);
         col += vec3(0.25, 0.55, 0.7) * ray * 0.45 * pow(near, 1.6) * (0.6 + 0.4 * exp(-abs(xr - MOON_X) / 400.0));
 

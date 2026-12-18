@@ -168,7 +168,7 @@ Responde en español.
 - `shaders/lockscene.frag` pinta lo quieto una vez:
   - la ciudad, centrada al 85 % y en espejo a los lados (`CITY_O`, `CITY_S`);
   - su cielo, cambiado por vía láctea, estrellas en capas y nubes finas;
-  - la luna;
+  - una luna grande de fondo (`MOON`, `MOON_R`), pedida por el usuario como la esfera de su referencia y sin tapar la ciudad: solo se pinta en el cielo, así que edificios, lomas y árbol quedan delante. Tiene algo de cristal (filo azul) y las nubes pasan por delante. Si se mueve, mover también `MOON_X` en lockwater.frag (camino de luz y rayos) y el hueco de las estrellas que titilan en LockScene.qml;
   - las lomas y el árbol de la pradera, pasados a noche (`HILL_O`, `HILL_S`). Van en espejo a los lados: `HILL_O.x` deja el árbol fuera del espejo. Envolver la foto en vez de reflejarla deja un escalón de luz.
 - `shaders/lockwater.frag` es lo que se mueve en el agua:
   - juncos en las orillas;

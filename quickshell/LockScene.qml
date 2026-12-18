@@ -30,7 +30,7 @@ Item {
 
     // ---------- Lo quieto, pintado una vez ----------
     Image { id: cityImg; source: "assets/bloqueo/ciudad.jpg"; visible: false }
-    Image { id: moonImg; source: "assets/pradera/luna.jpg"; sourceSize: Qt.size(256, 243); visible: false }
+    Image { id: moonImg; source: "assets/pradera/luna.jpg"; visible: false }
     Image { id: grassImg; source: "assets/pradera/pradera.jpg"; visible: false }
     Image { id: waterImg; source: "assets/bloqueo/agua.jpg"; sourceSize: Qt.size(1600, 1200); visible: false }
     ShaderEffect {
@@ -59,7 +59,7 @@ Item {
             readonly property real tw: 0.5 + 0.5 * Math.sin(scene.t * (1.1 + h1 * 2.3) + index * 2.1)
             x: (h1 < 0.5 ? h1 * 1100 : 760 + (h1 - 0.5) * 1200) * scene.sx
             y: (12 + h2 * 190) * scene.sy
-            visible: Math.hypot(x / scene.sx - 1172, y / scene.sy - 96) > 70
+            visible: Math.hypot(x / scene.sx - 405, y / scene.sy - 245) > 215     // no delante de la luna
             opacity: 0.25 + 0.75 * tw
             Rectangle { width: 2.4; height: 2.4; radius: 1.2; x: -1.2; y: -1.2; color: "#f2f7ff" }
             Rectangle { width: 9 * parent.tw; height: 1; x: -width / 2; y: -0.5; color: "#80d8e8ff" }
@@ -69,8 +69,8 @@ Item {
     Item {
         readonly property real u: ((scene.t + 3) % 9) / 0.9
         visible: scene.animate && u < 1
-        x: (300 + 360 * u) * scene.sx
-        y: (30 + 120 * u) * scene.sy
+        x: (950 + 330 * u) * scene.sx
+        y: (30 + 110 * u) * scene.sy
         rotation: 18.4
         opacity: Math.sin(Math.PI * Math.min(u, 1))
         Rectangle {

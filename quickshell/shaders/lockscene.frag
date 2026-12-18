@@ -28,8 +28,10 @@ const vec2 CITY_S = vec2(1161.0, 812.0);
 const vec2 HILL_O = vec2(208.0, 156.0);
 const vec2 HILL_S = vec2(847.0, 476.3);
 const float HILL_END = 0.79;             // en la foto, donde empieza su lago
-const vec2 MOON = vec2(1172.0, 96.0);
-const float MOON_R = 38.0;
+// Luna grande de fondo, detrás de la ciudad (pedida por el usuario como la esfera de su
+// referencia): solo se pinta en el cielo, así que edificios, lomas y árbol quedan delante.
+const vec2 MOON = vec2(405.0, 245.0);
+const float MOON_R = 185.0;
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -87,7 +89,8 @@ void main() {
     vec3 sky = mix(vec3(0.004, 0.012, 0.04), vec3(0.03, 0.085, 0.16), pow(g, 1.5));
     sky += vec3(0.16, 0.11, 0.08) * 0.35 * smoothstep(250.0, 460.0, P.y);     // la ciudad alumbra la bruma
     float dm = length(P - MOON);
-    sky += vec3(0.55, 0.72, 1.0) * 0.3 * exp(-dm / 95.0) + vec3(0.25, 0.42, 0.85) * 0.12 * exp(-dm / 380.0);
+    float de = max(dm - MOON_R, 0.0);                    // distancia al borde de la luna
+    sky += vec3(0.5, 0.7, 1.0) * 0.32 * exp(-de / 30.0) + vec3(0.25, 0.42, 0.85) * 0.18 * exp(-de / 260.0);
 
     // vía láctea: banda en diagonal, con nubes de estrellas y franjas de polvo oscuro
     vec2 dir = normalize(vec2(1366.0, -470.0));
@@ -100,7 +103,7 @@ void main() {
     float glow = fbm(mw * 1.3) * band;
     float dust = smoothstep(0.45, 0.75, fbm(mw * 2.2 + 11.0)) * exp(-pow((across + wob + 10.0) / 30.0, 2.0));
     vec3 mwCol = mix(vec3(0.3, 0.4, 0.62), vec3(0.62, 0.55, 0.5), smoothstep(400.0, 1000.0, along));
-    float moonDim = smoothstep(80.0, 420.0, dm);
+    float moonDim = smoothstep(10.0, 260.0, de);
     sky += mwCol * glow * 0.32 * (1.0 - 0.8 * dust) * moonDim;
     // nubecitas de estrellas dentro de la banda
     sky += stars(P, 2.0, 1.0 - 0.06 * band, 0.8, 0.35 * band) * moonDim;
@@ -113,16 +116,22 @@ void main() {
     vec2 q = P / vec2(300.0, 70.0) + vec2(5.0, 2.0);
     float n = fbm(q + 0.6 * vec2(fbm(q * 1.7), fbm(q * 1.7 + 4.0)));
     float cl = smoothstep(0.56, 0.86, n) * smoothstep(20.0, 140.0, P.y) * (1.0 - smoothstep(250.0, 340.0, P.y));
-    vec3 cloudCol = mix(vec3(0.04, 0.07, 0.14), vec3(0.45, 0.55, 0.75), 0.15 + 0.85 * exp(-dm / 300.0));
-    sky = mix(sky, cloudCol, cl * 0.55);
+    vec3 cloudCol = mix(vec3(0.04, 0.07, 0.14), vec3(0.45, 0.55, 0.75), 0.15 + 0.85 * exp(-de / 220.0));
 
     // la luna
     vec2 m = (P - MOON) / MOON_R;
     float mr = length(m);
-    if (mr < 1.02) {
-        vec3 mc = texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb * vec3(0.95, 0.98, 1.08) * 1.35;
-        sky = mix(sky, mc, smoothstep(1.0, 0.97, mr));
+    if (mr < 1.0) {
+        // foto real de la luna, con el borde más oscuro (es una esfera) y algo de cristal:
+        // deja ver un poco el cielo y tiene un filo azul, como las esferas del Aero
+        vec3 mc = texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb * vec3(0.9, 0.96, 1.08) * 1.12;
+        float z = sqrt(1.0 - mr * mr);
+        mc *= 0.7 + 0.3 * z;
+        vec3 inside = mix(sky, mc, 0.9) + vec3(0.25, 0.55, 1.0) * pow(1.0 - z, 3.0) * 0.6;
+        sky = mix(sky, inside, smoothstep(1.0, 0.994, mr));
     }
+    // las nubes pasan por delante de la luna
+    sky = mix(sky, cloudCol, cl * 0.55 * (1.0 - smoothstep(1.0, 0.99, mr)) + cl * 0.25 * smoothstep(1.0, 0.99, mr));
 
     // el cielo nuevo va donde la foto tenía cielo; en los edificios, la foto
     vec3 col = mix(c, sky, skyM);
