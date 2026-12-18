@@ -124,7 +124,8 @@ Rectangle {
             width: parent.width; height: 16
             Label {
                 anchors { left: parent.left; right: when.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                text: !card.notif ? "" : (card.notif.appName && card.notif.appName !== "notify-send" ? card.notif.appName : "Sistema")
+                // en el historial habla Fede: "Fede dice · Discord"
+                text: !card.notif ? "" : (card.inPanel ? "Fede dice · " : "") + (card.notif.appName && card.notif.appName !== "notify-send" ? card.notif.appName : "Sistema")
                 font.pixelSize: 10
                 color: "#8fd8e8"
             }

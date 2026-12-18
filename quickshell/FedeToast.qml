@@ -140,57 +140,12 @@ Item {
             width: parent.width - 20
             height: Math.max(avatar.height, texts.implicitHeight)
 
-            // marco brillante (verde = disponible; rojo = urgente)
-            Rectangle {
+            // Fede en su marco brillante (verde = disponible; rojo = urgente)
+            FedeAvatar {
                 id: avatar
-                width: 66; height: 66; radius: 9
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: toast.critical ? "#ffb3a8" : "#c8f5a8" }
-                    GradientStop { position: 0.5; color: toast.critical ? "#e0453a" : "#56c23c" }
-                    GradientStop { position: 1.0; color: toast.critical ? "#a8241c" : "#2f8f24" }
-                }
-                border.width: 1; border.color: toast.critical ? "#8a1d17" : "#287a1f"
-                // brillo del marco
-                Rectangle {
-                    x: 3; y: 2; width: parent.width - 6; height: parent.height * 0.42; radius: 7
-                    gradient: Gradient { GradientStop { position: 0; color: "#b0ffffff" } GradientStop { position: 1; color: "#00ffffff" } }
-                }
-                ClippingRectangle {
-                    anchors { fill: parent; margins: 6 }
-                    radius: 4
-                    color: "#ffffff"
-                    border.width: 1; border.color: "#7aa6c9"
-                    // Fede, siempre (pedido por el usuario): la silueta del meme en 3D. Al llegar el
-                    // aviso da dos saltitos y saluda moviendo la cabeza (`hi`, 0..1, una sola vez);
-                    // luego se queda quieto y no gasta.
-                    Item {
-                        id: fede
-                        anchors.fill: parent
-                        readonly property real k: toast.hi
-                        readonly property real fall: 1 - k
-                        // dos saltos que se apagan; al tocar el suelo se aplasta un poco
-                        readonly property real hop: Math.abs(Math.sin(k * Math.PI * 2)) * fall
-                        readonly property real land: Math.pow(Math.max(0, Math.cos(k * Math.PI * 2)), 8) * fall * (k > 0.05 ? 1 : 0)
-                        Image {
-                            anchors.fill: parent
-                            source: "assets/fede-cuerpo.svg"
-                            sourceSize: Qt.size(108, 108)
-                            transform: [
-                                Scale { origin.x: fede.width / 2; origin.y: fede.height; yScale: 1 - 0.08 * fede.land; xScale: 1 + 0.05 * fede.land },
-                                Translate { y: -9 * fede.hop }
-                            ]
-                        }
-                        Image {
-                            anchors.fill: parent
-                            source: "assets/fede-cabeza.svg"
-                            sourceSize: Qt.size(108, 108)
-                            transform: [
-                                Rotation { origin.x: fede.width * 0.5; origin.y: fede.height * 0.58; angle: 20 * Math.sin(fede.k * Math.PI * 5) * fede.fall },
-                                Translate { y: -12 * fede.hop + 3 * fede.land }
-                            ]
-                        }
-                    }
-                }
+                width: 66; height: 66
+                busy: toast.critical
+                hi: toast.hi
                 // el icono de la app (o la imagen del aviso), en chiquito en la esquina del marco
                 Rectangle {
                     visible: img.status === Image.Ready

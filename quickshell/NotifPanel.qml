@@ -37,6 +37,18 @@ PanelWindow {
     Timer { id: closeTimer; interval: panel.animate ? 230 : 1; onTriggered: panel.finished() }
     MouseArea { anchors.fill: parent; onClicked: panel.close() }   // clic fuera = cerrar
 
+    // Fede saluda al abrirse la burbuja y al cambiar "no molestar" (pedido por el usuario:
+    // Fede también en el historial). Una sola vez cada vez; quieto no gasta.
+    property real hi: 1
+    SequentialAnimation {
+        id: greet
+        PauseAnimation { duration: 250 }
+        NumberAnimation { target: panel; property: "hi"; from: 0; to: 1; duration: 1800 }
+    }
+    function sayHi() { if (animate) greet.restart(); }
+    onLandedChanged: if (landed) sayHi()
+    Connections { target: panel.store; function onDndChanged() { panel.sayHi(); } }
+
     function ago(n) {
         const t = store.times[n.id];
         if (!t) return "";
@@ -102,7 +114,7 @@ PanelWindow {
         // Justo bajo la campana, sin salirse de la pantalla
         cx: Math.min(panel.centerX, width - bodyW / 2 - 14)
         // Alto según los avisos que haya al abrir
-        Component.onCompleted: bodyH = panel.store.history.length === 0 ? 240 : Math.min(510, 124 + panel.store.history.length * 84)
+        Component.onCompleted: bodyH = panel.store.history.length === 0 ? 240 : Math.min(510, 142 + panel.store.history.length * 84)
 
         Item {
             x: bubble.cx - width / 2
@@ -115,13 +127,39 @@ PanelWindow {
             Keys.onEscapePressed: panel.close()
             MouseArea { anchors.fill: parent }   // los clics dentro no cierran
 
-            Label {
+            // Fede, con su estado de mensajero: verde = disponible, rojo = no molestar
+            Row {
                 id: title
-                anchors { left: parent.left; leftMargin: 4; verticalCenter: buttons.verticalCenter }
-                text: "Avisos"
-                color: "#ffffff"
-                font.bold: true
-                font.pixelSize: 14
+                anchors { left: parent.left; leftMargin: 6; verticalCenter: buttons.verticalCenter }
+                spacing: 9
+                FedeAvatar {
+                    width: 44; height: 44
+                    busy: panel.store.dnd
+                    hi: panel.hi
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Text {
+                        text: "Fede"
+                        color: "#ffffff"
+                        font.family: "Cantarell"; font.weight: Font.Bold; font.pixelSize: 16
+                    }
+                    Row {
+                        spacing: 5
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 8; height: 8; radius: 4
+                            color: panel.store.dnd ? "#ff5a4e" : "#5fd94a"
+                            border.width: 1; border.color: panel.store.dnd ? "#ffb3a8" : "#c8f5a8"
+                        }
+                        Text {
+                            text: panel.store.dnd ? "No molestar" : "Disponible"
+                            color: panel.store.dnd ? "#ffb3a8" : "#b6f0a0"
+                            font.family: "Cantarell"; font.pixelSize: 11
+                        }
+                    }
+                }
             }
             Row {
                 id: buttons
@@ -143,7 +181,7 @@ PanelWindow {
 
             ListView {
                 id: list
-                anchors { top: buttons.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom }
+                anchors { top: title.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom }
                 clip: true
                 spacing: 8
                 boundsBehavior: Flickable.StopAtBounds
@@ -170,8 +208,8 @@ PanelWindow {
                 anchors.centerIn: list
                 visible: list.count === 0
                 spacing: 8
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: panel.icon(0xF009C); font.pixelSize: 46; color: panel.neon }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Nada nuevo"; color: "#8fd8e8" }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Fede dice:"; color: "#ffffff"; font.family: "Cantarell"; font.pixelSize: 15 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "nada nuevo por aquí"; color: "#8fd8e8"; font.family: "Cantarell"; font.pixelSize: 13 }
             }
         }
     }
