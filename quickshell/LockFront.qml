@@ -229,26 +229,56 @@ Item {
         onTextChanged: {
             if (text.length > 0) front.notice = "";
             if (text.length > lastLen && front.scene.animate) front.dropLetter();
+            const born = front.charBorn.slice(0, text.length);
+            while (born.length < text.length) born.push(front.t);
+            front.charBorn = born;
             lastLen = text.length;
         }
         onAccepted: front.accept()
         Keys.onEscapePressed: { text = ""; front.cancelled(); }
         readOnly: front.busy
     }
-    // Las letras: burbujitas (foto) en el agua de la pecera (hasta 16, en dos filas)
+    // Las letras: burbujas en el agua de la pecera (hasta 16, en dos filas). Pedidas más
+    // visibles por el usuario: grandes, con halo cian, y cada una nace abajo y sube a su
+    // sitio con un rebote; luego se mecen. Al borrar, la última se va.
+    property var charBorn: []            // cuándo apareció cada letra (segundos de t)
     Repeater {
         model: Math.min(pw.text.length, 16)
-        ShaderEffect {
+        Item {
+            id: ch
             required property int index
             readonly property int row: index < 8 ? 0 : 1
             readonly property int col: index % 8
             readonly property int inRow: row === 0 ? Math.min(pw.text.length, 8) : pw.text.length - 8
-            width: 13 * front.sx; height: width
-            x: (front.gx - 8 + (col - (inRow - 1) / 2) * 17) * front.sx - width / 2
-            y: (front.gy + 30 + row * 19 + 2 * Math.sin(front.t * 2 + index)) * front.sy - height / 2
-            property var source: bubbleImg
-            property vector4d tint: Qt.vector4d(1.15, 1.25, 1.35, 0.6)
-            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
+            readonly property real age: front.scene.animate ? Math.max(0, front.t - (front.charBorn[index] ?? -9)) : 9
+            readonly property real grow: Math.min(1, age * 5) * (1 + 0.28 * Math.exp(-age * 5) * Math.sin(age * 22))
+            readonly property real rise: 26 * Math.exp(-age * 9)
+            readonly property real d: 20
+            width: d * front.sx; height: width
+            x: (front.gx - 6 + (col - (inRow - 1) / 2) * 24 + 1.5 * Math.sin(front.t * 1.7 + index * 1.3)) * front.sx - width / 2
+            y: (front.gy + 32 + row * 26 + rise + 2.5 * Math.sin(front.t * 2 + index)) * front.sy - height / 2
+            scale: grow
+            // halo cian detrás
+            ShaderEffect {
+                anchors.centerIn: parent
+                width: parent.width * 2.2; height: width
+                property vector4d color: Qt.vector4d(0.45, 0.88, 1.0, 0.55 + 0.35 * Math.exp(-ch.age * 3))
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/softglow.frag.qsb")
+            }
+            // la burbuja (foto real), más clara que antes
+            ShaderEffect {
+                anchors.fill: parent
+                property var source: bubbleImg
+                property vector4d tint: Qt.vector4d(1.5, 1.65, 1.8, 0.45)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
+            }
+            // brillo blanco arriba a la izquierda
+            Rectangle {
+                x: parent.width * 0.22; y: parent.height * 0.18
+                width: parent.width * 0.26; height: width * 0.7; radius: height / 2
+                rotation: -35
+                color: "#e8ffffff"
+            }
         }
     }
     Image { id: bubbleImg; source: "assets/bloqueo/burbuja.png"; visible: false }
