@@ -476,29 +476,48 @@ Item {
     }
     function tickUp() { if (upBase >= 0) upMin = Math.floor((upBase + (Date.now() - upAt) / 1000) / 60); }
     Timer { interval: 30000; repeat: true; running: front.upBase >= 0; onTriggered: front.tickUp() }
+    // Pedido por el usuario más visible: burbuja grande en el cielo, a la derecha (como la
+    // nube del clima a la izquierda), con las horas en grande.
     Item {
-        width: 96 * front.sx; height: width
-        x: (1180 + 8 * Math.sin(front.t * 0.3)) * front.sx - width / 2
-        y: (648 + 6 * Math.sin(front.t * 0.5 + 2)) * front.sy - height / 2
+        width: 150 * front.sx; height: width
+        x: (1192 + 6 * Math.sin(front.t * 0.3)) * front.sx - width / 2
+        y: (122 + 5 * Math.sin(front.t * 0.5 + 2)) * front.sy - height / 2
+        // fondo oscuro dentro, para que se lea sobre el cielo y la ciudad
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width * 0.86; height: width; radius: width / 2
+            color: "#b003101f"
+        }
         ShaderEffect {
             anchors.fill: parent
             property var source: bubbleImg
-            property vector4d tint: Qt.vector4d(1.1, 1.2, 1.3, 0.7)
+            property vector4d tint: Qt.vector4d(1.15, 1.25, 1.35, 0.85)
+            opacity: 0.6
             fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
         }
         Column {
             anchors.centerIn: parent
+            spacing: 2 * front.sy
+            layer.enabled: true
+            layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#c038c8ff"; shadowBlur: 0.8; shadowHorizontalOffset: 0; shadowVerticalOffset: 0 }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "en uso"
-                color: "#a8e4f6"; font.family: front.textFam; font.pixelSize: 11 * front.sx
-                style: Text.Outline; styleColor: "#6003121f"
+                textFormat: Text.RichText
+                text: "<span style='font-family:\"" + front.iconFam + "\"'>" + front.icon(0xF13AB) + "</span>&nbsp;&nbsp;En uso"
+                color: "#bfefff"; font.family: front.textFam; font.weight: Font.DemiBold; font.pixelSize: Math.max(1, 13 * front.sx)
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: front.upBase < 0 ? "—" : Math.floor(front.upMin / 60) + " h " + (front.upMin % 60) + " min"
-                color: "#f4fdff"; font.family: front.textFam; font.weight: Font.Bold; font.pixelSize: 15 * front.sx
-                style: Text.Outline; styleColor: "#6003121f"
+                textFormat: Text.RichText
+                readonly property string unit: "<span style='font-size:" + Math.max(1, Math.round(17 * front.sx)) + "px; color:#9fe6ff; font-weight:600'>"
+                text: front.upBase < 0 ? "—"
+                    : Math.floor(front.upMin / 60) + unit + " h </span>" + (front.upMin % 60) + unit + " min</span>"
+                color: "#f6fdff"; font.family: front.textFam; font.weight: Font.Bold; font.pixelSize: 36 * front.sx
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "desde que lo encendiste"
+                color: "#9fd6ea"; font.family: front.textFam; font.pixelSize: 10 * front.sx
             }
         }
     }
