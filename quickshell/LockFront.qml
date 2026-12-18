@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -328,49 +329,126 @@ Item {
     }
 
     // ============ REPRODUCTOR ============
-    // El título, junto a la cascada
-    Row {
+    // La burbuja de la música, junto a la cascada (pedida más notoria por el usuario): una burbuja
+    // de cristal grande con la carátula dentro, que gira como un disco mientras suena y late con
+    // la música; alrededor, un aro con lo que lleva la canción. Al lado, una pastilla oscura con
+    // el título, el artista y tres barritas que bailan con cava.
+    readonly property real songLen: player && player.lengthSupported ? player.length : 0
+    readonly property real songPos: player && player.positionSupported && songLen > 0 ? Math.min(player.position, songLen) : 0
+    Timer { running: front.playing; interval: 1000; repeat: true; onTriggered: front.player.positionChanged() }
+    property real spin: 0
+    FrameAnimation { running: front.playing && front.scene.animate; onTriggered: front.spin = (front.spin + frameTime * 14) % 360 }
+    Item {
+        id: music
         visible: !!front.player
-        spacing: 10 * front.sx
-        x: (front.landX + 70) * front.sx
-        y: (front.cutY - 120 + 3 * Math.sin(front.t * 0.7)) * front.sy
+        readonly property real r: 54
+        readonly property real cx: front.landX + 96
+        readonly property real cy: front.cutY - 112 + 4 * Math.sin(front.t * 0.7)
+        readonly property real pulse: 1 + 0.05 * front.beatS
+        x: cx * front.sx; y: cy * front.sy          // el centro de la burbuja
+        // halo que late
+        ShaderEffect {
+            width: music.r * 3.4 * front.sx; height: width
+            x: -width / 2; y: -height / 2
+            property vector4d color: Qt.vector4d(0.4, 0.85, 1.0, front.playing ? 0.45 + 0.4 * front.beatS : 0.25)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/softglow.frag.qsb")
+        }
+        // la carátula, redonda, girando
         ClippingRectangle {
-            width: 46 * front.sx; height: width; radius: width / 2
-            color: "#66003c5a"
-            border.width: 2; border.color: "#b0aef0ff"
-            anchors.verticalCenter: parent.verticalCenter
+            width: 2 * (music.r - 7) * music.pulse * front.sx; height: width; radius: width / 2
+            x: -width / 2; y: -height / 2
+            color: "#cc06263c"
+            rotation: front.spin
             Text {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready
                 text: front.icon(0xF0387); color: "#aef0ff"
-                font.family: front.iconFam; font.pixelSize: 20 * front.sx
+                font.family: front.iconFam; font.pixelSize: 40 * front.sx
             }
             Image {
                 id: art
                 anchors.fill: parent
                 source: front.player ? front.player.trackArtUrl : ""
-                sourceSize: Qt.size(96, 96)
+                sourceSize: Qt.size(160, 160)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
+            // agujerito de disco en el centro
+            Rectangle { anchors.centerIn: parent; width: 9 * front.sx; height: width; radius: width / 2; color: "#d0041826"; border.width: 1; border.color: "#90aef0ff" }
         }
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            Text {
-                width: Math.min(implicitWidth, 260 * front.sx)
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: front.player ? (front.player.trackTitle || "Sin título") : ""
-                color: "#f4fdff"; font.family: front.textFam; font.weight: Font.Bold; font.pixelSize: 15 * front.sx
-                style: Text.Outline; styleColor: "#5003121f"
+        // el cristal de la burbuja (foto) encima
+        ShaderEffect {
+            width: 2 * music.r * music.pulse * front.sx; height: width
+            x: -width / 2; y: -height / 2
+            property var source: bubbleImg
+            property vector4d tint: Qt.vector4d(1.0, 1.1, 1.2, 0.9)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
+        }
+        // aro de progreso: fondo tenue y lo que lleva la canción en cian
+        Shape {
+            id: ring
+            readonly property real rr: (music.r + 6) * front.sx
+            x: -rr; y: -rr; width: 2 * rr; height: 2 * rr
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: "#4093e8ff"; strokeWidth: 3; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                PathAngleArc { centerX: ring.rr; centerY: ring.rr; radiusX: ring.rr - 2; radiusY: radiusX; startAngle: -90; sweepAngle: 360 }
             }
-            Text {
-                width: Math.min(implicitWidth, 260 * front.sx)
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: front.player ? (front.player.trackArtist || "") : ""
-                color: "#a8e4f6"; font.family: front.textFam; font.italic: true; font.pixelSize: 13 * front.sx
-                style: Text.Outline; styleColor: "#5003121f"
+            ShapePath {
+                strokeColor: "#f0aef6ff"; strokeWidth: 3.5; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                PathAngleArc { centerX: ring.rr; centerY: ring.rr; radiusX: ring.rr - 2; radiusY: radiusX; startAngle: -90
+                    sweepAngle: front.songLen > 0 ? 360 * front.songPos / front.songLen : 0 }
+            }
+        }
+        // la pastilla con el título
+        Rectangle {
+            id: tag
+            x: (music.r + 16) * front.sx; y: -height / 2
+            width: Math.min(tagCol.implicitWidth, 215 * front.sx) + 26 * front.sx
+            height: tagCol.implicitHeight + 16 * front.sy
+            radius: height / 2
+            color: "#b803101f"
+            border.width: 1; border.color: "#8093e8ff"
+            Rectangle {                 // reflejo de arriba
+                x: parent.radius * 0.6; y: 2; width: parent.width - parent.radius * 1.2; height: 1
+                color: "#70ffffff"
+            }
+            Column {
+                id: tagCol
+                x: 13 * front.sx; anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+                Row {
+                    spacing: 6 * front.sx
+                    Repeater {
+                        model: 3
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 3 * front.sx; radius: 1.5
+                            height: (3 + (front.playing ? 9 * front.beatS * (0.55 + 0.45 * Math.abs(Math.sin(front.t * (5 + index * 2.3) + index))) : 0)) * front.sy
+                            color: "#aef6ff"
+                        }
+                    }
+                    Text {
+                        text: front.playing ? "SONANDO" : "EN PAUSA"
+                        color: "#93e8ff"; font.family: front.textFam; font.weight: Font.Bold
+                        font.pixelSize: 10 * front.sx; font.letterSpacing: 1.5
+                    }
+                }
+                Text {
+                    width: Math.min(implicitWidth, 215 * front.sx)
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: front.player ? (front.player.trackTitle || "Sin título") : ""
+                    color: "#f4fdff"; font.family: front.textFam; font.weight: Font.Bold; font.pixelSize: 17 * front.sx
+                }
+                Text {
+                    width: Math.min(implicitWidth, 215 * front.sx)
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: front.player ? (front.player.trackArtist || "") : ""
+                    color: "#a8e4f6"; font.family: front.textFam; font.italic: true; font.pixelSize: 13 * front.sx
+                }
             }
         }
     }
@@ -541,7 +619,7 @@ Item {
         id: cloud
         x: (120 + 5 * Math.sin(front.t * 0.25)) * front.sx
         y: (62 + 3 * Math.sin(front.t * 0.4 + 1)) * front.sy
-        width: 230 * front.sx; height: 92 * front.sy
+        width: 215 * front.sx; height: 92 * front.sy
         // la nube: foto real, oscurecida por la noche y con su borde iluminado por la luna
         ShaderEffect {
             anchors.fill: parent
