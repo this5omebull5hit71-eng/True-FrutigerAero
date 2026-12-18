@@ -151,15 +151,12 @@ Item {
                     radius: 4
                     color: "#ffffff"
                     border.width: 1; border.color: "#7aa6c9"
-                    // Fede, siempre (pedido por el usuario): la silueta del meme
-                    Item {
+                    // Fede, siempre (pedido por el usuario): la silueta del meme en 3D (assets/fede.svg)
+                    Image {
                         anchors.fill: parent
-                        Rectangle { anchors.fill: parent
-                            gradient: Gradient { GradientStop { position: 0; color: "#ffffff" } GradientStop { position: 1; color: "#dfe9f2" } } }
-                        Rectangle { x: parent.width * 0.3; y: parent.height * 0.16; width: parent.width * 0.4; height: width; radius: width / 2
-                            gradient: Gradient { GradientStop { position: 0; color: "#e8eef4" } GradientStop { position: 1; color: "#a9b9c9" } } }
-                        Rectangle { x: parent.width * 0.14; y: parent.height * 0.6; width: parent.width * 0.72; height: parent.height * 0.6; radius: width / 2.4
-                            gradient: Gradient { GradientStop { position: 0; color: "#e8eef4" } GradientStop { position: 1; color: "#a9b9c9" } } }
+                        source: "assets/fede.svg"
+                        sourceSize: Qt.size(108, 108)
+                        smooth: true
                     }
                 }
                 // el icono de la app (o la imagen del aviso), en chiquito en la esquina del marco

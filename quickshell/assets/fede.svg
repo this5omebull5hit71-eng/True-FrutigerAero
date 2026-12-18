@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!-- Fede (FedeToast.qml): la silueta del mensajero de los 2000, en 3D. Dibujo propio. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#eef3f8"/>
+      <stop offset="1" stop-color="#d3dee9"/>
+    </linearGradient>
+    <!-- luz arriba a la izquierda -->
+    <radialGradient id="head" cx="0.36" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#dfe5eb"/>
+      <stop offset="0.75" stop-color="#a3afbb"/>
+      <stop offset="1" stop-color="#7d8995"/>
+    </radialGradient>
+    <radialGradient id="body" cx="0.38" cy="0.12" r="0.95">
+      <stop offset="0" stop-color="#fbfcfd"/>
+      <stop offset="0.3" stop-color="#d8dfe6"/>
+      <stop offset="0.7" stop-color="#9eaab6"/>
+      <stop offset="1" stop-color="#76828e"/>
+    </radialGradient>
+    <radialGradient id="neckShadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4a5663" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4a5663" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7f8d9b" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7f8d9b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#cfe6ff" stop-opacity="0.8"/>
+      <stop offset="0.25" stop-color="#cfe6ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="100" height="100" fill="url(#bg)"/>
+  <!-- sombra en el "suelo" detrás -->
+  <ellipse cx="52" cy="99" rx="46" ry="10" fill="url(#floor)"/>
+
+  <!-- hombros y pecho -->
+  <path d="M10 104 C10 78 26 64 50 64 C74 64 90 78 90 104 Z" fill="url(#body)"/>
+  <path d="M10 104 C10 78 26 64 50 64 C74 64 90 78 90 104 Z" fill="url(#rim)"/>
+  <!-- sombra de la cabeza sobre el pecho -->
+  <ellipse cx="51" cy="66" rx="20" ry="6.5" fill="url(#neckShadow)"/>
+  <!-- brillo de los hombros -->
+  <path d="M22 80 C28 70 38 67 48 67 C40 70 32 74 26 84 Z" fill="url(#shine)" opacity="0.7"/>
+
+  <!-- cabeza -->
+  <circle cx="50" cy="38" r="21" fill="url(#head)"/>
+  <circle cx="50" cy="38" r="21" fill="url(#rim)"/>
+  <!-- brillo de la cabeza -->
+  <ellipse cx="43" cy="27" rx="10" ry="6.5" fill="url(#shine)" transform="rotate(-25 43 27)"/>
+  <circle cx="39" cy="25" r="2.2" fill="#ffffff"/>
+</svg>
