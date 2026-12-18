@@ -17,7 +17,7 @@ Responde en español.
 - `waybar/` → barra antigua; **no se inicia** en Startup.lua.
 - `rofi/` → lanzador antiguo, **sin atajo** (lo sustituye la burbuja de Quickshell; queda de reserva). `dunst/` → notificaciones antiguas, **sin uso** (ahora las hace Quickshell).
 - `wlogout/` → menú de apagado antiguo, **sin uso** (lo sustituye la pradera, `quickshell/Meadow.qml`; queda de reserva).
-- `hypr/hyprlock.conf` → pantalla de bloqueo (formato `.conf`, no Lua). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
+- `hypr/hyprlock.conf` → bloqueo antiguo, de reserva (formato `.conf`, no Lua): solo se usa si Quickshell no está corriendo (el bloqueo es `quickshell/Lock.qml`). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
   - waywallen arranca con `--no-ui` (Startup.lua): pone el fondo sin abrir su ventana. El usuario no quiere que la app se abra sola; para elegir otro fondo, abrirla a mano.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
@@ -161,8 +161,8 @@ Responde en español.
 - Abierto suma ~40 puntos de CPU (las piezas que se mueven; el paisaje pintado no gasta); cerrado, nada (`LazyLoader`). En modo gaming aparece quieto, y la acción se hace sin caída.
 - Probar sin apagar nada: arrancar con `QS_PRADERA_PRUEBA=1 quickshell`; las acciones solo se escriben en el registro (`PRADERA ACCION ...`). Volver a arrancarla normal al terminar.
 
-## Bloqueo "ciudad y acuario de noche" (quickshell/LockScene.qml) — en curso
-- Pedido por el usuario: su lámina Frutiger Aero (ciudad, hierba con margaritas, agua cortada con peces y burbujas, palomas, mariposas), con **fotos reales, animado y de noche**. hyprlock no anima el fondo, así que el bloqueo será de Quickshell (`WlSessionLock`); hyprlock queda de reserva. Hechos el fondo, lo de delante y el bloqueo real (`Lock.qml`); falta que el usuario lo pruebe con su contraseña y pasar a él hypridle y la pradera (hoy siguen con hyprlock).
+## Bloqueo "ciudad y acuario de noche" (quickshell/LockScene.qml)
+- Pedido por el usuario: su lámina Frutiger Aero (ciudad, hierba con margaritas, agua cortada con peces y burbujas, palomas, mariposas), con **fotos reales, animado y de noche**. hyprlock no anima el fondo, así que el bloqueo será de Quickshell (`WlSessionLock`); hyprlock queda de reserva. Es el bloqueo en uso: lo abren hypridle (`lock_cmd`, al suspender o con `loginctl lock-session`) y el botón Bloquear de la pradera, con `quickshell ipc call bar lock || pidof hyprlock || hyprlock` (si Quickshell no está, la llamada falla y entra hyprlock).
 - Segunda versión, también a petición suya: más fauna y flora, lomas de más calidad, mejor agua y un cielo menos simple.
 - Fotos en `assets/bloqueo/`: `ciudad.jpg` y `agua.jpg` (Unsplash), peces, `paloma.png` y `margarita.png` (pngimg, sin fondo). Reutiliza `luna.jpg`, `mariposa.png`, `bird.svg`, `firefly.svg` y las lomas de `pradera.jpg`.
 - `shaders/lockscene.frag` pinta lo quieto una vez:

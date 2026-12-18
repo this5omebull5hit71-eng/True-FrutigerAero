@@ -28,7 +28,7 @@ PanelWindow {
     color: "transparent"
 
     readonly property var actions: [
-        { name: "lock",     text: "Bloquear",      key: "l", cmd: "pidof hyprlock || hyprlock" },
+        { name: "lock",     text: "Bloquear",      key: "l", cmd: "quickshell ipc call bar lock || pidof hyprlock || hyprlock" },
         { name: "logout",   text: "Cerrar sesión", key: "e", cmd: "loginctl terminate-user $USER" },
         { name: "suspend",  text: "Suspender",     key: "u", cmd: "systemctl suspend" },
         { name: "reboot",   text: "Reiniciar",     key: "r", cmd: "systemctl reboot" },
