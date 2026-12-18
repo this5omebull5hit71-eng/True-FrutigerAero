@@ -6,10 +6,12 @@ import Quickshell.Widgets
 
 // LO DE DELANTE DEL BLOQUEO, encima de LockScene (mosaico 5, elegido por el usuario:
 // "la cascada es la música"):
-//   - una esfera de cristal rota (shaders/lockglobe.frag) con la contraseña dentro, como
-//     burbujitas en su agua; de su borde roto sale una cascada (shaders/lockfall.frag) que
-//     cae al agua. Con cada letra cae una gota por la cascada. Con música la cascada late
-//     (beat, de cava); el título va junto a ella y los botones flotan en el agua;
+//   - todo con fotos reales (lo pidió el usuario: el globo dibujado parecía un dibujo), en
+//     assets/bloqueo: una pecera de cristal rota e inclinada (shaders/lockbowl.frag) con la
+//     contraseña dentro, como burbujitas en su agua; de la rotura sale un chorro de agua
+//     (shaders/lockstream.frag) que cae al agua con una corona de salpicadura. Con cada letra
+//     baja una gota por el chorro. Con música el chorro late (beat, de cava); el título va
+//     junto a él y los botones son burbujas de jabón que flotan en el agua;
 //   - arriba la hora, la fecha y una frase del día; el clima real en una nube junto a la
 //     luna (Open-Meteo); y en una burbuja, cuánto tiempo lleva el PC en uso.
 // Medidas en px de una pantalla de 1366x768 (por sx/sy, como LockScene).
@@ -35,26 +37,35 @@ Item {
     property string city: "Bogotá"
     property real lat: 4.71
     property real lon: -74.07
-    readonly property real globeR: 96                       // radio de la esfera
     readonly property real cutY: 557                        // la superficie del agua (CUT en lockwater.frag)
 
     // ============ MÚSICA ============
-    // El nivel llega a saltos (20 por segundo): se suaviza para que la cascada no tiemble
+    // El nivel llega a saltos (20 por segundo): se suaviza para que el chorro no tiemble
     readonly property bool playing: !!player && player.isPlaying
     property real beatS: playing && scene.animate ? Math.min(1, beat * 2.2) : 0
     Behavior on beatS { NumberAnimation { duration: 140 } }
 
-    // ============ ESFERA Y CASCADA ============
+    // ============ PECERA ROTA Y CHORRO (fotos reales) ============
+    // La pecera va inclinada (tilt) y rota por el hombro derecho (lockbowl.frag); por ahí sale
+    // el chorro (foto, lockstream.frag), que cae al agua con una corona de salpicadura.
+    readonly property real bowlW: 250
+    readonly property real bowlH: bowlW * 249 / 317
+    readonly property real tilt: 12                          // grados
     readonly property real gx: 683
-    readonly property real gy: 352 + 4 * Math.sin(t * 0.5)
-    readonly property real lipX: gx + 0.96 * globeR
-    readonly property real lipY: gy - 0.15 * globeR
-    readonly property real reach: 70
-    // un punto del camino de la cascada (τ de 0 a 1): igual que en lockfall.frag
-    function fallX(tau) { return lipX + reach * tau; }
-    function fallY(tau) { return lipY + (cutY - lipY) * (0.25 * tau + 0.75 * tau * tau); }
+    readonly property real gy: 360 + 4 * Math.sin(t * 0.5)
+    readonly property real lipX: gx + 101                    // la rotura de la derecha, ya inclinada
+    readonly property real lipY: gy + 5
+    // El chorro: en la foto sale en (0.14, 0.08) y llega en (0.77, 0.96)
+    readonly property real streamH: (cutY + 4 - lipY) / 0.88
+    readonly property real streamW: streamH * 555 / 500
+    readonly property real streamX: lipX - 0.14 * streamW
+    readonly property real streamY: lipY - 0.08 * streamH
+    readonly property real landX: streamX + 0.77 * streamW
+    // un punto del arco del chorro (u de 0 a 1), como en lockstream.frag (C y RAD)
+    function arcX(u) { return streamX + (0.12 + 0.65 * Math.cos((u - 1) * Math.PI / 2)) * streamW; }
+    function arcY(u) { return streamY + (0.96 + 0.88 * Math.sin((u - 1) * Math.PI / 2)) * streamH; }
 
-    // Al acertar (vista previa: con cualquier contraseña), el agua llena la esfera y la cascada crece
+    // Al acertar (vista previa: con cualquier contraseña), el agua llena la pecera y el chorro crece
     property real flood: 0
     NumberAnimation on flood { id: floodAnim; running: false; from: 0; to: 1; duration: 900; easing.type: Easing.InCubic
         onFinished: front.submitted(pw.text) }
@@ -64,43 +75,41 @@ Item {
     }
 
     ShaderEffect {
-        width: 2 * front.globeR * 1.35 * front.sx; height: 2 * front.globeR * 1.35 * front.sy
+        id: bowl
+        width: front.bowlW * front.sx; height: front.bowlH * front.sy
         x: front.gx * front.sx - width / 2
         y: front.gy * front.sy - height / 2
+        rotation: front.tilt
+        property var source: Image { source: "assets/bloqueo/pecera.png" }
         property real time: front.t
         property real beat: front.beatS
         property real flood: front.flood
-        fragmentShader: "file://" + Quickshell.shellPath("shaders/lockglobe.frag.qsb")
+        property real tilt: front.tilt * Math.PI / 180
+        property real level: 2
+        property size size: Qt.size(width, height)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/lockbowl.frag.qsb")
     }
-    // dos trozos del cristal roto, flotando sobre la esfera
-    Repeater {
-        model: [ { dx: -0.6, dy: -1.2, w: 20, h: 4, r: 25, p: 0 }, { dx: 0.3, dy: -1.0, w: 13, h: 3, r: -40, p: 2 }, { dx: -0.1, dy: -1.35, w: 9, h: 3, r: 70, p: 4 } ]
-        Rectangle {
-            required property var modelData
-            width: modelData.w * front.sx; height: modelData.h * front.sy
-            x: (front.gx + modelData.dx * front.globeR) * front.sx
-            y: (front.gy + modelData.dy * front.globeR + 5 * Math.sin(front.t * 0.9 + modelData.p)) * front.sy
-            rotation: modelData.r + 12 * Math.sin(front.t * 0.6 + modelData.p)
-            radius: 1
-            color: "#99c8f4ff"
-            border.width: 1; border.color: "#ddf4ffff"
-        }
-    }
-
     ShaderEffect {
-        readonly property real x0: front.lipX - 14
-        readonly property real y0: front.lipY - 10
-        x: x0 * front.sx; y: y0 * front.sy
-        width: (front.reach + 62) * front.sx
-        height: (front.cutY + 26 - y0) * front.sy
+        id: stream
+        x: front.streamX * front.sx; y: front.streamY * front.sy
+        width: front.streamW * front.sx; height: front.streamH * front.sy
+        property var source: Image { source: "assets/bloqueo/chorro.png" }
         property real time: front.t
         property real beat: front.beatS
         property real flood: front.flood
-        property vector4d box: Qt.vector4d(x0, y0, front.reach + 62, front.cutY + 26 - y0)
-        property point lip: Qt.point(front.lipX, front.lipY)
-        property real base: front.cutY
-        property real reach: front.reach
-        fragmentShader: "file://" + Quickshell.shellPath("shaders/lockfall.frag.qsb")
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/lockstream.frag.qsb")
+    }
+    // Corona de salpicadura donde cae: late con el agua, la música y cada gota que llega
+    ShaderEffect {
+        id: crown
+        readonly property real pulse: 0.82 + 0.12 * Math.abs(Math.sin(front.t * 3.1)) + 0.35 * front.beatS + 0.4 * front.landKick + 0.5 * front.flood
+        width: 130 * front.sx; height: 79 * front.sy
+        x: front.landX * front.sx - width / 2
+        y: (front.cutY + 10) * front.sy - height
+        transform: Scale { origin.x: 65 * front.sx; origin.y: 79 * front.sy; yScale: crown.pulse; xScale: 0.9 + 0.1 * crown.pulse }
+        property var source: Image { source: "assets/bloqueo/salpicadura.png" }
+        property vector4d tint: Qt.vector4d(0.62, 0.78, 0.95, 0.3)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
     }
 
     // ============ CONTRASEÑA ============
@@ -118,23 +127,24 @@ Item {
         onAccepted: front.accept()
         Keys.onEscapePressed: front.cancelled()
     }
-    // Las letras: burbujitas en el agua de la esfera (hasta 16, en dos filas)
+    // Las letras: burbujitas (foto) en el agua de la pecera (hasta 16, en dos filas)
     Repeater {
         model: Math.min(pw.text.length, 16)
-        Rectangle {
+        ShaderEffect {
             required property int index
             readonly property int row: index < 8 ? 0 : 1
             readonly property int col: index % 8
             readonly property int inRow: row === 0 ? Math.min(pw.text.length, 8) : pw.text.length - 8
-            width: 9 * front.sx; height: width; radius: width / 2
-            x: (front.gx + (col - (inRow - 1) / 2) * 15) * front.sx - width / 2
-            y: (front.gy + 0.25 * front.globeR + row * 17 + 2 * Math.sin(front.t * 2 + index)) * front.sy - height / 2
-            color: "#55e8faff"
-            border.width: 1.2; border.color: "#f0fdff"
-            Rectangle { x: parent.width * 0.22; y: parent.height * 0.18; width: parent.width * 0.3; height: width; radius: width / 2; color: "#ffffff" }
+            width: 13 * front.sx; height: width
+            x: (front.gx - 8 + (col - (inRow - 1) / 2) * 17) * front.sx - width / 2
+            y: (front.gy + 30 + row * 19 + 2 * Math.sin(front.t * 2 + index)) * front.sy - height / 2
+            property var source: bubbleImg
+            property vector4d tint: Qt.vector4d(1.15, 1.25, 1.35, 0.6)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
         }
     }
-    // Una gota por letra, que cae por la cascada y salpica (8 a la vez como mucho)
+    Image { id: bubbleImg; source: "assets/bloqueo/burbuja.png"; visible: false }
+    // Una gota (burbuja de agua) por letra, que baja por el chorro (8 a la vez como mucho)
     property var drops: [-99, -99, -99, -99, -99, -99, -99, -99]
     property int nextDrop: 0
     function dropLetter() {
@@ -143,32 +153,28 @@ Item {
         nextDrop = (nextDrop + 1) % 8;
         drops = d;
     }
+    // golpe en la corona al llegar una gota
+    readonly property real landKick: {
+        let k = 0;
+        for (let i = 0; i < 8; i++) {
+            const a = t - drops[i] - 0.7;
+            if (a > 0 && a < 0.5) k = Math.max(k, Math.exp(-a * 7));
+        }
+        return k;
+    }
     Repeater {
         model: 8
-        Item {
+        ShaderEffect {
             required property int index
             readonly property real age: front.t - front.drops[index]
-            readonly property real tau: age / 0.6
-            visible: age >= 0 && age < 1.2
-            Rectangle {      // la gota
-                visible: parent.tau <= 1
-                width: 8 * front.sx; height: 10 * front.sy; radius: width / 2
-                x: front.fallX(parent.tau) * front.sx - width / 2
-                y: front.fallY(parent.tau) * front.sy - height / 2
-                color: "#88bff4ff"
-                border.width: 1; border.color: "#ffffff"
-            }
-            Rectangle {      // el anillo al caer
-                readonly property real u: Math.max(0, (parent.age - 0.6) / 0.6)
-                visible: parent.tau > 1
-                width: (14 + 70 * u) * front.sx; height: width * 0.22
-                radius: height / 2
-                x: front.fallX(1) * front.sx - width / 2
-                y: front.cutY * front.sy - height / 2
-                color: "transparent"
-                border.width: 2; border.color: "#e8fbff"
-                opacity: 1 - u
-            }
+            readonly property real u: Math.min(1, Math.pow(age / 0.7, 1.4))
+            visible: age >= 0 && age < 0.7
+            width: 12 * front.sx; height: width
+            x: front.arcX(u) * front.sx - width / 2
+            y: front.arcY(u) * front.sy - height / 2
+            property var source: bubbleImg
+            property vector4d tint: Qt.vector4d(1.2, 1.3, 1.4, 0.6)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
         }
     }
 
@@ -177,8 +183,8 @@ Item {
     Row {
         visible: !!front.player
         spacing: 10 * front.sx
-        x: (front.lipX + front.reach + 30) * front.sx
-        y: (front.lipY + 40 + 3 * Math.sin(front.t * 0.7)) * front.sy
+        x: (front.landX + 70) * front.sx
+        y: (front.cutY - 120 + 3 * Math.sin(front.t * 0.7)) * front.sy
         ClippingRectangle {
             width: 46 * front.sx; height: width; radius: width / 2
             color: "#66003c5a"
@@ -233,11 +239,9 @@ Item {
             y: (front.cutY + 4 + 3 * Math.sin(front.t * 1.1 + index * 1.7)) * front.sy - height / 2
             ShaderEffect {
                 anchors.fill: parent
-                property real time: front.t
-                property real seed: 0.2 + btn.index * 0.3
-                property real wobble: 0.04
-                property real pop: 0
-                fragmentShader: "file://" + Quickshell.shellPath("shaders/glassbubble.frag.qsb")
+                property var source: bubbleImg
+                property vector4d tint: Qt.vector4d(1.1, 1.2, 1.3, 0.7)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
             }
             Text {
                 anchors.centerIn: parent
@@ -349,24 +353,14 @@ Item {
         x: (120 + 5 * Math.sin(front.t * 0.25)) * front.sx
         y: (62 + 3 * Math.sin(front.t * 0.4 + 1)) * front.sy
         width: 230 * front.sx; height: 92 * front.sy
-        // la nube: círculos que se juntan en una sola forma (capa), de cristal oscuro
-        Item {
+        // la nube: foto real, oscurecida por la noche y con su borde iluminado por la luna
+        ShaderEffect {
             anchors.fill: parent
-            opacity: 0.8
-            layer.enabled: true
-            Repeater {
-                model: [ [0, 40, 52, 52], [42, 14, 66, 66], [100, 4, 82, 82], [160, 24, 60, 60], [196, 46, 40, 40], [24, 44, 190, 44] ]
-                Rectangle {
-                    required property var modelData
-                    x: modelData[0] * front.sx; y: modelData[1] * front.sy
-                    width: modelData[2] * front.sx; height: modelData[3] * front.sy
-                    radius: height / 2
-                    color: "#1b3558"
-                }
-            }
+            anchors.margins: -18 * front.sx
+            property var source: Image { source: "assets/bloqueo/nube.png" }
+            property vector4d tint: Qt.vector4d(0.42, 0.5, 0.66, 0)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
         }
-        // brillo de arriba
-        Rectangle { x: 70 * front.sx; y: 12 * front.sy; width: 70 * front.sx; height: 3; radius: 1.5; color: "#7fdcf5ff" }
         Row {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: 6 * front.sy
@@ -409,11 +403,9 @@ Item {
         y: (648 + 6 * Math.sin(front.t * 0.5 + 2)) * front.sy - height / 2
         ShaderEffect {
             anchors.fill: parent
-            property real time: front.t
-            property real seed: 0.9
-            property real wobble: 0.03
-            property real pop: 0
-            fragmentShader: "file://" + Quickshell.shellPath("shaders/glassbubble.frag.qsb")
+            property var source: bubbleImg
+            property vector4d tint: Qt.vector4d(1.1, 1.2, 1.3, 0.7)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
         }
         Column {
             anchors.centerIn: parent
