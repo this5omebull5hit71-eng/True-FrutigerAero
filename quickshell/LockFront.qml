@@ -100,6 +100,21 @@ Item {
     // también se borra el aviso al volver a escribir
     function messageFromPam(m) { notice = m; noticeTimer.restart(); }
 
+    // Luz que la pecera deja en la hierba (la luna a través del agua) y bruma donde cae el chorro
+    ShaderEffect {
+        width: 260 * front.sx; height: 46 * front.sy
+        x: (front.gx - 10) * front.sx - width / 2
+        y: (front.gy + front.bowlH / 2 + 34) * front.sy - height / 2
+        property vector4d color: Qt.vector4d(0.35, 0.75, 1.0, 0.45 + 0.08 * Math.sin(front.t * 1.3) + 0.15 * front.beatS)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/softglow.frag.qsb")
+    }
+    ShaderEffect {
+        width: 170 * front.sx; height: 70 * front.sy
+        x: front.landX * front.sx - width / 2
+        y: (front.cutY - 8) * front.sy - height / 2
+        property vector4d color: Qt.vector4d(0.75, 0.92, 1.0, 0.4 + 0.08 * Math.sin(front.t * 2.3) + 0.2 * front.beatS + 0.25 * front.landKick)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/softglow.frag.qsb")
+    }
     ShaderEffect {
         id: bowl
         width: front.bowlW * front.sx; height: front.bowlH * front.sy
@@ -113,7 +128,35 @@ Item {
         property real tilt: front.tilt * Math.PI / 180
         property real level: 2
         property size size: Qt.size(width, height)
+        property point center: Qt.point(front.gx * front.sx, front.gy * front.sy)
+        property size screen: Qt.size(front.width, front.height)
+        property var still: front.scene.baked
+        property var water: Image { source: "assets/bloqueo/agua.jpg"; sourceSize: Qt.size(600, 450) }
         fragmentShader: "file://" + Quickshell.shellPath("shaders/lockbowl.frag.qsb")
+    }
+    // Trozos del cristal roto (recortes de la misma foto) flotando sobre la rotura, girando
+    Repeater {
+        model: [
+            { r: Qt.rect(170, 6, 50, 40),  w: 40, dx: 38,  dy: -112, a: [0.05, 0.9], b: [0.6, 0.05], c: [0.95, 0.75], spin: 14, p: 0.0 },
+            { r: Qt.rect(215, 20, 48, 45), w: 34, dx: 92,  dy: -86,  a: [0.1, 0.2],  b: [0.95, 0.45], c: [0.3, 0.95], spin: -20, p: 2.1 },
+            { r: Qt.rect(255, 45, 40, 50), w: 26, dx: 128, dy: -52,  a: [0.5, 0.0],  b: [1.0, 0.9], c: [0.0, 0.7], spin: 26, p: 4.0 },
+            { r: Qt.rect(190, 10, 30, 26), w: 18, dx: 66,  dy: -132, a: [0.0, 0.5],  b: [1.0, 0.0], c: [0.7, 1.0], spin: -32, p: 1.3 }
+        ]
+        ShaderEffect {
+            required property var modelData
+            readonly property real ang: modelData.spin * front.t * 0.35 + modelData.p * 40
+            width: modelData.w * front.sx; height: width * modelData.r.height / modelData.r.width
+            x: (front.gx + modelData.dx + 4 * Math.sin(front.t * 0.5 + modelData.p)) * front.sx - width / 2
+            y: (front.gy + modelData.dy + 6 * Math.sin(front.t * 0.7 + modelData.p) - 30 * front.flood) * front.sy - height / 2
+            rotation: ang
+            opacity: 1 - front.flood
+            property var source: Image { source: "assets/bloqueo/pecera.png"; sourceClipRect: modelData.r }
+            property point a: Qt.point(modelData.a[0], modelData.a[1])
+            property point b: Qt.point(modelData.b[0], modelData.b[1])
+            property point c: Qt.point(modelData.c[0], modelData.c[1])
+            property real shine: Math.pow(Math.abs(Math.sin(ang * Math.PI / 180)), 6)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/shard.frag.qsb")
+        }
     }
     ShaderEffect {
         id: stream
@@ -133,6 +176,43 @@ Item {
         x: front.landX * front.sx - width / 2
         y: (front.cutY + 10) * front.sy - height
         transform: Scale { origin.x: 65 * front.sx; origin.y: 79 * front.sy; yScale: crown.pulse; xScale: 0.9 + 0.1 * crown.pulse }
+        property var source: Image { source: "assets/bloqueo/salpicadura.png" }
+        property vector4d tint: Qt.vector4d(0.62, 0.78, 0.95, 0.3)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
+    }
+
+    // Gotas que saltan de la rotura y de donde cae el chorro (burbujas de agua reales)
+    Repeater {
+        model: 14
+        ShaderEffect {
+            required property int index
+            readonly property real h1: (index * 0.6180339 + 0.13) % 1
+            readonly property real h2: (index * 0.7548776 + 0.41) % 1
+            readonly property bool atLip: index < 6
+            readonly property real life: 0.7 + 0.5 * h2
+            readonly property real k: ((front.t + h1 * 3) % life) / life           // 0..1
+            readonly property real tt: k * life
+            readonly property real vx: atLip ? 25 + 55 * h1 : (h1 - 0.5) * 110
+            readonly property real vy: atLip ? -20 - 50 * h2 : -70 - 90 * h2 - 60 * front.beatS
+            visible: front.scene.animate
+            width: (atLip ? 4 + 4 * h2 : 4 + 5 * h1) * front.sx; height: width
+            x: ((atLip ? front.lipX + 4 : front.landX) + vx * tt) * front.sx - width / 2
+            y: ((atLip ? front.lipY - 2 : front.cutY - 4) + vy * tt + 0.5 * 420 * tt * tt) * front.sy - height / 2
+            opacity: (1 - k) * (atLip ? 0.9 : 0.8)
+            property var source: bubbleImg
+            property vector4d tint: Qt.vector4d(1.3, 1.4, 1.5, 0.5)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
+        }
+    }
+    // Una segunda corona, más pequeña y a destiempo, para que la caída no se vea repetida
+    ShaderEffect {
+        id: crown2
+        readonly property real pulse: 0.6 + 0.4 * Math.abs(Math.sin(front.t * 2.3 + 1.2)) + 0.3 * front.beatS
+        width: 86 * front.sx; height: 52 * front.sy
+        x: (front.landX + 14) * front.sx - width / 2
+        y: (front.cutY + 8) * front.sy - height
+        opacity: 0.75
+        transform: Scale { origin.x: 43 * front.sx; origin.y: 52 * front.sy; yScale: crown2.pulse; xScale: -1 }
         property var source: Image { source: "assets/bloqueo/salpicadura.png" }
         property vector4d tint: Qt.vector4d(0.62, 0.78, 0.95, 0.3)
         fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")

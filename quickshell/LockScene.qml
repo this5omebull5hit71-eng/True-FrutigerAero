@@ -20,6 +20,7 @@ Item {
     property real t: animate ? 0 : 12    // segundos
     readonly property real sx: width / 1366
     readonly property real sy: height / 768
+    readonly property var baked: stillTex       // lo quieto ya pintado: la pecera lo refracta (LockFront)
 
     Timer {
         interval: 40; repeat: true
