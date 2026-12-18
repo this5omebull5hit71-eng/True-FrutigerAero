@@ -20,6 +20,7 @@ Responde en español.
 - `hypr/hyprlock.conf` → bloqueo antiguo, de reserva (formato `.conf`, no Lua): solo se usa si Quickshell no está corriendo (el bloqueo es `quickshell/Lock.qml`). Para probarla sin contraseña: `hyprlock` y luego `pkill -USR1 -x hyprlock`; cada prueba así cuenta como intento fallido en `faillock` (3 bloquean la cuenta 10 min).
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
   - waywallen arranca con `--no-ui` (Startup.lua): pone el fondo sin abrir su ventana. El usuario no quiere que la app se abra sola; para elegir otro fondo, abrirla a mano.
+  - Es un flatpak: su config real es `~/.var/app/org.waywallen.waywallen/config/waywallen/config.toml` (no la de `~/.config/waywallen`), fuera del repo. Escenas: `[plugin.wescene-renderer]`, `fps = "24"` (antes 30). Se aplica con `flatpak kill org.waywallen.waywallen` y volver a lanzarlo. Dibujarlo a la medida de la pantalla (768p en vez de 1080p) no ahorró nada medible.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
 - `zsh/.zshrc`
 
@@ -42,7 +43,7 @@ Responde en español.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`, salvo los de la derecha.
 - Iconos de la derecha (volumen, brillo, red, campana, apagado): `OrbIcon.qml`, burbuja de cristal con dibujo propio (estilo A, elegido por el usuario; brillo pequeño, como lo pidió). Con el ratón encima tiembla la burbuja y el dibujo hace su gesto (ondas, sol que gira, rayas del WiFi por turnos, campana, círculo que se dibuja). Los relojes solo corren con el ratón encima: en reposo no gasta; encima, ~6 puntos. Muestra silencio, señal, cable y no molestar con `level` y `off`. Opción 3 del usuario: burbujas de 30 px con un aro de nivel (`ring`, volumen, brillo y señal; va hasta el valor con un muelle) y el dato exacto (`tip`) en una pastillita bajo la barra solo con el ratón encima (`PopupWindow` en un `LazyLoader`, deja pasar los clics). Ya no hay texto fijo en la barra.
-- Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario): la barra gasta ~13 % CPU en reposo con ella y 0 % sin ella; se apaga en modo gaming (`ambientMotion`).
+- Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario), a pasos de medio píxel con un `Timer` (~4 cambios por segundo): con una animación a 60 fps la barra gastaba ~17 % de CPU en reposo (redibujo + blur en cada fotograma); así, ~1-2 %. No volver a `NumberAnimation` infinitas en la barra. Se apaga en modo gaming (`ambientMotion`).
 - Icono de IA personal (`aiCapsule`, a la izquierda de los workspaces; dibujo en `quickshell/assets/ai-mask.svg`): solo visual por ahora. El usuario quiere convertirlo en su IA personal más adelante; los pasos están en un TODO en el QML.
 - Visualizador (`Visualizer.qml` + `shaders/cava.frag`, pedido por el usuario: más grande, centrado y ligero): 28 barras en espejo, graves en el centro. Un solo shader las pinta y suaviza entre dato y dato. Ajustes: `side` (barras por lado, máx. 16), `barW`, `gap`, `rate`.
   - Lo caro no es pintar, sino los datos por segundo (`rate`): con 20 la música suma ~3 puntos de CPU (barra + cava); con 30, ~5. Con el título abierto ocupa casi hasta la cápsula derecha: no ensanchar sin acortar `trackLabel`.
@@ -221,8 +222,8 @@ Responde en español.
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
 ## Pendientes conocidos
+- Medidas en reposo (workspace vacío, sin música, % de un núcleo): antes, barra 17,6 + Hyprland 21,8 + fondo ~16 y GPU ocupada 62 %; con el número a pasos y el fondo a 24 fps, barra 1,9 + Hyprland 20 + fondo ~13 y GPU 51 %. Hyprland gasta ~17 % aun con el fondo a 12 fps: lo que queda no viene del fondo (sin investigar). La GPU se mide con `rc6_residency_ms` en `/sys/class/drm/card1/gt/gt0/` (no hay `intel_gpu_top`).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
-- Limitar FPS del wallpaper animado (waywallen) a ~24–30: con fondo animado, el blur se recalcula cada frame.
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
 
 ## Git
