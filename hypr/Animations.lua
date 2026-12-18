@@ -59,3 +59,37 @@ hl.on("config.reloaded", function()
         if pos then hl.dispatch(hl.dsp.cursor.move({ x = pos.x, y = pos.y })) end
     end, { timeout = 300, type = "oneshot" })
 end)
+
+-- REBOTE DE BURBUJA AL CAMBIAR DE WORKSPACE (pedido por el usuario: "que la app activa choque
+-- como cuando se abre"). Hyprland no tiene un estilo así para workspaces, así que se hace a
+-- mano: la ventana activa se encoge un instante (`encoge`) y se suelta; vuelve a su tamaño con
+-- el muelle gotaSuave (windowsMove), que rebota. En mosaico se usa el pseudo-mosaico (solo
+-- cambia esa ventana, las demás no se mueven); flotando, se encoge centrada. Sin animaciones
+-- (modo gaming) o a pantalla completa, nada.
+local rebote = { encoge = 0.88, espera = 70 }    -- cuánto se encoge y cuántos ms hasta soltarla
+local rebotando = false
+hl.on("workspace.active", function()
+    if rebotando or not hl.get_config("animations.enabled") then return end
+    local w = hl.get_active_window()
+    local ws = hl.get_active_workspace()
+    if not w or not ws or w.workspace.id ~= ws.id or w.fullscreen ~= 0 or w.pinned then return end
+    rebotando = true
+    local ox, oy, ow, oh = w.at.x, w.at.y, w.size.x, w.size.y
+    local sx, sy = math.floor(ow * rebote.encoge), math.floor(oh * rebote.encoge)
+    if w.floating then
+        hl.dispatch(hl.dsp.window.resize({ x = sx, y = sy, relative = false, window = w }))
+        hl.dispatch(hl.dsp.window.move({ x = ox + (ow - sx) // 2, y = oy + (oh - sy) // 2, relative = false, window = w }))
+    else
+        hl.dispatch(hl.dsp.window.pseudo({ window = w }))
+        hl.dispatch(hl.dsp.window.resize({ x = sx, y = sy, relative = false, window = w }))
+    end
+    hl.timer(function()
+        if w.floating then
+            hl.dispatch(hl.dsp.window.resize({ x = ow, y = oh, relative = false, window = w }))
+            hl.dispatch(hl.dsp.window.move({ x = ox, y = oy, relative = false, window = w }))
+        else
+            hl.dispatch(hl.dsp.window.pseudo({ window = w }))
+        end
+        rebotando = false
+    end, { timeout = rebote.espera, type = "oneshot" })
+end)
