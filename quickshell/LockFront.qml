@@ -337,7 +337,11 @@ Item {
     readonly property real songPos: player && player.positionSupported && songLen > 0 ? Math.min(player.position, songLen) : 0
     Timer { running: front.playing; interval: 1000; repeat: true; onTriggered: front.player.positionChanged() }
     property real spin: 0
-    FrameAnimation { running: front.playing && front.scene.animate; onTriggered: front.spin = (front.spin + frameTime * 14) % 360 }
+    property real spinT: 0               // gira con el reloj de la escena (25 fps), no con uno propio
+    onTChanged: {
+        if (playing && scene.animate) spin = (spin + Math.max(0, Math.min(0.2, t - spinT)) * 14) % 360;
+        spinT = t;
+    }
     Item {
         id: music
         visible: !!front.player
@@ -353,9 +357,10 @@ Item {
             property vector4d color: Qt.vector4d(0.4, 0.85, 1.0, front.playing ? 0.45 + 0.4 * front.beatS : 0.25)
             fragmentShader: "file://" + Quickshell.shellPath("shaders/softglow.frag.qsb")
         }
-        // la carátula, redonda, girando
+        // la carátula, redonda, girando (late con scale: cambiar el tamaño en cada fotograma gasta)
         ClippingRectangle {
-            width: 2 * (music.r - 7) * music.pulse * front.sx; height: width; radius: width / 2
+            width: 2 * (music.r - 7) * front.sx; height: width; radius: width / 2
+            scale: music.pulse
             x: -width / 2; y: -height / 2
             color: "#cc06263c"
             rotation: front.spin
@@ -378,8 +383,9 @@ Item {
         }
         // el cristal de la burbuja (foto) encima
         ShaderEffect {
-            width: 2 * music.r * music.pulse * front.sx; height: width
+            width: 2 * music.r * front.sx; height: width
             x: -width / 2; y: -height / 2
+            scale: music.pulse
             property var source: bubbleImg
             property vector4d tint: Qt.vector4d(1.0, 1.1, 1.2, 0.9)
             fragmentShader: "file://" + Quickshell.shellPath("shaders/photoglass.frag.qsb")
