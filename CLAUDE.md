@@ -103,10 +103,10 @@ Responde en español.
 - Con el fondo animado casi no suma gasto (GPU 67→68 %). El modo gaming lo apaga.
 
 ## Movimiento "gota de agua" (elegido por el usuario para la Beta)
-- Muelles en Animations.lua: `gota` (abrir), `gotaSuave` (mover, tamaño, cajón) y `ola` (workspaces, casi sin rebote: con más, toda la pantalla oscila). Cerrar usa `easeInOutCubic`, sin rebote. Reutilizar esta idea en la barra, rofi y menús.
+- Muelles en Animations.lua: `gota` (abrir), `gotaSuave` (mover, tamaño, cajón) `ola` (casi sin rebote) y `choque` (workspaces: con `slidefade 25%` el recorrido es corto, así que el rebote no hace oscilar toda la pantalla). Cerrar usa `easeInOutCubic`, sin rebote. Reutilizar esta idea en la barra, rofi y menús.
 - Abrir/cerrar es una fusión pedida por el usuario: `popin 1%` (nace de un punto) + fundido (`fadeIn/fadeOut`) + rebote. Estilos que acepta esta versión para ventanas: `popin N%`, `slide [top|bottom|left|right]`, `gnomed`.
 - `decoration.wobble` en Theme.lua: la ventana se deforma al moverla. Suma ~10 puntos de CPU solo mientras se mueve, nada en reposo. El modo gaming lo apaga.
-- Rebote al cambiar de workspace (pedido por el usuario: "que la app activa choque como cuando se abre"): Hyprland no tiene estilo así para workspaces, así que un `hl.on("workspace.active")` en Animations.lua encoge la ventana activa un instante (pseudo-mosaico + `resize`; flotante: `resize` + `move` centrada) y la suelta: vuelve con el muelle `gotaSuave`. Ajustes: `rebote.encoge`, `rebote.espera`. Nada con animaciones apagadas (modo gaming) ni a pantalla completa.
+- Cambio de workspace = choque de burbuja (pedido por el usuario): `slidefade 25%` con el muelle `choque` (Animations.lua): lo nuevo entra desde cerca, se pasa, rebota y se funde. No cambiar el tamaño de la ventana para animar (se probó encogerla con pseudo-mosaico: la app se reconfigura y al usuario le pareció raro). Más rebote: bajar `dampening` de `choque`.
 - Para ver una animación: `grim -l 0` en bucle sobre una ventana de prueba en el workspace 8.
 
 ## Movimiento y panel del reproductor (quickshell/)
