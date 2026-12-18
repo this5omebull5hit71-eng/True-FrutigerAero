@@ -236,6 +236,7 @@ PanelWindow {
             animate: root.ambientMotion
             player: root.player
             beat: cavaRow.level
+            vis: cavaRow
             onDone: Qt.callLater(() => lockLoader.active = false)
         }
     }
@@ -245,6 +246,7 @@ PanelWindow {
             animate: root.ambientMotion
             player: root.player
             beat: cavaRow.level
+            vis: cavaRow
             onFinished: Qt.callLater(() => lockPreviewLoader.active = false)
         }
     }

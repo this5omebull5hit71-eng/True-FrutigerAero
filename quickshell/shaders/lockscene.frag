@@ -16,6 +16,7 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
+    float part;          // 0 = la escena; 1 = solo la máscara del cielo (para las barras de cava)
 };
 layout(binding = 1) uniform sampler2D city;
 layout(binding = 2) uniform sampler2D moon;
@@ -148,6 +149,7 @@ void main() {
 
     // el cielo nuevo va donde la foto tenía cielo; en los edificios, la foto
     vec3 col = mix(c, sky, skyM);
+    float skyOut = skyM;
     // la ciudad recibe un poco de luz de luna fría
     col += vec3(0.02, 0.035, 0.06) * (1.0 - skyM);
 
@@ -175,7 +177,9 @@ void main() {
             night = mix(night, vec3(0.03, 0.06, 0.12), 0.3 * (1.0 - smoothstep(0.45, 0.6, h.y)));
             night *= mix(1.0, 0.7, smoothstep(0.7, HILL_END, h.y));
             col = mix(col, night, 1.0 - hs);
+            skyOut *= hs;
         }
     }
+    if (part > 0.5) { fragColor = vec4(skyOut, skyOut, skyOut, 1.0) * qt_Opacity; return; }
     fragColor = vec4(col, 1.0) * qt_Opacity;
 }

@@ -40,6 +40,7 @@ Item {
         property var city: cityImg
         property var moon: moonImg
         property var grass: grassImg
+        property real part: 0
         fragmentShader: "file://" + Quickshell.shellPath("shaders/lockscene.frag.qsb")
     }
     ShaderEffectSource {
@@ -48,6 +49,44 @@ Item {
         sourceItem: stillPaint
         hideSource: true
         live: false
+    }
+
+    // ---------- Cava de fondo (pedida por el usuario): con música, las barras de la barra
+    // superior, grandes, en el cielo y detrás de la ciudad y las lomas. La máscara del cielo
+    // sale del mismo shader (part 1) y se pinta una vez. Sin música se apaga y no gasta.
+    property var vis: null              // Visualizer.qml de la barra
+    property bool playing: false
+    ShaderEffect {
+        id: skyPaint
+        width: scene.width / 2; height: scene.height / 2
+        property var city: cityImg
+        property var moon: moonImg
+        property var grass: grassImg
+        property real part: 1
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/lockscene.frag.qsb")
+    }
+    ShaderEffectSource { id: skyMask; sourceItem: skyPaint; hideSource: true; live: false; width: 1; height: 1; visible: false }
+    ShaderEffect {
+        readonly property var v: scene.vis ? scene.vis.bars : null
+        width: scene.width; height: 420 * scene.sy
+        visible: !!v && opacity > 0
+        opacity: scene.playing ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 700 } }
+        property var sky: skyMask
+        property real count: scene.vis ? scene.vis.side : 14
+        property size size: Qt.size(width, height)
+        property real vfrac: height / scene.height
+        property real maxH: 330 * scene.sy
+        property real phase: v ? v.phase : 1
+        property vector4d a0: v ? v.a0 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d a1: v ? v.a1 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d a2: v ? v.a2 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d a3: v ? v.a3 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d b0: v ? v.b0 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d b1: v ? v.b1 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d b2: v ? v.b2 : Qt.vector4d(0, 0, 0, 0)
+        property vector4d b3: v ? v.b3 : Qt.vector4d(0, 0, 0, 0)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/lockcava.frag.qsb")
     }
 
     // ---------- Cielo: estrellas que titilan y una estrella fugaz cada 9 s ----------

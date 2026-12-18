@@ -16,6 +16,7 @@ Item {
                                  // el movimiento entre uno y otro, así que se ve fluido igual
     property bool paused: false  // modo gaming: cierra cava
     property real level: 0       // nivel medio (0..1): la cascada del bloqueo late con él
+    readonly property alias bars: fx   // las alturas (a0..b3, phase): las lee la cava de fondo del bloqueo
 
     implicitWidth: side * 2 * (barW + gap) + 4   // +4: sitio para el brillo de los bordes
     implicitHeight: 36

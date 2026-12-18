@@ -11,6 +11,7 @@ PanelWindow {
     property bool animate: true
     property var player: null
     property real beat: 0
+    property var vis: null
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-pradera"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -18,7 +19,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "black"
 
-    LockScene { id: scene; anchors.fill: parent; animate: win.animate }
+    LockScene { id: scene; anchors.fill: parent; animate: win.animate; vis: win.vis; playing: !!win.player && win.player.isPlaying }
     // Delante: hora, clima, contraseña... En la vista previa cualquier contraseña "abre".
     LockFront {
         anchors.fill: parent

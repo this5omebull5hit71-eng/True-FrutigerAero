@@ -15,6 +15,7 @@ Scope {
     property bool animate: true
     property var player: null
     property real beat: 0
+    property var vis: null              // Visualizer.qml (cava de fondo)
     signal done()
 
     property var fronts: []             // uno por pantalla
@@ -67,7 +68,7 @@ Scope {
                 opacity: root.animate ? 0 : 1
                 Timer { running: root.animate; interval: 60; onTriggered: content.opacity = 1 }
                 Behavior on opacity { enabled: root.animate; NumberAnimation { duration: 800; easing.type: Easing.InOutQuad } }
-                LockScene { id: scene; anchors.fill: parent; animate: root.animate }
+                LockScene { id: scene; anchors.fill: parent; animate: root.animate; vis: root.vis; playing: !!root.player && root.player.isPlaying }
                 LockFront {
                     id: front
                     anchors.fill: parent

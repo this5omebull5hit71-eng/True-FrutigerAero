@@ -14,6 +14,7 @@ local browser     = "flatpak run app.zen_browser.zen"
 
 -- 2. Atajos principales
 hl.bind(mainMod .. " + H",      hl.dsp.global("quickshell:keys"), { description = "Sistema: Este menú de atajos" })
+hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("quickshell ipc call bar lock || pidof hyprlock || hyprlock"), { description = "Sistema: Bloquear la pantalla" })
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal),        { description = "Aplicaciones: Terminal (Kitty)" })
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser),         { description = "Aplicaciones: Navegador (Zen)" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager),     { description = "Aplicaciones: Archivos (Dolphin)" })
