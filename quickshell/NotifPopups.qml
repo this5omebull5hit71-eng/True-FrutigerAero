@@ -2,7 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// AVISOS QUE SALTAN, arriba a la derecha. La ventana solo existe mientras hay alguno.
+// AVISOS QUE SALTAN: Fede (FedeToast.qml), abajo a la derecha como el mensajero de los 2000;
+// cada uno sube desde el borde de abajo. La ventana solo existe mientras hay alguno.
 PanelWindow {
     id: win
     property var store: null
@@ -13,13 +14,13 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true; bottom: true }
     margins.top: 50
-    implicitWidth: 370
+    implicitWidth: 350
     color: "transparent"
     mask: Region { x: list.x; y: list.y; width: list.width; height: list.height }   // fuera de las tarjetas, los clics pasan a la ventana de debajo
 
     Column {
         id: list
-        x: 10; y: 10
+        x: 10; y: win.height - height - 14      // pegados abajo: el nuevo empuja a los demás hacia arriba
         width: win.width - 24
         spacing: 12
         // Al irse una tarjeta, las demás suben con el mismo muelle
@@ -29,14 +30,13 @@ PanelWindow {
             // ScriptModel compara listas: solo crea la tarjeta nueva y no rehace las demás
             model: ScriptModel { values: win.store.popups }
 
-            NotifCard {
+            FedeToast {
                 id: card
                 required property var modelData
                 property string exit: ""     // "hide", "remove" u "open": qué hacer al acabar de irse
                 width: list.width
                 notif: modelData
                 animate: win.animate
-                timeText: "ahora"
                 onOpened: leave("open")
                 onRemoved: leave("remove")
                 function leave(how) {
@@ -46,22 +46,23 @@ PanelWindow {
                 }
                 function done() { win.store[exit](modelData); }
 
-                // Nace de un punto (bajo la campana), se funde y rebota
-                transformOrigin: Item.TopRight
-                scale: win.animate ? 0.05 : 1
+                // Sube desde el borde de abajo (como el aviso del mensajero) con el muelle Gota;
+                // al irse, baja y se funde
+                property real rise: win.animate ? 1 : 0          // 1 = abajo, fuera de la pantalla
+                transform: Translate { y: card.rise * (card.height + 40) }
                 opacity: win.animate ? 0 : 1
                 Component.onCompleted: if (win.animate) inAnim.start()
                 ParallelAnimation {
                     id: inAnim
-                    Gota { target: card; property: "scale"; to: 1 }
-                    NumberAnimation { target: card; property: "opacity"; to: 1; duration: 200 }
+                    Gota { target: card; property: "rise"; to: 0 }
+                    NumberAnimation { target: card; property: "opacity"; to: 1; duration: 220 }
                 }
                 SequentialAnimation {
                     id: outAnim
                     ScriptAction { script: inAnim.stop() }
                     ParallelAnimation {
-                        NumberAnimation { target: card; property: "scale"; to: 0.05; duration: 180; easing.type: Easing.InOutCubic }
-                        NumberAnimation { target: card; property: "opacity"; to: 0; duration: 180 }
+                        NumberAnimation { target: card; property: "rise"; to: 1; duration: 200; easing.type: Easing.InOutCubic }
+                        NumberAnimation { target: card; property: "opacity"; to: 0; duration: 200 }
                     }
                     ScriptAction { script: card.done() }
                 }
