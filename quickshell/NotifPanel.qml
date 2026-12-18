@@ -49,6 +49,17 @@ PanelWindow {
     onLandedChanged: if (landed) sayHi()
     Connections { target: panel.store; function onDndChanged() { panel.sayHi(); } }
 
+    // "Borrar todo": cada aviso revienta (con un poco de retraso entre uno y otro) y al final se vacía
+    property bool clearing: false
+    function clearAll() {
+        if (clearing || store.history.length === 0) return;
+        if (!animate) { store.clear(); return; }
+        clearing = true;
+        clearTimer.interval = 1 + Math.min(store.history.length, 8) * 70 + 560;
+        clearTimer.restart();
+    }
+    Timer { id: clearTimer; onTriggered: { panel.store.clear(); panel.clearing = false; } }
+
     function ago(n) {
         const t = store.times[n.id];
         if (!t) return "";
@@ -175,7 +186,7 @@ PanelWindow {
                     code: 0xF0A7A
                     label: "Borrar todo"
                     visible: panel.store.history.length > 0
-                    onClicked: panel.store.clear()
+                    onClicked: panel.clearAll()
                 }
             }
 
@@ -186,19 +197,44 @@ PanelWindow {
                 spacing: 8
                 boundsBehavior: Flickable.StopAtBounds
                 model: ScriptModel { values: panel.store.history }
-                delegate: NotifCard {
+                // Al borrar, el aviso revienta como una burbuja (BubblePop) y luego se quita
+                delegate: Item {
+                    id: row
                     required property var modelData
+                    required property int index
                     width: list.width
-                    notif: modelData
-                    inPanel: true
-                    animate: panel.animate
-                    timeText: modelData ? panel.ago(modelData) : ""
-                    onOpened: {
-                        const n = modelData;
-                        panel.close();
-                        panel.store.open(n);
+                    height: card.height
+                    property bool popping: false
+                    function burst() {
+                        if (popping) return;
+                        popping = true;
+                        if (panel.animate) popFx.run(); else finish();
                     }
-                    onRemoved: panel.store.remove(modelData)
+                    function finish() { if (!panel.clearing) panel.store.remove(modelData); }
+                    // "Borrar todo": revientan uno tras otro, de arriba abajo
+                    Timer { running: panel.clearing && !row.popping; interval: 1 + row.index * 70; onTriggered: row.burst() }
+                    NotifCard {
+                        id: card
+                        width: parent.width
+                        notif: row.modelData
+                        inPanel: true
+                        animate: panel.animate
+                        timeText: row.modelData ? panel.ago(row.modelData) : ""
+                        scale: row.popping ? popFx.coverScale : 1
+                        opacity: row.popping ? popFx.coverOpacity : 1
+                        onOpened: {
+                            const n = row.modelData;
+                            panel.close();
+                            panel.store.open(n);
+                        }
+                        onRemoved: row.burst()
+                    }
+                    BubblePop {
+                        id: popFx
+                        anchors.fill: card
+                        tint: card.accent
+                        onDone: row.finish()
+                    }
                 }
                 // Al borrar uno, los de abajo suben con el muelle
                 displaced: Transition { enabled: panel.animate; Gota { property: "y"; epsilon: 0.1 } }
