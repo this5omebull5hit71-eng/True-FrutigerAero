@@ -30,7 +30,7 @@ Item {
 
     // ---------- Lo quieto, pintado una vez ----------
     Image { id: cityImg; source: "assets/bloqueo/ciudad.jpg"; visible: false }
-    Image { id: moonImg; source: "assets/pradera/luna.jpg"; visible: false }
+    Image { id: moonImg; source: "assets/pradera/luna.jpg"; sourceSize: Qt.size(360, 342); visible: false }   // pequeña: sale suave, lejana
     Image { id: grassImg; source: "assets/pradera/pradera.jpg"; visible: false }
     Image { id: waterImg; source: "assets/bloqueo/agua.jpg"; sourceSize: Qt.size(1600, 1200); visible: false }
     ShaderEffect {

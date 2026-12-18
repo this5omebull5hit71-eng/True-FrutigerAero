@@ -4,7 +4,7 @@
 // referencia (ciudad, hierba con margaritas, agua con peces) pero real y de noche.
 // - Fondo: foto real de la ciudad de noche (assets/bloqueo/ciudad.jpg). Su cielo se
 //   cambia por uno más rico: vía láctea, estrellas de varios tamaños y colores, nubes
-//   finas y la luna (assets/pradera/luna.jpg).
+//   finas y una luna grande y lejana como una esfera de cristal (dibujo de luna.jpg).
 // - Delante: las lomas y el árbol de la foto de la pradera (pradera.jpg), pasadas a
 //   noche con un filo de luz de luna. Su cielo se detecta por el color (skyAt).
 // El agua (que sí se mueve) la pinta lockwater.frag encima.
@@ -90,7 +90,7 @@ void main() {
     sky += vec3(0.16, 0.11, 0.08) * 0.35 * smoothstep(250.0, 460.0, P.y);     // la ciudad alumbra la bruma
     float dm = length(P - MOON);
     float de = max(dm - MOON_R, 0.0);                    // distancia al borde de la luna
-    sky += vec3(0.5, 0.7, 1.0) * 0.32 * exp(-de / 30.0) + vec3(0.25, 0.42, 0.85) * 0.18 * exp(-de / 260.0);
+    sky += vec3(0.5, 0.7, 1.0) * 0.12 * exp(-de / 25.0) + vec3(0.25, 0.42, 0.85) * 0.14 * exp(-de / 260.0);
 
     // vía láctea: banda en diagonal, con nubes de estrellas y franjas de polvo oscuro
     vec2 dir = normalize(vec2(1366.0, -470.0));
@@ -121,15 +121,30 @@ void main() {
     // la luna
     vec2 m = (P - MOON) / MOON_R;
     float mr = length(m);
+    // bruma del horizonte: la parte de abajo de la luna se pierde en ella (se ve lejana)
+    float haze = smoothstep(150.0, 430.0, P.y);
     if (mr < 1.0) {
-        // foto real de la luna, con el borde más oscuro (es una esfera) y algo de cristal:
-        // deja ver un poco el cielo y tiene un filo azul, como las esferas del Aero
-        vec3 mc = texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb * vec3(0.9, 0.96, 1.08) * 1.12;
+        // Esfera de cristal lejana, como la de la referencia del usuario: de la foto solo
+        // se toma el dibujo de los mares, suave y con poco contraste, en los azules del cielo.
+        float L = luma(texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb);
+        float detail = clamp(mix(0.42, L, 1.05) + 0.05, 0.0, 1.0);
+        vec3 mc = mix(vec3(0.2, 0.32, 0.52), vec3(0.82, 0.9, 1.0), detail);
         float z = sqrt(1.0 - mr * mr);
-        mc *= 0.7 + 0.3 * z;
-        vec3 inside = mix(sky, mc, 0.9) + vec3(0.25, 0.55, 1.0) * pow(1.0 - z, 3.0) * 0.6;
-        sky = mix(sky, inside, smoothstep(1.0, 0.994, mr));
+        // translúcida: más opaca en el centro, deja ver el cielo y las estrellas hacia el borde
+        float body = 0.72 * pow(z, 0.5) * (1.0 - 0.75 * haze);
+        vec3 inside = mix(sky, mc, body);
+        // filo de cristal (fresnel) cian y un brillo grande arriba a la izquierda
+        inside += vec3(0.3, 0.65, 1.0) * pow(1.0 - z, 2.5) * 0.55 * (1.0 - 0.5 * haze);
+        float spec = smoothstep(1.0, 0.0, length((m - vec2(-0.38, -0.46)) / vec2(0.42, 0.26)));
+        inside += vec3(0.75, 0.88, 1.0) * spec * spec * 0.22;
+        // reflejo en el lado de abajo (la luz de la ciudad en el cristal)
+        inside += vec3(0.35, 0.3, 0.25) * smoothstep(0.55, 0.95, m.y) * smoothstep(0.6, 1.0, mr) * 0.25;
+        sky = mix(sky, inside, smoothstep(1.0, 0.985, mr));
     }
+    // halo amplio y suave que la funde con el cielo, también apagado por la bruma
+    sky += vec3(0.25, 0.45, 0.8) * 0.12 * exp(-max(mr - 1.0, 0.0) * MOON_R / 70.0) * step(1.0, mr) * (1.0 - 0.5 * haze);
+    // y la bruma misma, azulada, encima de todo el cielo bajo
+    sky = mix(sky, vec3(0.06, 0.12, 0.22), 0.35 * haze * exp(-de / 400.0));
     // las nubes pasan por delante de la luna
     sky = mix(sky, cloudCol, cl * 0.55 * (1.0 - smoothstep(1.0, 0.99, mr)) + cl * 0.25 * smoothstep(1.0, 0.99, mr));
 
