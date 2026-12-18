@@ -45,6 +45,7 @@ PanelWindow {
         function notifs(): void { root.toggleNotifs(); }
         // Vista previa del fondo del bloqueo (LockScene.qml), sin bloquear nada
         function lockpreview(): void { lockPreviewLoader.active = !lockPreviewLoader.active; }
+        function lock(): void { lockLoader.active = true; }
     }
 
     // Flotación del workspace activo y rebote de colisión (se apagan en modo gaming)
@@ -228,6 +229,16 @@ PanelWindow {
         slamClock.restart();
     }
     function launchPowerMenu() { meadowLoader.active = true; }
+    // Bloqueo de verdad (Lock.qml): `quickshell ipc call bar lock`
+    LazyLoader {
+        id: lockLoader
+        Lock {
+            animate: root.ambientMotion
+            player: root.player
+            beat: cavaRow.level
+            onDone: Qt.callLater(() => lockLoader.active = false)
+        }
+    }
     LazyLoader {
         id: lockPreviewLoader
         LockPreview {

@@ -21,7 +21,8 @@ Item {
     required property var scene               // el LockScene de detrás: su reloj t y la escala
     property var player: null                 // MPRIS (root.player en shell.qml)
     property real beat: 0                     // nivel de la música (0..1), de Visualizer
-    signal submitted(string password)
+    signal submitted(string password)     // Enter: quien lo use comprueba la contraseña
+    signal opened()                       // terminó la animación de abrir (tras success())
     signal cancelled()
 
     readonly property real t: scene.t
@@ -51,7 +52,7 @@ Item {
     readonly property real bowlW: 250
     readonly property real bowlH: bowlW * 249 / 317
     readonly property real tilt: 12                          // grados
-    readonly property real gx: 683
+    readonly property real gx: 683 + shakeX
     readonly property real gy: 360 + 4 * Math.sin(t * 0.5)
     readonly property real lipX: gx + 101                    // la rotura de la derecha, ya inclinada
     readonly property real lipY: gy + 5
@@ -65,14 +66,39 @@ Item {
     function arcX(u) { return streamX + (0.12 + 0.65 * Math.cos((u - 1) * Math.PI / 2)) * streamW; }
     function arcY(u) { return streamY + (0.96 + 0.88 * Math.sin((u - 1) * Math.PI / 2)) * streamH; }
 
-    // Al acertar (vista previa: con cualquier contraseña), el agua llena la pecera y el chorro crece
+    // Enter manda la contraseña (submitted) y espera: success() = el agua llena la pecera y el
+    // chorro crece, y luego opened(); fail() = la pecera tiembla, se vacía el texto y sale un aviso.
+    property bool busy: false
+    property string notice: ""                // aviso bajo la pecera ("Contraseña incorrecta"...)
     property real flood: 0
     NumberAnimation on flood { id: floodAnim; running: false; from: 0; to: 1; duration: 900; easing.type: Easing.InCubic
-        onFinished: front.submitted(pw.text) }
+        onFinished: front.opened() }
     function accept() {
-        if (pw.text.length === 0 || floodAnim.running) return;
-        if (scene.animate) floodAnim.start(); else submitted(pw.text);
+        if (pw.text.length === 0 || busy) return;
+        busy = true;
+        notice = "";
+        submitted(pw.text);
     }
+    function success() {
+        pw.text = "";
+        if (scene.animate) floodAnim.start(); else opened();
+    }
+    function fail(msg) {
+        busy = false;
+        pw.text = "";
+        notice = msg || "Contraseña incorrecta";
+        noticeTimer.restart();
+        shakeAt = Date.now();
+        shakeAnim.restart();
+    }
+    // temblor de la pecera al fallar (se apaga en medio segundo)
+    property double shakeAt: 0
+    property real shake: 0
+    NumberAnimation on shake { id: shakeAnim; running: false; from: 1; to: 0; duration: 550 }
+    readonly property real shakeX: shake * 9 * Math.sin((1 - shake) * 40)
+    Timer { id: noticeTimer; interval: 4000; onTriggered: front.notice = "" }
+    // también se borra el aviso al volver a escribir
+    function messageFromPam(m) { notice = m; noticeTimer.restart(); }
 
     ShaderEffect {
         id: bowl
@@ -121,11 +147,13 @@ Item {
         echoMode: TextInput.Password
         property int lastLen: 0
         onTextChanged: {
+            if (text.length > 0) front.notice = "";
             if (text.length > lastLen && front.scene.animate) front.dropLetter();
             lastLen = text.length;
         }
         onAccepted: front.accept()
-        Keys.onEscapePressed: front.cancelled()
+        Keys.onEscapePressed: { text = ""; front.cancelled(); }
+        readOnly: front.busy
     }
     // Las letras: burbujitas (foto) en el agua de la pecera (hasta 16, en dos filas)
     Repeater {
@@ -144,6 +172,17 @@ Item {
         }
     }
     Image { id: bubbleImg; source: "assets/bloqueo/burbuja.png"; visible: false }
+    // Aviso (contraseña incorrecta, cuenta bloqueada por faillock...) y "comprobando"
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: (front.gy - front.bowlH / 2 - 34) * front.sy
+        visible: text !== ""
+        text: front.notice !== "" ? front.notice : (front.busy && front.flood === 0 ? "Comprobando…" : "")
+        textFormat: Text.PlainText
+        color: front.notice !== "" ? "#ffd0d6" : "#bfefff"
+        font.family: front.textFam; font.weight: Font.DemiBold; font.pixelSize: 15 * front.sx
+        style: Text.Outline; styleColor: "#a003121f"
+    }
     // Una gota (burbuja de agua) por letra, que baja por el chorro (8 a la vez como mucho)
     property var drops: [-99, -99, -99, -99, -99, -99, -99, -99]
     property int nextDrop: 0

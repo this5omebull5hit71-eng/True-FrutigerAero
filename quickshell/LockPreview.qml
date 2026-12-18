@@ -25,7 +25,9 @@ PanelWindow {
         scene: scene
         player: win.player
         beat: win.beat
-        onSubmitted: win.finished()
+        id: front
+        onSubmitted: front.success()         // la vista previa no comprueba nada
+        onOpened: win.finished()
         onCancelled: win.finished()
     }
 }

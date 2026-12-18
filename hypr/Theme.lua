@@ -120,6 +120,7 @@ hl.config({
         force_default_wallpaper = -1,    -- Desactiva el fondo por defecto de Hyprland (-1 usa el sistema)
         disable_hyprland_logo   = false, -- Muestra/oculta el logo o mascota de Hyprland al inicio
 	font_family             = "JetBrainsMono Nerd Font",
+        allow_session_lock_restore = true, -- si Quickshell se cae con la pantalla bloqueada, se puede volver a bloquear con él (no queda la pantalla de error)
     },
 
     -- RENDIMIENTO: juegos/vídeo en pantalla completa se envían directo a la pantalla
