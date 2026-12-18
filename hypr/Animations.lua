@@ -18,7 +18,7 @@ hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1} 
 hl.curve("gota",           { type = "spring", mass = 1, stiffness = 220, dampening = 21 })  -- rebote visible: abrir (las ventanas grandes rozan la barra un instante; con menos de 21, más)
 hl.curve("gotaSuave",      { type = "spring", mass = 1, stiffness = 230, dampening = 21 })  -- rebote leve: mover, cambiar tamaño
 hl.curve("ola",            { type = "spring", mass = 1, stiffness = 200, dampening = 24 })  -- casi sin rebote
-hl.curve("choque",         { type = "spring", mass = 1, stiffness = 240, dampening = 13 })  -- workspaces: llega, se pasa y vuelve (rebote de burbuja)
+hl.curve("choque",         { type = "spring", mass = 1, stiffness = 240, dampening = 17 })  -- workspaces: llega, se pasa un poco y vuelve (rebote de burbuja)
 
 -- Animaciones
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,    bezier = "default" })
@@ -43,12 +43,11 @@ hl.animation({ leaf = "layersOut",     enabled = true,  speed = 2,    bezier = "
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 2,    bezier = "almostLinear" })
 -- Workspaces: CHOQUE de burbuja (pedido por el usuario: "que la app activa choque como cuando
--- se abre", sin cambiarle el tamaño). Lo nuevo entra desde cerca (slidefade 25%: no cruza toda la
--- pantalla, así no oscila todo), se pasa, rebota y se funde; solo se mueve la imagen, la app no
--- recibe ningún cambio de tamaño.
-hl.animation({ leaf = "workspaces",    enabled = true,  speed = 4,    spring = "choque",       style = "slidefade 25%" })
-hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 4,    spring = "choque",       style = "slidefade 25%" })
-hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 4,    spring = "choque",       style = "slidefade 25%" })
+-- se abre", sin cambiarle el tamaño). Deslizan juntos (sin fundido: con slidefade se veía el
+-- escritorio y la otra app un instante) y el nuevo llega con un rebote corto (muelle `choque`).
+hl.animation({ leaf = "workspaces",    enabled = true,  speed = 4,    spring = "choque",       style = "slide" })
+hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 4,    spring = "choque",       style = "slide" })
+hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 4,    spring = "choque",       style = "slide" })
 -- Cajón (Super + S): cae desde arriba
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, spring = "gotaSuave",    style = "slidevert" })
 hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
