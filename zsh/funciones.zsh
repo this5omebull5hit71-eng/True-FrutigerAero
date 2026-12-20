@@ -34,6 +34,13 @@ _poner_sudo() {                                   # Esc Esc: pone o quita sudo (
 zle -N _poner_sudo; bindkey '\e\e' _poner_sudo
 (( $+commands[vim] )) && export EDITOR=${EDITOR:-vim} VISUAL=${VISUAL:-vim}
 
+# ---- Descargas con un pez que come burbujas (pez.py): solo cambia el dibujo de la barra ----
+# Sin él: `command sudo pacman ...` o `export SIN_PEZ=1`
+_pez_py=${${(%):-%x}:A:h}/pez.py
+_con_pez() { if [[ -t 0 && -t 1 && -z $SIN_PEZ ]] && (( $+commands[python3] )); then python3 -I $_pez_py "$@"; else command "$@"; fi }
+sudo() { if [[ $1 == pacman && $2 == -[SUR]* ]]; then _con_pez sudo "$@"; else command sudo "$@"; fi }
+yay()  { if (( $# == 0 )) || [[ $1 == -[SUR]* && $1 != -S[si]* ]]; then _con_pez yay "$@"; else command yay "$@"; fi }
+
 # ---- Enseñar y ejecutar ----
 _paso() { print -P -- "\n%F{14}$1%f"; shift; print -P -- "%F{8}\$%f %F{10}${(j: :)${(q-)@}}%f"; "$@" }
 
