@@ -41,6 +41,10 @@ _con_pez() { if [[ -t 0 && -t 1 && -z $SIN_PEZ ]] && (( $+commands[python3] )); 
 sudo() { if [[ $1 == pacman && $2 == -[SUR]* ]]; then _con_pez sudo "$@"; else command sudo "$@"; fi }
 yay()  { if (( $# == 0 )) || [[ $1 == -[SUR]* && $1 != -S[si]* ]]; then _con_pez yay "$@"; else command yay "$@"; fi }
 
+# ---- Música en la terminal: barras de agua con reflejo (agua.py). El cava normal: `command cava` ----
+_agua_py=${${(%):-%x}:A:h}/agua.py
+cava() { if (( $# == 0 )) && [[ -t 0 && -t 1 ]] && (( $+commands[python3] )); then python3 -I $_agua_py; else command cava "$@"; fi }
+
 # ---- Enseñar y ejecutar ----
 _paso() { print -P -- "\n%F{14}$1%f"; shift; print -P -- "%F{8}\$%f %F{10}${(j: :)${(q-)@}}%f"; "$@" }
 
