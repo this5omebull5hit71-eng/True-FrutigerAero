@@ -38,7 +38,7 @@ PanelWindow {
 
     readonly property int pad: 14
     readonly property int above: 24     // la ventana tapa un poco la barra: ahí se dibujan las grietas
-    readonly property int pillUp: 5     // la pastilla de la fecha acaba 5 px más arriba que la cápsula
+    property int pillUp: 5     // cuánto más arriba que la cápsula acaba la pastilla de la que cae (0 = es la cápsula)
     readonly property int drop: 34      // de la cápsula al borde de la pecera
     readonly property int air: 16       // del borde al agua
     implicitWidth: panelWidth + pad * 2

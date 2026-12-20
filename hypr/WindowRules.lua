@@ -70,6 +70,12 @@ hl.window_rule({
     size  = { "(monitor_w*0.5)", "(monitor_h*0.6)" },
 })
 
+hl.window_rule({
+    name  = "barra-bluetooth", -- clic en el Bluetooth (blueman recuerda su tamaño: aquí se fija)
+    match = { class = "^blueman-manager$", title = "^(Bluetooth Devices|Dispositivos Bluetooth)$" },
+    size  = { "(monitor_w*0.5)", "(monitor_h*0.6)" },
+})
+
 -- Vídeo en ventanita (Picture-in-Picture): flotante, fijo en todos los workspaces, abajo a la derecha
 hl.window_rule({
     name  = "pip",

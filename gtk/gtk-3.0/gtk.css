@@ -76,3 +76,6 @@ link, button.link, .link { color: @neon; }
 
 treeview.view header button { background: @hueco; border-radius: 0; border-color: alpha(@neon, 0.15); }
 decoration { border-radius: 14px; box-shadow: none; margin: 0; }   /* el borde y el halo son de Hyprland */
+
+/* Barra de botones (blueman): de fábrica salía blanca, con el texto claro encima */
+toolbar, .primary-toolbar { background: transparent; background-image: none; border-color: alpha(#00f2fe, 0.25); }

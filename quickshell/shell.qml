@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Networking
+import Quickshell.Bluetooth
 import Quickshell.Widgets
 
 PanelWindow {
@@ -490,6 +491,7 @@ PanelWindow {
             animate: root.ambientMotion
             centerX: clockPill.mapToItem(null, clockPill.width / 2, 0).x
             mouth: clockPill.width / 2 - clockPill.radius   // la cascada sale solo del tramo recto del borde
+            pillUp: 0                                      // la hora es una cápsula entera: su línea es la de la barra
             onFinished: Qt.callLater(() => calLoader.active = false)
         }
     }
@@ -515,23 +517,41 @@ PanelWindow {
     }
 
     // ========================================================
+    // BLUETOOTH (Quickshell.Bluetooth, por eventos). En este portátil, bloqueado por rfkill el
+    // adaptador desaparece: por eso encender quita el bloqueo y espera a que vuelva.
+    // ========================================================
+    readonly property var btAdapter: Bluetooth.defaultAdapter
+    readonly property bool btOn: btAdapter !== null && btAdapter.enabled
+    readonly property var btDevice: btOn ? (Bluetooth.devices.values.find(d => d.connected) ?? null) : null
+    readonly property string btText: btProc.running ? "Encendiendo..." : !btOn ? "Bluetooth apagado" : !btDevice ? "Sin conectar"
+        : btDevice.name + (btDevice.batteryAvailable ? "  " + Math.round(btDevice.battery * 100) + "%" : "")
+    function setBluetooth(on) {
+        if (!on) { if (btAdapter) btAdapter.enabled = false; }
+        else if (!btProc.running) btProc.running = true;
+    }
+    Process {
+        id: btProc
+        command: ["sh", "-c", "rfkill unblock bluetooth; for i in 1 2 3 4 5 6 7 8 9 10; do timeout 2 bluetoothctl power on 2>&1 | grep -q succeeded && exit; sleep 0.4; done"]
+    }
+
+    // ========================================================
     // APPS FLOTANTES QUE ABRE LA BARRA (btop, pavucontrol, nmtui)
     // Una sola ventana de cada una: si ya está delante, otro clic la cierra; si está
     // en otro workspace, la trae. Tamaño y foco: hypr/WindowRules.lua ("barra-...").
     // ========================================================
     // fromX = punto de la barra del que cae la gota (AppDrop.qml); sin él, se abre sin más
-    function toggleApp(appId, command, fromX) {
+    function toggleApp(appId, command, fromX, lead) {
         const t = Hyprland.toplevels.values.find(t => t.wayland && t.wayland.appId === appId);
         const ws = Hyprland.focusedWorkspace;
-        if (!t) launchApp(appId, command, fromX);
+        if (!t) launchApp(appId, command, fromX, lead);
         else if (!ws || (t.workspace && t.workspace.id === ws.id)) t.wayland.close();
         else Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + ws.id + ', window = "address:0x' + t.address + '" })');
     }
     property var appDrop: ({})   // { id, command, x } de la gota que va por el aire
-    function launchApp(appId, command, fromX) {
+    function launchApp(appId, command, fromX, lead) {
         if (appDropLoader.active && appDrop.id === appId) return;   // ya viene de camino
         if (!ambientMotion || fromX === undefined || appDropLoader.active) { Quickshell.execDetached(command); return; }
-        appDrop = { id: appId, command: command, x: fromX };
+        appDrop = { id: appId, command: command, x: fromX, lead: lead || 0.25 };
         appDropLoader.active = true;
     }
     LazyLoader {
@@ -539,6 +559,7 @@ PanelWindow {
         AppDrop {
             appId: root.appDrop.id
             fromX: root.appDrop.x
+            lead: root.appDrop.lead
             onLaunch: Quickshell.execDetached(root.appDrop.command)
             onFinished: Qt.callLater(() => appDropLoader.active = false)
         }
@@ -552,6 +573,13 @@ PanelWindow {
     }
     function openBtop(fromX) { toggleTerm("barra-btop", ["btop"], fromX); }
     function openAudio(fromX) { toggleApp("org.pulseaudio.pavucontrol", ["pavucontrol"], fromX); }
+    // Bluetooth apagado: se enciende al abrir (sin él, la ventana sale vacía). blueman tarda
+    // ~1,3 s en salir: la gota lo lanza al despegarse de la barra (último dato).
+    function openBluetooth(fromX) {
+        const open = Hyprland.toplevels.values.some(t => t.wayland && t.wayland.appId === "blueman-manager");
+        if (!open && !btOn) setBluetooth(true);
+        toggleApp("blueman-manager", ["blueman-manager"], fromX, 1.1);
+    }
     // NEWT_COLORS: colores de nmtui (texto,fondo); de fábrica es azul y rojo
     function openNetwork(fromX) {
         toggleTerm("barra-nmtui", ["env", "NEWT_COLORS=root=white,default;window=white,default;border=cyan,default;shadow=black,default;title=brightcyan,default;button=black,cyan;actbutton=black,brightcyan;compactbutton=white,default;checkbox=white,default;actcheckbox=black,cyan;entry=white,default;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,cyan;sellistbox=brightcyan,default;actsellistbox=black,brightcyan;textbox=white,default;acttextbox=black,cyan;helpline=cyan,default;roottext=cyan,default;emptyscale=black,default;fullscale=black,cyan", "nmtui"], fromX);
@@ -936,19 +964,10 @@ PanelWindow {
         GlassCapsule {
             implicitWidth: sysRow.implicitWidth + 16
 
-            // Con el calendario abierto, el agua asoma por dentro de la cápsula partida
-            MouthGlow {
-                panel: calLoader.item
-                width: 116; height: 26
-                x: sysRow.x + clockPill.x + clockPill.width / 2 - width / 2
-                anchors { bottom: parent.bottom; bottomMargin: 1 }
-            }
-
             Row {
                 id: sysRow
                 anchors.centerIn: parent
-                leftPadding: 8
-                spacing: 14
+                spacing: 8
 
                 // Volumen: clic izq. = mezclador (pavucontrol), clic der. = silenciar, scroll = subir/bajar
                 MouseArea {
@@ -1039,6 +1058,33 @@ PanelWindow {
                     }
                 }
 
+                // Bluetooth: clic izq. = dispositivos (blueman), clic der. = encender o apagar
+                MouseArea {
+                    id: btMouse
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: btIcon.implicitWidth
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: (m) => {
+                        if (m.button === Qt.LeftButton) root.openBluetooth(root.midX(btMouse));
+                        else root.setBluetooth(!root.btOn);
+                    }
+                    OrbIcon {
+                        id: btIcon
+                        anchors.centerIn: parent
+                        kind: "bt"
+                        hover: btMouse.containsMouse
+                        animate: root.ambientMotion
+                        off: !root.btOn
+                        linked: root.btDevice !== null
+                        ring: linked                                  // aro = batería del aparato, si la dice
+                        level: linked && root.btDevice.batteryAvailable ? root.btDevice.battery : 1
+                        tip: root.btText
+                    }
+                }
+
                 // Campana: clic izq. = historial de avisos, clic der. = no molestar
                 MouseArea {
                     id: bellMouse
@@ -1091,69 +1137,86 @@ PanelWindow {
                         quiet: calLoader.active
                     }
                 }
+            }
+        }
 
-                // Reloj: pastilla de cristal cian con halo y dígitos que brillan
-                // Clic: calendario (de aquí sale la cascada)
-                Rectangle {
-                    id: clockPill
-                    anchors.verticalCenter: parent.verticalCenter
-                    implicitHeight: 30
-                    implicitWidth: clockText.implicitWidth + 58
-                    radius: height / 2
+        // ========================================================
+        // HORA: cápsula aparte (pedida por el usuario, como la de la IA). Clic: calendario.
+        // No es una GlassCapsule porque su borde se parte: de aquí sale la cascada.
+        // ========================================================
+        Rectangle {
+            id: clockPill
+            Layout.leftMargin: 6
+            implicitHeight: 40
+            implicitWidth: clockText.implicitWidth + 60
+            transform: Translate { x: root.slamX(clockPill); y: root.slamY(clockPill) }
+            radius: height / 2
 
-                    readonly property var pool: calLoader.item   // el acuario abierto, o null
-                    color: clockMouse.containsMouse || pool ? "#b3006a8c" : "#8c003c5a"
-
-                    // Al abrir el calendario se llena de agua desde la rotura (shaders/pill.frag)
-                    ShaderEffect {
-                        anchors { fill: parent; margins: 1 }
-                        visible: clockPill.pool !== null
-                        property real t: clockPill.pool ? clockPill.pool.t : 0
-                        property real fill: clockPill.pool ? Math.min(1, clockPill.pool.pour * 1.25) : 0
-                        property size size: Qt.size(width, height)
-                        fragmentShader: "file://" + Quickshell.shellPath("shaders/pill.frag.qsb")
-                    }
-                    // Borde y halos, aparte del fondo: con el calendario abierto se parten por abajo
-                    Item {
-                        id: pillEdge
-                        anchors { fill: parent; margins: -4 }
-                        layer.enabled: clockPill.pool !== null
-                        layer.effect: ShaderEffect {
-                            property real gap: clockPill.pool ? clockPill.pool.gap : 0
-                            property size size: Qt.size(width, height)
-                            fragmentShader: "file://" + Quickshell.shellPath("shaders/gap.frag.qsb")
-                        }
-                        Rectangle {
-                            anchors { fill: parent; margins: 4 }
-                            radius: height / 2
-                            color: "transparent"
-                            border.width: 1
-                            border.color: clockPill.pool ? "#e600f2fe" : clockMouse.containsMouse ? "#ffffff" : "#e600f2fe"
-                            Halo { spread: 1; border.color: "#6600f2fe" }
-                            Halo { spread: 3; border.color: "#1a00f2fe" }
-                        }
-                    }
-
-                    Text {
-                        id: clockText
-                        anchors.centerIn: parent
-                        text: Qt.formatDateTime(sysClock.date, "hh:mm")
-                        color: "#ffffff"
-                        style: Text.Outline
-                        styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
-                        font.bold: true
-                        font.pixelSize: 14
-                        font.family: root.fontFam
-                    }
-
-                    MouseArea {
-                        id: clockMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggleCalendar()
-                    }
+            readonly property var pool: calLoader.item   // el acuario abierto, o null
+            gradient: Gradient {        // el mismo cristal que GlassCapsule
+                GradientStop { position: 0.0; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
+                GradientStop { position: 0.6; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
+                GradientStop { position: 1.0; color: "#6600a0c8" }
+            }
+            Rectangle {                 // reflejo de arriba
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 1 }
+                height: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#00ffffff" }
+                    GradientStop { position: 0.5; color: "#ccffffff" }
+                    GradientStop { position: 1.0; color: "#00ffffff" }
                 }
+            }
+
+            // Al abrir el calendario se llena de agua desde la rotura (shaders/pill.frag)
+            ShaderEffect {
+                anchors { fill: parent; margins: 1 }
+                visible: clockPill.pool !== null
+                property real t: clockPill.pool ? clockPill.pool.t : 0
+                property real fill: clockPill.pool ? Math.min(1, clockPill.pool.pour * 1.25) : 0
+                property size size: Qt.size(width, height)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/pill.frag.qsb")
+            }
+            // Borde y halos, aparte del fondo: con el calendario abierto se parten por abajo
+            Item {
+                id: pillEdge
+                anchors { fill: parent; margins: -4 }
+                layer.enabled: clockPill.pool !== null
+                layer.effect: ShaderEffect {
+                    property real gap: clockPill.pool ? clockPill.pool.gap : 0
+                    property size size: Qt.size(width, height)
+                    fragmentShader: "file://" + Quickshell.shellPath("shaders/gap.frag.qsb")
+                }
+                Rectangle {
+                    anchors { fill: parent; margins: 4 }
+                    radius: height / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: clockMouse.containsMouse && !clockPill.pool ? "#ffffff" : "#bf00f2fe"
+                    Halo { spread: 1; border.color: "#5900f2fe" }
+                    Halo { spread: 3; border.color: "#1a00f2fe" }
+                }
+            }
+
+            Text {
+                id: clockText
+                anchors.centerIn: parent
+                text: Qt.formatDateTime(sysClock.date, "hh:mm")
+                color: "#ffffff"
+                style: Text.Outline
+                styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
+                font.bold: true
+                font.pixelSize: 16
+                font.family: root.fontFam
+            }
+
+            MouseArea {
+                id: clockMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleCalendar()
             }
         }
 
@@ -1275,7 +1338,7 @@ PanelWindow {
 
                 text: root.trackText
                 // Títulos largos: se cortan con "…" para no desbordar la cápsula
-                width: Math.min(implicitWidth, 230)
+                width: Math.min(implicitWidth, 172)   // más ancho choca con la cápsula derecha
                 elide: Text.ElideRight
                 color: "#ffffff"
                 font.bold: true
