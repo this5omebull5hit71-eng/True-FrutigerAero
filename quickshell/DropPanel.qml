@@ -6,8 +6,8 @@ import Quickshell.Hyprland
 // PANEL GOTA: cuelga de una cápsula de la barra como una gota a punto de caer, pero se
 // queda pegada por un cuello. Es la hermana de BubbleMenu.qml (que sube desde abajo) y se
 // usa igual que AquariumPanel.qml: lo que pongas dentro es el contenido. La usa MediaPanel.
-// Es de cristal y está llena de agua (pedido por el usuario): la cápsula vierte un chorro por
-// el cuello. Lo pinta shaders/dropglass.frag.
+// Es de cristal y está llena de agua (pedido por el usuario). Sin música, flota tranquila; con
+// cada golpe de grave (`kick`) el agua salta. Lo pinta shaders/dropglass.frag.
 PanelWindow {
     id: win
 
@@ -18,13 +18,32 @@ PanelWindow {
     property real centerX: screen ? screen.width / 2 : 0   // centro de la cápsula de la que cuelga
     property int panelWidth: 390   // tamaño del contenido
     property int panelHeight: 148
-    property real flow: 0.2        // fuerza del chorro: 1 = sonando, casi 0 = en pausa
+    property int room: 0           // sitio extra por debajo (ahí nadan los peces al sonar música)
+    property int roomMax: 0        // el mayor que puede llegar a pedir
     property real beat: 0          // nivel de la música: agita la superficie
     property real t: animate ? 0 : 6   // reloj del agua, a 30 pasos por segundo
     FrameAnimation {
         property real late: 0
         running: win.animate && win.shown
-        onTriggered: { late += frameTime; if (late > 0.03) { win.t += late; late = 0; } }
+        onTriggered: { late += frameTime; if (late > 0.03) { win.t += late; win.step(late); late = 0; } }
+    }
+    // Golpe de grave: un muelle (`swell`, -1..1) que hincha el agua y dos anillos que corren
+    // por la superficie desde el centro (edad y fuerza de cada uno)
+    property real swell: 0
+    property real swellV: 0
+    property vector4d rings: Qt.vector4d(9, 0, 9, 0)
+    function kick(s) {
+        if (!animate || !shown) return;
+        swellV += 13 * s;
+        rings = Qt.vector4d(0, s, rings.x, rings.y);
+    }
+    function step(dt) {
+        dt = Math.min(dt, 0.05);
+        if (Math.abs(swell) + Math.abs(swellV) > 0.004) {
+            swellV += (-190 * swell - 8 * swellV) * dt;
+            swell = Math.max(-1.2, Math.min(1.2, swell + swellV * dt));
+        } else if (swell !== 0) { swell = 0; swellV = 0; }
+        if (rings.x < 9 || rings.z < 9) rings = Qt.vector4d(Math.min(9, rings.x + dt), rings.y, Math.min(9, rings.z + dt), rings.w);
     }
     default property alias content: body.data
 
@@ -39,7 +58,7 @@ PanelWindow {
     // La ventana es más grande que la gota, para que quepan el rebote y el halo
     readonly property int pad: 20
     implicitWidth: drop.bodyW + pad * 2
-    implicitHeight: drop.rest + 90
+    implicitHeight: drop.rest0 + roomMax + 90
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-drop"
@@ -51,7 +70,7 @@ PanelWindow {
     color: "transparent"
     // Zona que recibe clics (medidas fijas, en reposo); el resto los deja pasar
     mask: Region {
-        x: win.pad; y: drop.restGap; width: drop.bodyW; height: drop.bodyH
+        x: win.pad; y: drop.restGap; width: drop.bodyW; height: drop.body0 + win.room
         Region { x: win.pad + drop.bodyW / 2 - drop.neckHalf; y: 8; width: drop.neckHalf * 2; height: drop.restGap }
     }
 
@@ -84,24 +103,31 @@ PanelWindow {
 
         // AJUSTES
         readonly property real bodyW: win.panelWidth + 24
-        readonly property real bodyH: win.panelHeight + 20
+        readonly property real body0: win.panelHeight + 20    // sin el sitio de los peces
+        property real extra: win.room
+        Behavior on extra { enabled: win.animate && body.opacity > 0.5; SpringAnimation { spring: 1.9; damping: 0.28; epsilon: 0.2 } }
+        readonly property real bodyH: body0 + extra
         readonly property real restGap: 42     // largo del cuello en reposo
         readonly property real neckHalf: 46    // medio grosor del cuello en reposo
         readonly property real mouth: 98       // medio ancho máximo pegado a la cápsula (su parte recta)
         readonly property real corner: 56      // esquinas de abajo
         readonly property real shoulder: 66    // cuánto se redondean los hombros bajo el cuello
-        readonly property real rest: bodyH + restGap
+        readonly property real rest0: body0 + restGap
 
-        property real fall: win.animate ? 0 : rest
+        property real drip: win.animate ? 0 : rest0            // lo que ha bajado (muelle)
+        // Flota: sube y baja despacio, y la panza se hincha con cada golpe
+        // (lo estira el shader: recalcular el contorno en cada paso gastaba mucho)
+        readonly property real sway: win.animate ? 2.4 * Math.sin(win.t * 1.5) * body.opacity : 0
+        readonly property real fall: drip + extra * Math.min(1, drip / rest0)
         SpringAnimation {
             running: win.shown && win.animate
-            target: drop; property: "fall"; to: drop.rest
+            target: drop; property: "drip"; to: drop.rest0
             spring: 2.3; damping: 0.17; epsilon: 0.2
         }
         // Cerrar: la cápsula se la bebe, sin rebote
         NumberAnimation {
             running: closeTimer.running && win.animate
-            target: drop; property: "fall"; to: 0
+            target: drop; property: "drip"; to: 0
             duration: 220; easing.type: Easing.InOutCubic
         }
 
@@ -149,8 +175,9 @@ PanelWindow {
             property real surf: drop.mix(-6, drop.topY + 13, drop.q)
             property real neck: drop.neck
             property real foot: drop.foot
-            property real flow: win.flow
-            Behavior on flow { enabled: win.animate; NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+            property real swell: win.swell
+            property real stretch: drop.sway + 4 * win.swell
+            property vector4d rings: win.rings
             property real beat: win.beat
             Behavior on beat { enabled: win.animate; NumberAnimation { duration: 110 } }
             property vector4d mouthCol: Qt.vector4d(win.water.r, win.water.g, win.water.b, win.water.a)
@@ -199,10 +226,10 @@ PanelWindow {
         Item {
             id: body
             x: drop.cx - width / 2
-            y: drop.botY - height - 2
+            y: drop.botY - drop.extra + drop.sway - height - 2
             width: win.panelWidth
             height: win.panelHeight
-            opacity: Math.max(0, Math.min(1, (drop.fall - drop.bodyH * 0.95) / (drop.bodyH * 0.2)))
+            opacity: Math.max(0, Math.min(1, (drop.drip - drop.body0 * 0.95) / (drop.body0 * 0.2)))
             visible: opacity > 0
         }
     }

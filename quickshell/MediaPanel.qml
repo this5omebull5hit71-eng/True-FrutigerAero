@@ -1,12 +1,14 @@
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Io
 
 // PANEL DEL REPRODUCTOR (clic en la cápsula central de la barra)
 //   Carátula, título, progreso y botones. Habla con el reproductor por MPRIS, el
 //   sistema estándar de Linux: sirve para Spotify, Firefox, mpv...
-//   Todo es agua (pedido por el usuario): el chorro corre y la superficie late mientras suena;
-//   en pausa se calma. Carátula y botones son burbujas y el progreso, un tubo de agua viva.
+//   Todo es agua (pedido por el usuario). Sin música, la gota flota tranquila. Con música crece
+//   por abajo y entran peces con diadema (auriculares) que bailan, y el agua salta con cada
+//   golpe de grave. Carátula y botones son burbujas y el progreso, un tubo de agua viva.
 //   La ventana, la forma de gota y la animación están en DropPanel.qml.
 DropPanel {
     id: media
@@ -15,7 +17,19 @@ DropPanel {
     readonly property bool playing: !!player && player.isPlaying
     panelWidth: 410
     panelHeight: 156
-    flow: playing ? 1 : 0.12
+    readonly property bool party: playing && animate     // en modo gaming, sin peces
+    room: party ? roomMax : 0
+    roomMax: 78
+    property real guests: party ? 1 : 0                  // 0..1: los peces entran y salen nadando
+    Behavior on guests { NumberAnimation { duration: 1500 } }
+
+    // Oído de graves (graves.py): una línea por cada "pum", y el agua salta. Solo corre con el
+    // panel abierto y sonando. QS_GRAVES = otro dispositivo, para probar sin que suene.
+    Process {
+        running: media.shown && media.party
+        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellPath("graves.py"), Quickshell.env("QS_GRAVES") || "@DEFAULT_MONITOR@"]
+        stdout: SplitParser { onRead: (line) => media.kick(parseFloat(line) || 0.6) }
+    }
 
     // ========================================================
     // PROGRESO
@@ -114,6 +128,40 @@ DropPanel {
     // ========================================================
     // DIBUJO
     // ========================================================
+    // --- Peces con diadema: nadan en el sitio de abajo y saltan con cada golpe ---
+    // Fotos reales; la diadema se la pone assets/musica/crear.py
+    Repeater {
+        model: media.guests > 0 ? [   // w = largo, x = centro del paseo, a = cuánto se aleja, y = altura, v = rapidez
+            { f: "rayas-rosa",    w: 34, x: 300, a: 62, y: 168, v: 0.50, p: 2.2, far: 1 },
+            { f: "payaso-lima",   w: 32, x: 120, a: 66, y: 172, v: 0.42, p: 0.4, far: 1 },
+            { f: "amarillo-cian", w: 36, x: 205, a: 80, y: 206, v: 0.36, p: 4.4, far: 1 },
+            { f: "amarillo-rosa", w: 66, x: 100, a: 50, y: 196, v: 0.40, p: 1.0, far: 0 },
+            { f: "payaso-cian",   w: 62, x: 310, a: 52, y: 196, v: 0.47, p: 3.4, far: 0 },
+            { f: "rayas-lima",    w: 68, x: 206, a: 66, y: 188, v: 0.33, p: 5.2, far: 0 }
+        ] : []
+        ShaderEffect {
+            id: fish
+            required property var modelData
+            required property int index
+            readonly property real ph: media.t * modelData.v + modelData.p
+            readonly property real dir: Math.max(-1, Math.min(1, Math.cos(ph) * 5))
+            readonly property real in_: Math.max(0, Math.min(1, media.guests * 1.9 - index * 0.15))   // entran por turnos
+            readonly property real come: 1 - in_ * in_ * (3 - 2 * in_)
+            width: modelData.w; height: width * pic.implicitHeight / Math.max(1, pic.implicitWidth)
+            x: modelData.x + modelData.a * Math.sin(ph) * (1 - come) + (modelData.x < 206 ? -70 : 70) * come - width / 2
+            y: modelData.y + 3 * Math.sin(media.t * 1.3 + index * 1.7) - (index % 2 ? 6 : 4.5) * media.swell - height / 2
+            opacity: 1 - come
+            rotation: dir * ((modelData.f.startsWith("payaso") ? 16 : 0) + (index % 2 ? -9 : 9) * media.swell + 3 * Math.cos(media.t * 1.3 + index * 1.7))
+            transform: Scale { origin.x: fish.width / 2; xScale: Math.abs(fish.dir) < 0.12 ? (fish.dir < 0 ? -0.12 : 0.12) : fish.dir }
+            property var source: Image { id: pic; source: "assets/musica/" + fish.modelData.f + ".png"; mipmap: true }
+            property real time: media.t * 1.25 + index
+            property real wiggle: 0.045
+            property real tail: 0
+            property vector4d tint: modelData.far ? Qt.vector4d(0.42, 0.62, 0.74, 0.8) : Qt.vector4d(0.84, 0.94, 1.0, 0.3)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/sprite.frag.qsb")
+        }
+    }
+
     // --- Carátula: un disco que gira dentro de una burbuja (o una nota si no hay) ---
     Item {
         id: cover
@@ -129,7 +177,7 @@ DropPanel {
             }
         }
         transform: Translate { y: 2 * Math.sin(media.t * 1.1) }
-        scale: 1 + 0.05 * media.beat
+        scale: 1 + 0.07 * media.swell
         ClippingRectangle {
             anchors { fill: parent; margins: 6 }
             radius: width / 2
@@ -212,7 +260,7 @@ DropPanel {
                     property real time: media.t
                     property real level: progress.done_
                     Behavior on level { enabled: media.animate; Gota { } }
-                    property real slosh: progress.slosh + 0.5 * media.beat
+                    property real slosh: progress.slosh + 0.5 * media.beat + 0.5 * Math.abs(media.swell)
                     property real off: 0
                     property size size: Qt.size(width, height)
                     fragmentShader: "file://" + Quickshell.shellPath("shaders/watertube.frag.qsb")

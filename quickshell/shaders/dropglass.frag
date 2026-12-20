@@ -1,8 +1,8 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
-// GOTA DEL REPRODUCTOR (DropPanel.qml): cristal irisado lleno de agua. La cápsula vierte un
-// chorro por el cuello, que cae en la superficie y levanta burbujas. flow = fuerza del chorro
-// (1 sonando, casi 0 en pausa) y beat = nivel de la música, que agita la superficie.
+// GOTA DEL REPRODUCTOR (DropPanel.qml): cristal irisado lleno de agua. beat = nivel de la música
+// (agita la superficie); swell y rings = golpes de grave: el agua se hincha y salen dos anillos
+// que corren por la superficie desde el centro. rings = edad y fuerza de cada uno.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -18,25 +18,27 @@ layout(std140, binding = 0) uniform buf {
     float surf;     // y de la superficie del agua
     float neck;     // medio ancho del cuello
     float foot;     // medio ancho de la boca
-    float flow;
     float beat;
+    float swell;
+    float stretch;  // px que se estira hacia abajo (flota y se hincha)
+    vec4 rings;
     vec4 mouthCol;  // color del agua en la boca (el mismo con que MouthGlow tiñe la cápsula)
     mat4 pa;
     mat4 pb;
     mat4 pc;
 };
 #include "silhouette.glsl"
-float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
-}
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+
+// Ola de un golpe: un bulto que corre hacia los lados y se va calmando
+float ring(float far, float age, float power) {
+    float x = far - age * 250.0;
+    return power * exp(-x * x / 1100.0) * cos(x * 0.085) * exp(-age * 1.9) * min(1.0, age * 14.0);
+}
 
 void main() {
     vec2 uv = qt_TexCoord0 * size;
-    vec2 c = vec2(uv.x - size.x * 0.5, uv.y);
+    vec2 c = vec2(uv.x - size.x * 0.5, uv.y - stretch * smoothstep(0.0, size.y - top_, uv.y));
     float d = edge(vec2(abs(c.x), size.y - c.y));
     float cover = smoothstep(-0.7, 0.7, d);
     // junto a la cápsula todo nace transparente, para que no se vea dónde empieza
@@ -50,18 +52,18 @@ void main() {
     float H = size.y - top_ - bodyY;
     float v = clamp((c.y - bodyY) / H, 0.0, 1.0);
     float side = c.x / halfW;
-    float stir = (0.8 + 4.5 * beat) * (0.35 + 0.65 * flow) * wet;
+    float stir = (0.4 + 4.0 * beat) * wet;
 
     // ---- Aire dentro del cristal, sobre el agua ----
     vec3 air = vec3(0.006, 0.048, 0.078);
     float airA = 0.60;
 
-    // ---- Superficie: oleaje que sale de donde cae el chorro ----
+    // ---- Superficie: vaivén tranquilo y, con cada grave, un golpe que se abre hacia los lados ----
     float far = abs(c.x);
-    float wave = sin(far * 0.085 - time * 5.2) * exp(-far / 120.0) * 1.5 * stir
-               + sin(c.x * 0.032 + time * 1.5) * 1.1 + sin(c.x * 0.071 - time * 2.1) * 0.6 * stir;
-    float pit = exp(-far * far / 190.0) * 4.0 * flow * wet;          // el chorro hunde la superficie
-    float S = surf + wave * wet + pit;
+    float hit = ring(far, rings.x, rings.y) + ring(far, rings.z, rings.w);
+    float wave = sin(c.x * 0.026 + time * 1.3) * 1.3 + sin(c.x * 0.055 - time * 1.9) * 0.6 * (0.5 + stir)
+               - hit * 11.0 - swell * 4.5 * cos(side * 3.1416);
+    float S = surf + wave * wet;
     float under = smoothstep(-0.9, 0.9, c.y - S);
     float deep = max(c.y - S, 0.0);
 
@@ -75,21 +77,16 @@ void main() {
     vec2 q = c * vec2(0.034, 0.055) + vec2(time * 0.11, -time * 0.08);
     for (int i = 0; i < 3; i++) q += 0.55 * sin(q.yx * 1.7 + vec2(time * 0.24, time * 0.19) + float(i) * 1.9);
     float net = pow(1.0 - abs(sin(q.x) * cos(q.y)), 7.0);
-    w += vec3(0.16, 0.66, 0.74) * net * smoothstep(0.62, 1.0, v) * 0.34 * wet;
+    w += vec3(0.16, 0.66, 0.74) * net * smoothstep(0.62, 1.0, v) * (0.30 + 0.25 * max(swell, 0.0)) * wet;
     // línea brillante del agua y su luz por debajo
     w += vec3(0.20, 0.62, 0.68) * exp(-deep / 5.0) * 0.50;
 
-    // ---- Chorro: se estrecha al caer y lleva vetas que corren ----
-    float fallen = clamp(c.y / max(S, 1.0), 0.0, 1.0);
-    float half_ = mix(neck * 0.62, 9.0, pow(fallen, 0.55)) * mix(0.16, 1.0, flow) + 0.9 * sin(c.y * 0.16 - time * 9.0) * flow;
-    float jet = smoothstep(1.2, -1.2, abs(c.x) - half_) * (1.0 - under) * wet;
-    float nx = c.x / max(half_, 1.0);
-    float streak = 0.5 + 0.5 * sin(nx * 7.0 + 1.6 * sin(c.y * 0.07 - time * 8.0) + c.y * 0.02);
-    vec3 jc = mix(vec3(0.02, 0.36, 0.48), vec3(0.50, 0.96, 1.0), streak * streak * 0.55 + pow(abs(nx), 3.0) * 0.45);
-    // penacho de burbujas donde entra
-    float plume = exp(-c.x * c.x / (90.0 + deep * 26.0)) * exp(-deep / 30.0) * flow * wet;
-    float fizz = smoothstep(0.25, 0.85, noise(vec2(c.x * 0.30, c.y * 0.16 - time * 5.0)) * 0.6 + noise(vec2(c.x * 0.75 + 9.0, c.y * 0.42 - time * 8.0)) * 0.4) * 1.3;
-    w += vec3(0.42, 0.90, 0.96) * plume * fizz * 0.46;
+    // el golpe también se ve por dentro: una onda de luz que baja abriéndose
+    for (int i = 0; i < 2; i++) {
+        float age = i == 0 ? rings.x : rings.z, power = i == 0 ? rings.y : rings.w;
+        float e = length(vec2(c.x, (c.y - surf) * 1.25)) - age * 250.0;
+        w += vec3(0.16, 0.62, 0.72) * exp(-e * e / 160.0) * exp(-age * 2.6) * power * 0.42 * wet;
+    }
 
     // burbujitas que suben y se abren en la superficie
     for (int i = 0; i < 14; i++) {
@@ -106,10 +103,8 @@ void main() {
 
     vec3 col = mix(air, w, under);
     float a = mix(airA, mix(0.80, 0.86, v), under);
-    col = mix(col, jc, jet * 0.82);
-    a = max(a, jet * 0.86);
     float skin = smoothstep(1.7, 0.2, abs(c.y - S)) * wet;           // espuma fina
-    col = mix(col, vec3(0.72, 1.0, 1.0), skin * (0.42 + 0.50 * exp(-far / 46.0) * flow));
+    col = mix(col, vec3(0.72, 1.0, 1.0), skin * clamp(0.46 + abs(hit) * 1.2, 0.0, 0.95));
     a = max(a, skin * 0.85);
 
     // ---- Boca: el mismo color que la cápsula, sin corte ----
