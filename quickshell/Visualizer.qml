@@ -34,7 +34,27 @@ Item {
         glide.start();
     }
 
+    // Si cava se cierra solo, se vuelve a lanzar. Pasa al encender el PC: la barra puede salir
+    // antes que el sonido (PipeWire) y cava se rinde. Espera 1 s, 2, 4... hasta 30 entre intentos.
+    property int retryMs: 1000
+    property double startedAt: 0
+    Timer {
+        id: retry
+        interval: vis.retryMs
+        onTriggered: {
+            vis.retryMs = Math.min(30000, vis.retryMs * 2);
+            cava.running = Qt.binding(() => !vis.paused);
+        }
+    }
+
     Process {
+        id: cava
+        onStarted: vis.startedAt = Date.now()
+        onExited: {
+            if (vis.paused) return;                                       // modo gaming: cerrado a propósito
+            if (Date.now() - vis.startedAt > 10000) vis.retryMs = 1000;   // iba bien: reintento rápido
+            retry.restart();
+        }
         // sleep_timer: cava calla tras 2 s de silencio.
         // "exec": bash se reemplaza por cava, así al pararlo se cierra cava.
         // "setpriv --pdeathsig TERM": si Quickshell muere, el kernel cierra cava

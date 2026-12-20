@@ -42,13 +42,14 @@ Responde en español.
 - `mediaCapsule` (centro) va fuera del `RowLayout`, con `anchors.centerIn: parent`, para quedar centrada en la pantalla aunque los lados midan distinto.
 - Las cápsulas no recortan (`clip`) para no cortar su halo; la central recorta solo su contenido.
 - Iconos: JetBrainsMono Nerd Font vía `root.icon(0xF....)`, salvo los de la derecha.
-- Iconos de la derecha (volumen, brillo, red, campana, apagado): `OrbIcon.qml`, burbuja de cristal con dibujo propio (estilo A, elegido por el usuario; brillo pequeño, como lo pidió). Con el ratón encima tiembla la burbuja y el dibujo hace su gesto (ondas, sol que gira, rayas del WiFi por turnos, campana, círculo que se dibuja). Los relojes solo corren con el ratón encima: en reposo no gasta; encima, ~6 puntos. Muestra silencio, señal, cable y no molestar con `level` y `off`. Opción 3 del usuario: burbujas de 30 px con un aro de nivel (`ring`, volumen, brillo y señal; va hasta el valor con un muelle) y el dato exacto (`tip`) en una pastillita bajo la barra solo con el ratón encima (`PopupWindow` en un `LazyLoader`, deja pasar los clics). Ya no hay texto fijo en la barra.
+- Iconos de la derecha (volumen, brillo, red, campana, apagado): `OrbIcon.qml`, burbuja de cristal con dibujo propio (estilo A, elegido por el usuario; brillo pequeño, como lo pidió). Con el ratón encima tiembla la burbuja y el dibujo hace su gesto (ondas, sol que gira, rayas del WiFi por turnos, campana, círculo que se dibuja). Los relojes solo corren con el ratón encima: en reposo no gasta; encima, ~18 puntos. Muestra silencio, señal, cable y no molestar con `level` y `off`. Opción 3 del usuario: burbujas de 30 px con un aro de nivel (`ring`, volumen, brillo y señal; va hasta el valor con un muelle) y el dato exacto (`tip`) en una pastillita bajo la barra solo con el ratón encima (`PopupWindow` en un `LazyLoader`, deja pasar los clics). Ya no hay texto fijo en la barra.
 - Workspaces: reales; 1-5 siempre y 6-9 solo si existen; puntito aqua si tienen ventanas (`toplevels`). El número activo flota sin parar (lo quiere así el usuario), a pasos de medio píxel con un `Timer` (~4 cambios por segundo): con una animación a 60 fps la barra gastaba ~17 % de CPU en reposo (redibujo + blur en cada fotograma); así, ~1-2 %. No volver a `NumberAnimation` infinitas en la barra. Se apaga en modo gaming (`ambientMotion`).
 - Icono de IA personal (`aiCapsule`, a la izquierda de los workspaces; dibujo en `quickshell/assets/ai-mask.svg`): solo visual por ahora. El usuario quiere convertirlo en su IA personal más adelante; los pasos están en un TODO en el QML.
 - Visualizador (`Visualizer.qml` + `shaders/cava.frag`, pedido por el usuario: más grande, centrado y ligero): 28 barras en espejo, graves en el centro. Un solo shader las pinta y suaviza entre dato y dato. Ajustes: `side` (barras por lado, máx. 16), `barW`, `gap`, `rate`.
   - Lo caro no es pintar, sino los datos por segundo (`rate`): con 20 la música suma ~3 puntos de CPU (barra + cava); con 30, ~5. Con el título abierto ocupa casi hasta la cápsula derecha: no ensanchar sin acortar `trackLabel`.
   - Tras tocar el `.frag`, compilar: `/usr/lib/qt6/bin/qsb --qt6 -o cava.frag.qsb cava.frag` (paquete `qt6-shadertools`; el `.qsb` va en el repo).
   - cava va con `exec setpriv --pdeathsig TERM ...` para que no queden huérfanos al reiniciar Quickshell.
+  - Si cava se cierra, la barra lo relanza (`retry`: 1 s, 2, 4... hasta 30; no en modo gaming). Hace falta al encender: Quickshell puede salir antes que PipeWire y cava se rinde, y la barra se quedaba sin visualizador.
   - Probar sin que suene: `pactl load-module module-null-sink sink_name=prueba`, `source=prueba` en lugar de `auto` y `paplay --device=prueba`.
 - Reloj: real (`SystemClock`, precisión de minutos). La pastilla (`clockPill`) solo lleva la hora.
 - Fecha: hojita de calendario (`CalendarLeaf.qml`, opción 2 del usuario) a la izquierda de la hora: mes y día, tiembla con el ratón y saca la fecha entera debajo (salvo con el calendario abierto); al cambiar de día pasa la hoja. Clic = calendario.
@@ -101,7 +102,7 @@ Responde en español.
 ## Borde "luz viva" (elegido por el usuario para la Beta)
 - Theme.lua: degradado blanco-cian-azul de 3 px, esquinas de 14 px y `decoration.glow`. Máximo ~10 colores por degradado (con más salen colores basura).
 - Animations.lua: `borderangle` en bucle, una vuelta cada 6 s. Se para al recargar; un `hl.on("config.reloaded")` re-enfoca la ventana activa para arrancarlo y devuelve el cursor a su sitio.
-- Con el fondo animado casi no suma gasto (GPU 67→68 %). El modo gaming lo apaga.
+- Gasta: ~17 puntos de CPU (Hyprland) y ~10 de GPU mientras gira, también en un workspace vacío si hay ventanas en otro. El modo gaming lo apaga.
 
 ## Movimiento "gota de agua" (elegido por el usuario para la Beta)
 - Muelles en Animations.lua: `gota` (abrir), `gotaSuave` (mover, tamaño, cajón) `ola` (casi sin rebote) y `choque` (workspaces, rebote corto). Cerrar usa `easeInOutCubic`, sin rebote. Reutilizar esta idea en la barra, rofi y menús.
@@ -222,7 +223,7 @@ Responde en español.
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
 ## Pendientes conocidos
-- Medidas en reposo (workspace vacío, sin música, % de un núcleo): antes, barra 17,6 + Hyprland 21,8 + fondo ~16 y GPU ocupada 62 %; con el número a pasos y el fondo a 24 fps, barra 1,9 + Hyprland 20 + fondo ~13 y GPU 51 %. Hyprland gasta ~17 % aun con el fondo a 12 fps: lo que queda no viene del fondo (sin investigar). La GPU se mide con `rc6_residency_ms` en `/sys/class/drm/card1/gt/gt0/` (no hay `intel_gpu_top`).
+- Medidas en reposo (workspace vacío, sin música, % de un núcleo): antes, barra 17,6 + Hyprland 21,8 + fondo ~16 y GPU ocupada 62 %; con el número a pasos y el fondo a 24 fps, barra 1,9 + Hyprland 20 + fondo ~13 y GPU 51 %. Quitando efectos de uno en uno, con una ventana quieta (total ~38 % de CPU, GPU 60 %): fondo animado ~19 puntos de CPU y ~50 de GPU; borde que gira ~17 y ~10; blur ~4 y ~14; glow casi nada. Sin fondo ni borde en movimiento: ~2 % y ~2 %. Dejar el ratón quieto sobre un icono de la barra suma ~18 (su gesto va en bucle): al medir, apartar el puntero. La GPU se mide con `rc6_residency_ms` en `/sys/class/drm/card1/gt/gt0/` (no hay `intel_gpu_top`).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
 
