@@ -1,0 +1,59 @@
+# CHULETA: tema | comando | qué hace. Una línea por comando (máx. 34 letras); sale con `chuleta`
+Equipo     | actualizar | Arch, AUR y flatpak, y revisa al acabar
+Equipo     | revisar | ¿reiniciar, paquetes sobrantes, servicios caídos?
+Equipo     | apagar | apaga, salvo si pacman está a medias
+Equipo     | reiniciar | reinicia, con la misma protección
+Equipo     | btop | procesador, memoria y programas en vivo
+Equipo     | fede | la bienvenida otra vez
+Carpetas   | z trozo | salta a una carpeta que ya visitaste (zoxide)
+Carpetas   | d | por dónde has pasado; luego 1, 2, 3... vuelve
+Carpetas   | - | vuelve a la carpeta anterior
+Carpetas   | .. | sube una carpeta (... dos, .... tres)
+Carpetas   | mkcd nombre | crea una carpeta y entra
+Carpetas   | arbol | la carpeta en forma de árbol
+Carpetas   | pesado | qué ocupa más aquí
+Archivos   | ll | lista con permisos, tamaño y fecha
+Archivos   | tirar archivo | a la papelera (rm borra para siempre)
+Archivos   | extraer archivo | abre zip, tar, 7z...
+Archivos   | cp -r origen destino | copia una carpeta entera
+Archivos   | mv origen destino | mueve o cambia de nombre
+Archivos   | chmod +x archivo | permite ejecutarlo
+Archivos   | tail -f archivo | mira un archivo mientras crece
+Buscar     | rg texto | busca texto dentro de los archivos
+Buscar     | fd nombre | busca archivos por su nombre (fd)
+Buscar     | find . -name '*.txt' | lo mismo, en cualquier Linux
+Buscar     | tldr comando | ejemplos de cómo se usa un comando
+Buscar     | comando --help | todas sus opciones
+Paquetes   | instalar | busca con ficha e instala (fzf)
+Paquetes   | desinstalar | elige qué quitar (fzf)
+Paquetes   | pacman -Ss palabra | busca en los repos
+Paquetes   | pacman -Qi paquete | ficha de un paquete instalado
+Paquetes   | pacman -Ql paquete | qué archivos trae
+Paquetes   | dequien comando | de qué paquete sale un comando
+Paquetes   | pacman -Qdt | paquetes que ya nadie necesita
+Procesos   | pgrep -a nombre | encuentra un programa y su número
+Procesos   | kill numero | pide a un programa que se cierre
+Procesos   | comando & | lo lanza sin ocupar la terminal
+Procesos   | jobs | lo que dejaste en segundo plano
+Servicios  | systemctl status servicio | cómo está un servicio
+Servicios  | systemctl --user status | los servicios de tu sesión
+Servicios  | fallos | errores desde que encendiste
+Servicios  | journalctl -f | los mensajes del sistema en vivo
+Red        | ip -br a | tus direcciones
+Red        | ping -c 4 archlinux.org | ¿hay internet?
+Red        | puertos | programas que escuchan en la red
+Red        | nmtui | elegir WiFi
+Git        | gs | qué ha cambiado
+Git        | gd | los cambios, línea a línea
+Git        | ga archivo | prepara un archivo
+Git        | gc "mensaje" | guarda lo preparado
+Git        | gl | la historia, en dibujo
+Git        | gp | sube a GitHub
+Teclas     | Ctrl+R | busca en todo el historial (fzf)
+Teclas     | Ctrl+T | mete un archivo en la línea (fzf)
+Teclas     | Alt+C | entra en una carpeta buscándola (fzf)
+Teclas     | Esc Esc | pone o quita sudo
+Teclas     | Ctrl+X Ctrl+E | escribe el comando en vim
+Teclas     | Ctrl+Retroceso | borra una palabra
+Teclas     | Ctrl+A / Ctrl+E | principio / final de la línea
+Teclas     | Alt+. | repite la última palabra del anterior

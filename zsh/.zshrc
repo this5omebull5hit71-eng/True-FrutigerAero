@@ -37,6 +37,9 @@ alias gp='git push -u origin main'
 alias bof='fastfetch'
 alias c='clear'
 
+# ---- Moverse, equipo, git y chuleta ----
+source $_zsh_dir/funciones.zsh
+
 # ---- Sugerencias y colores al escribir ----
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#5f8fa0'
 source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh

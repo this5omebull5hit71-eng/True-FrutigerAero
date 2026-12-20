@@ -101,6 +101,10 @@ Responde en español.
 - Elegido por el usuario entre tres maquetas: cápsulas de cristal + bienvenida, con **Fede en píxeles** (el de los avisos) en lugar de una imagen.
 - Enlaces: `~/.zshrc` → `zsh/.zshrc`, `~/.config/kitty/kitty.conf` → `kitty/kitty.conf`. Starship no necesita enlace: `.zshrc` pone `STARSHIP_CONFIG`.
 - `zsh/bienvenida.zsh`: función `fede` (se puede llamar a mano). Sale al abrir kitty si hay sitio (68 columnas, 20 líneas); no en una terminal dentro de otra ni por SSH. Lee `/proc` y `/sys`, sin fastfetch. No ensancharla: si pasa de ~68 columnas, al partir la pantalla kitty dobla las líneas y Fede sale a rodajas.
+- `zsh/funciones.zsh`: moverse, equipo (`actualizar`, `revisar`, `apagar`...) y teclas. El usuario casi solo apaga y actualiza, pero quiere aprender más y algo más técnico: cada función enseña el comando real que lanza (`_paso`). Nada que cambie el sistema se salta la confirmación de pacman/yay. `apagar` y `reiniciar` se niegan si existe `db.lck`.
+  - `chuleta [palabra]` lista `zsh/chuleta.txt` (`tema | comando | qué hace`, comando de 34 letras como mucho); con fzf, el elegido queda escrito sin ejecutarse. Una función nueva = su línea ahí.
+  - fzf, zoxide, eza, bat y fd son opcionales: cada bloque mira si están. Instalación nueva: `sudo pacman -S --needed fzf zoxide eza bat fd`.
+  - Probar sin apagar ni actualizar: definir antes funciones falsas `systemctl`, `yay`, `sudo`, `flatpak` y `gio`.
 - `zsh/crear-fede.py` dibuja a Fede en 28x26 y escribe `fede.ans` (medios bloques: dos píxeles por letra). Cada píxel mide 9x10, por eso `ALTO`.
 - `starship/starship.toml`: una pastilla por dato, con el lado del icono más claro. Ámbar = cambios sin guardar; flecha roja = el comando falló. Los bordes redondos son U+E0B6 y U+E0B4: al editar, comprobar que no se pierden.
 - `kitty.conf`: `transparent_background_colors #000000@0.55` mantiene el cristal en btop, que pinta su fondo de negro. `cursor_trail` = estela del cursor.
