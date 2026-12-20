@@ -954,6 +954,86 @@ PanelWindow {
             }
         }
 
+        // ========================================================
+        // HORA: cápsula aparte, al lado de los workspaces (pedido por el usuario). Clic: calendario.
+        // No es una GlassCapsule porque su borde se parte: de aquí sale la cascada.
+        // ========================================================
+        Rectangle {
+            id: clockPill
+            Layout.leftMargin: 6
+            implicitHeight: 40
+            implicitWidth: clockText.implicitWidth + 60
+            transform: Translate { x: root.slamX(clockPill); y: root.slamY(clockPill) }
+            radius: height / 2
+
+            readonly property var pool: calLoader.item   // el acuario abierto, o null
+            gradient: Gradient {        // el mismo cristal que GlassCapsule
+                GradientStop { position: 0.0; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
+                GradientStop { position: 0.6; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
+                GradientStop { position: 1.0; color: "#6600a0c8" }
+            }
+            Rectangle {                 // reflejo de arriba
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 1 }
+                height: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#00ffffff" }
+                    GradientStop { position: 0.5; color: "#ccffffff" }
+                    GradientStop { position: 1.0; color: "#00ffffff" }
+                }
+            }
+
+            // Al abrir el calendario se llena de agua desde la rotura (shaders/pill.frag)
+            ShaderEffect {
+                anchors { fill: parent; margins: 1 }
+                visible: clockPill.pool !== null
+                property real t: clockPill.pool ? clockPill.pool.t : 0
+                property real fill: clockPill.pool ? Math.min(1, clockPill.pool.pour * 1.25) : 0
+                property size size: Qt.size(width, height)
+                fragmentShader: "file://" + Quickshell.shellPath("shaders/pill.frag.qsb")
+            }
+            // Borde y halos, aparte del fondo: con el calendario abierto se parten por abajo
+            Item {
+                id: pillEdge
+                anchors { fill: parent; margins: -4 }
+                layer.enabled: clockPill.pool !== null
+                layer.effect: ShaderEffect {
+                    property real gap: clockPill.pool ? clockPill.pool.gap : 0
+                    property size size: Qt.size(width, height)
+                    fragmentShader: "file://" + Quickshell.shellPath("shaders/gap.frag.qsb")
+                }
+                Rectangle {
+                    anchors { fill: parent; margins: 4 }
+                    radius: height / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: clockMouse.containsMouse && !clockPill.pool ? "#ffffff" : "#bf00f2fe"
+                    Halo { spread: 1; border.color: "#5900f2fe" }
+                    Halo { spread: 3; border.color: "#1a00f2fe" }
+                }
+            }
+
+            Text {
+                id: clockText
+                anchors.centerIn: parent
+                text: Qt.formatDateTime(sysClock.date, "hh:mm")
+                color: "#ffffff"
+                style: Text.Outline
+                styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
+                font.bold: true
+                font.pixelSize: 16
+                font.family: root.fontFam
+            }
+
+            MouseArea {
+                id: clockMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleCalendar()
+            }
+        }
+
         // HUECO CENTRAL: empuja el estado del sistema a la derecha.
         // La cápsula del centro no va en esta fila (está al final del archivo).
         Item { Layout.fillWidth: true }
@@ -1141,86 +1221,6 @@ PanelWindow {
         }
 
         // ========================================================
-        // HORA: cápsula aparte (pedida por el usuario, como la de la IA). Clic: calendario.
-        // No es una GlassCapsule porque su borde se parte: de aquí sale la cascada.
-        // ========================================================
-        Rectangle {
-            id: clockPill
-            Layout.leftMargin: 6
-            implicitHeight: 40
-            implicitWidth: clockText.implicitWidth + 60
-            transform: Translate { x: root.slamX(clockPill); y: root.slamY(clockPill) }
-            radius: height / 2
-
-            readonly property var pool: calLoader.item   // el acuario abierto, o null
-            gradient: Gradient {        // el mismo cristal que GlassCapsule
-                GradientStop { position: 0.0; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
-                GradientStop { position: 0.6; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
-                GradientStop { position: 1.0; color: "#6600a0c8" }
-            }
-            Rectangle {                 // reflejo de arriba
-                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 1 }
-                height: 1
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#00ffffff" }
-                    GradientStop { position: 0.5; color: "#ccffffff" }
-                    GradientStop { position: 1.0; color: "#00ffffff" }
-                }
-            }
-
-            // Al abrir el calendario se llena de agua desde la rotura (shaders/pill.frag)
-            ShaderEffect {
-                anchors { fill: parent; margins: 1 }
-                visible: clockPill.pool !== null
-                property real t: clockPill.pool ? clockPill.pool.t : 0
-                property real fill: clockPill.pool ? Math.min(1, clockPill.pool.pour * 1.25) : 0
-                property size size: Qt.size(width, height)
-                fragmentShader: "file://" + Quickshell.shellPath("shaders/pill.frag.qsb")
-            }
-            // Borde y halos, aparte del fondo: con el calendario abierto se parten por abajo
-            Item {
-                id: pillEdge
-                anchors { fill: parent; margins: -4 }
-                layer.enabled: clockPill.pool !== null
-                layer.effect: ShaderEffect {
-                    property real gap: clockPill.pool ? clockPill.pool.gap : 0
-                    property size size: Qt.size(width, height)
-                    fragmentShader: "file://" + Quickshell.shellPath("shaders/gap.frag.qsb")
-                }
-                Rectangle {
-                    anchors { fill: parent; margins: 4 }
-                    radius: height / 2
-                    color: "transparent"
-                    border.width: 1
-                    border.color: clockMouse.containsMouse && !clockPill.pool ? "#ffffff" : "#bf00f2fe"
-                    Halo { spread: 1; border.color: "#5900f2fe" }
-                    Halo { spread: 3; border.color: "#1a00f2fe" }
-                }
-            }
-
-            Text {
-                id: clockText
-                anchors.centerIn: parent
-                text: Qt.formatDateTime(sysClock.date, "hh:mm")
-                color: "#ffffff"
-                style: Text.Outline
-                styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
-                font.bold: true
-                font.pixelSize: 16
-                font.family: root.fontFam
-            }
-
-            MouseArea {
-                id: clockMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggleCalendar()
-            }
-        }
-
-        // ========================================================
         // EXTREMO DERECHO: BOTÓN DE ENCENDIDO (abre la pradera)
         // ========================================================
         GlassCapsule {
@@ -1338,7 +1338,7 @@ PanelWindow {
 
                 text: root.trackText
                 // Títulos largos: se cortan con "…" para no desbordar la cápsula
-                width: Math.min(implicitWidth, 172)   // más ancho choca con la cápsula derecha
+                width: Math.min(implicitWidth, 172)   // más ancho choca con la hora si hay muchos workspaces
                 elide: Text.ElideRight
                 color: "#ffffff"
                 font.bold: true
