@@ -1,5 +1,5 @@
-// Piezas comunes del paisaje de fantasía (notifscene.frag y osdscene.frag). Al tocarlo,
-// compilar los dos.
+// Planeta con anillos del historial de avisos: lo incluye notifscene.frag. Al tocarlo,
+// compilar ese shader.
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {

@@ -150,12 +150,10 @@ hl.layer_rule({
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 
--- Gota de volumen y brillo (quickshell/Osd.qml)
+-- Volumen y brillo (quickshell/Osd.qml): sin blur, sus luces se funden con lo que haya detrás
 hl.layer_rule({
-    name  = "blur-osd",
+    name  = "osd",
     match = { namespace = "^quickshell-osd$" },
-    blur  = true,
-    ignore_alpha = 0.1,
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 

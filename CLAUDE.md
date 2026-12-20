@@ -137,10 +137,13 @@ Responde en español.
 - Abierto suma ~23 puntos de CPU (de un núcleo); cerrado, nada (`LazyLoader`). En modo gaming aparece lleno y quieto. Capa `quickshell-drop`.
 
 ## Indicador de volumen y brillo (quickshell/Osd.qml)
-- Dentro, la ciudad de noche con su pradera (pedido por el usuario, a juego con el historial de avisos; antes era un tubo de agua viva, está en git). El planeta cruza el cielo hasta el nivel y a su paso se encienden ventanas, hierba y un sendero de luz (el nivel exacto, con marcas cada 25 %). Volumen = planeta turquesa; brillo = dorado (`warm`) y el paisaje se aclara. Silenciado: todo apagado y "Mute". Cada cambio suelta una onda de luz (`slosh`).
-  - `shaders/osdscene.frag` pinta una vez la ciudad con las lomas y el planeta, con fotos pequeñas (`assets/osd/`, 720 px, para que salga al instante); `shaders/osdview.frag` lo junta y lo mueve. `x0`/`x1` en Osd.qml = recorrido del nivel.
-  - El planeta vive en `shaders/world.glsl`, compartido con `notifscene.frag`: al tocarlo, compilar los dos.
-- Cápsula de cristal abajo en el centro; sale con cualquier cambio (`showOsd` en shell.qml), salvo con el ratón sobre ese icono de la barra. `LazyLoader`, deja pasar los clics, capa `quickshell-osd`. `stay` = tiempo en pantalla. En modo gaming sale sin animación.
+- Dos escenas que suben desde el borde de abajo y se funden con la pantalla (idea del usuario). Antes fueron un tubo de agua y una cápsula con la ciudad (en git): la cápsula le pareció "un sticker pegado a la pantalla". No volver a meterlas en un recuadro con borde.
+  - **Brillo** (`OsdWorld.qml`, `shaders/osdworld.frag`): un mundo que asoma y sale más cuanto más brillo, hasta medio planeta. Es `tierra.jpg` teñida (mar turquesa, tierra verde); con poco brillo es de noche, con ciudades encendidas, y al subir amanece. Aurora y burbujas alrededor. Ajustes: `cap` (lo que asoma), `radius`.
+  - **Volumen** (`OsdMeadow.qml`, `shaders/osdland.frag`): pradera de lado a lado que se llena de vida. Cada cosa sale a partir de su nivel (`at`): flores y luciérnagas, lomas, árboles, mariposas, pájaros y palomas. Añadir un animal = otra línea en su `model`. Silenciado: la pradera se hunde y se apaga.
+  - El número va en una burbuja de cristal con un aro de nivel, que flota sobre la escena (`crest`). Todo sale de `level` y `rise`.
+  - Fotos pequeñas en `assets/osd/` para que salga al instante; las flores van ya teñidas (`flor-0` a `flor-7`) y las alas con `sourceClipRect`, para que se pinten en grupo: con un shader por flor gastaba ~10 puntos más.
+  - Mientras se ve suma ~22 puntos de CPU (brillo) y hasta ~44 (volumen alto, cambiando sin parar); escondido, nada.
+- `showOsd` en shell.qml lo saca con cualquier cambio, salvo con el ratón sobre ese icono de la barra. `LazyLoader`, deja pasar los clics, capa `quickshell-osd` (sin blur: sus luces son suaves y el blur marcaría un escalón). `stay` = tiempo en pantalla. En modo gaming sale solo la burbuja, sin animación, para no tapar el juego.
 - Teclas de brillo en Keybinds.lua (sección 6) con `brightnessctl`, mínimo 5 %.
 - Probar con teclas simuladas (códigos evdev: volumen 114/115, mute 113, brillo 224/225) y devolver los valores del usuario.
 
