@@ -4,7 +4,7 @@ Equipo     | revisar | ¿reiniciar, paquetes sobrantes, servicios caídos?
 Equipo     | apagar | apaga, salvo si pacman está a medias
 Equipo     | reiniciar | reinicia, con la misma protección
 Equipo     | btop | procesador, memoria y programas en vivo
-Equipo     | cava | la música en barras de agua (q para salir)
+Equipo     | cava | la música en una pecera (b barras, q salir)
 Equipo     | fede | la bienvenida otra vez
 Carpetas   | z trozo | salta a una carpeta que ya visitaste (zoxide)
 Carpetas   | d | por dónde has pasado; luego 1, 2, 3... vuelve
