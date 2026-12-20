@@ -219,6 +219,7 @@ PanelWindow {
             glyph: root.osdKind === "vol" ? root.volIcon : root.briIcon
             value: root.osdKind === "vol" ? root.volPct : root.briPct
             off: root.osdKind === "vol" && root.volMuted
+            warm: root.osdKind === "bri"
             from: root.osdFrom
             onFinished: Qt.callLater(() => { if (!osdLoader.item || !osdLoader.item.shown) osdLoader.active = false; })
         }

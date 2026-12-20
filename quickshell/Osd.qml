@@ -3,9 +3,11 @@ import Quickshell
 import Quickshell.Wayland
 
 // INDICADOR DE VOLUMEN Y BRILLO
-//   Una gota de cristal que nace de un punto y se va sola. Dentro, un TUBO DE AGUA VIVA (elegido
-//   por el usuario): el agua corre hasta el valor con oleaje y burbujas (shaders/osdwater.frag),
-//   se agita al cambiar, tiene marcas cada 25 % y el número flota sobre el nivel.
+//   Una cápsula de cristal que nace de un punto y se va sola. Dentro, la CIUDAD DE NOCHE con su
+//   pradera (pedido por el usuario: como el historial de avisos, en lugar del tubo de agua).
+//   Un planeta cruza el cielo hasta el nivel y a su paso se encienden la ciudad y un sendero en
+//   la hierba. Volumen = planeta turquesa; brillo = dorado, y el paisaje se aclara al subir.
+//   shaders/osdscene.frag pinta una vez lo quieto y shaders/osdview.frag lo junta y lo mueve.
 //   shell.qml lo crea cuando cambia un valor; escondido no existe y no gasta nada.
 //   Deja pasar los clics y no toma el teclado: nunca estorba a lo que usas.
 PanelWindow {
@@ -15,12 +17,12 @@ PanelWindow {
     property bool animate: true   // false en modo gaming: aparece sin animación
     property string glyph: ""
     property int value: 0         // 0-100
-    property int from: 0          // valor anterior: el gel sale de ahí y corre hasta el nuevo
-    property bool off: false      // silenciado: el gel se apaga
+    property int from: 0          // valor anterior: el planeta sale de ahí y viaja hasta el nuevo
+    property bool off: false      // silenciado: la ciudad se apaga
+    property bool warm: false     // brillo: planeta dorado
 
     readonly property int stay: 1400   // milisegundos en pantalla desde el último cambio
     readonly property string fontFam: "JetBrainsMono Nerd Font"
-    readonly property color neon: "#00f2fe"
     property bool shown: false
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -28,38 +30,29 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors.bottom: true
-    margins.bottom: 70
-    implicitWidth: 340
-    implicitHeight: 90
+    margins.bottom: 56
+    implicitWidth: 380
+    implicitHeight: 130
     color: "transparent"
     mask: Region { }   // región vacía = los clics pasan a lo de debajo
 
     // Cada cambio de valor vuelve a empezar la cuenta
     function revive() { shown = true; stayTimer.restart(); goneTimer.stop(); if (animate) sloshAnim.restart(); }
-    Component.onCompleted: { gel.level = Qt.binding(() => osd.value / 100); revive(); }
-    // Reloj del agua: solo corre mientras se ve (en modo gaming, quieta)
+    Component.onCompleted: { mark.level = Qt.binding(() => osd.value / 100); revive(); }
+    // Reloj de las luces: solo corre mientras se ve (en modo gaming, quietas)
     property real t: 0
     FrameAnimation { running: osd.animate && osd.visible; onTriggered: osd.t += frameTime }
-    // Cada cambio agita el agua, que se calma sola
+    // Cada cambio suelta una onda de luz desde el planeta
     property real slosh: 0
     NumberAnimation { id: sloshAnim; target: osd; property: "slosh"; from: 1; to: 0; duration: 1300; easing.type: Easing.OutQuad }
     Timer { id: stayTimer; interval: osd.stay; onTriggered: { osd.shown = false; goneTimer.start(); } }
     Timer { id: goneTimer; interval: osd.animate ? 200 : 1; onTriggered: osd.finished() }
 
-    component Halo: Rectangle {
-        property real spread: 2
-        anchors.fill: parent
-        anchors.margins: -spread
-        radius: parent.radius + spread
-        color: "transparent"
-        border.width: 1
-        border.color: "#5900f2fe"
-    }
-
     Rectangle {
         id: drop
         anchors.centerIn: parent
-        width: 280; height: 58; radius: 29
+        width: 320; height: 84; radius: 42
+        color: "#0a1420"           // solo se vería si fallara el dibujo
         scale: 0.01
         opacity: osd.shown ? 1 : 0
         Behavior on opacity { enabled: osd.animate; NumberAnimation { duration: 160 } }
@@ -69,100 +62,71 @@ PanelWindow {
             Transition { from: "on"; enabled: osd.animate; NumberAnimation { property: "scale"; duration: 180; easing.type: Easing.InOutCubic } }
         ]
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#9903101c" }
-            GradientStop { position: 0.6; color: "#9903101c" }
-            GradientStop { position: 1.0; color: "#99006a8c" }
+        // nivel (0..1): viaja hasta el valor nuevo con un muelle
+        Item {
+            id: mark
+            property real level: osd.from / 100
+            Behavior on level { enabled: osd.animate; Gotita { } }
         }
-        border { width: 1; color: "#bf00f2fe" }
-        Halo { spread: 1 }
-        Halo { spread: 3; border.color: "#1a00f2fe" }
-        Rectangle {   // reflejo, como en las cápsulas de la barra
-            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 22; rightMargin: 22; topMargin: 1 }
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00ffffff" }
-                GradientStop { position: 0.5; color: "#ccffffff" }
-                GradientStop { position: 1.0; color: "#00ffffff" }
-            }
+
+        // ---------- Lo quieto, pintado una vez (fotos pequeñas, para que salga al instante) ----------
+        component Still: ShaderEffect {
+            visible: false
+            property real part: 0
+            property real radius: 15
+            property size size: Qt.size(width, height)
+            property var city: cityPic
+            property var grass: grassPic
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/osdscene.frag.qsb")
+        }
+        component Baked: ShaderEffectSource {
+            live: false; visible: false
+            textureSize: Qt.size(sourceItem.width * 2, sourceItem.height * 2)
+        }
+        Image { id: cityPic; visible: false; source: "assets/osd/ciudad.jpg" }
+        Image { id: grassPic; visible: false; source: "assets/osd/pradera.jpg" }
+        Still { id: landArt; anchors.fill: parent }
+        Still { id: worldArt; part: 1; width: 70; height: 46 }
+        Baked { id: landTex; sourceItem: landArt }
+        Baked { id: worldTex; sourceItem: worldArt }
+
+        ShaderEffect {
+            anchors.fill: parent
+            property real time: osd.t
+            property real level: Math.max(0, Math.min(1, mark.level))
+            property real slosh: osd.slosh
+            property real off: osd.off ? 1 : 0
+            property real warm: osd.warm ? 1 : 0
+            property real x0: 62
+            property real x1: width - 88
+            property size size: Qt.size(width, height)
+            property size worldSize: Qt.size(worldArt.width, worldArt.height)
+            property var land: landTex
+            property var planet: worldTex
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/osdview.frag.qsb")
         }
 
         Text {
-            id: ico
             x: 20
-            width: 24
+            width: 26
+            horizontalAlignment: Text.AlignHCenter
             anchors.verticalCenter: parent.verticalCenter
             text: osd.glyph
-            color: osd.off ? "#806fb4c8" : osd.neon
+            color: osd.off ? "#8fa3ad" : (osd.warm ? "#ffe2a0" : "#c8fbff")
             style: Text.Outline
-            styleColor: "#4000f2fe"
-            font { pixelSize: 22; family: osd.fontFam }
+            styleColor: "#80001018"
+            font { pixelSize: 24; family: osd.fontFam }
         }
-
-        // Tubo de agua viva
-        Rectangle {
-            id: tube
-            x: 54
+        Text {
+            x: parent.width - 62
+            width: 50
+            horizontalAlignment: Text.AlignHCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: 3
-            width: 200; height: 20; radius: 10
-            color: "#a0000a12"
-            border { width: 1; color: "#6600f2fe" }
-            // nivel (0..1): corre hasta el valor nuevo con un muelle
-            Item {
-                id: gel
-                property real level: osd.from / 100
-                Behavior on level { enabled: osd.animate; Gotita { } }
-            }
-            ShaderEffect {
-                anchors { fill: parent; margins: 2 }
-                visible: osd.value > 0
-                property real time: osd.t
-                property real level: Math.max(0, Math.min(1, gel.level))
-                property real slosh: osd.slosh
-                property real off: osd.off ? 1 : 0
-                property size size: Qt.size(width, height)
-                fragmentShader: "file://" + Quickshell.shellPath("shaders/osdwater.frag.qsb")
-            }
-            // marcas cada 25 %
-            Repeater {
-                model: 3
-                Rectangle {
-                    required property int index
-                    x: 2 + (tube.width - 4) * (index + 1) / 4
-                    y: tube.height - 5
-                    width: 1; height: 3
-                    color: "#7093e8ff"
-                }
-            }
-        }
-        // El número flota sobre el nivel del agua
-        Rectangle {
-            id: valuePill
-            readonly property real lx: tube.x + 2 + (tube.width - 4) * Math.max(0, Math.min(1, gel.level))
-            width: valueText.implicitWidth + 14; height: 18; radius: 9
-            x: Math.max(tube.x - 4, Math.min(tube.x + tube.width - width + 4, lx - width / 2))
-            y: tube.y - height - 3 + (osd.animate ? -1.5 * Math.sin(osd.t * 3) : 0)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: osd.off ? "#8fa3ad" : "#9ff7ff" }
-                GradientStop { position: 1.0; color: osd.off ? "#56707c" : "#00b4d8" }
-            }
-            border { width: 1; color: osd.off ? "#b0c4cc" : "#e0ffffff" }
-            Text {
-                id: valueText
-                anchors.centerIn: parent
-                text: osd.off ? "Mute" : osd.value
-                color: "#03121c"
-                font { pixelSize: 11; bold: true; family: osd.fontFam }
-            }
-            // puntita hacia el agua
-            Rectangle {
-                width: 6; height: 6; rotation: 45
-                x: Math.max(4, Math.min(parent.width - 10, valuePill.lx - valuePill.x - 3))
-                y: parent.height - 4
-                color: osd.off ? "#56707c" : "#00b4d8"
-            }
+            text: osd.off ? "Mute" : osd.value
+            color: osd.off ? "#a9bac2" : "#ffffff"
+            style: Text.Outline
+            styleColor: "#80001018"
+            font { pixelSize: osd.off ? 15 : 23; weight: Font.ExtraBold; family: "Cantarell" }
         }
     }
 }
