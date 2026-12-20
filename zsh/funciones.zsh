@@ -109,6 +109,7 @@ fi
 # ---- Chuleta: lista de comandos por temas; el elegido queda escrito, sin ejecutarse ----
 _chuleta_txt=${${(%):-%x}:A:h}/chuleta.txt
 chuleta() {
+    setopt LOCAL_OPTIONS EXTENDED_GLOB
     local -a l; l=(${(f)"$(grep -v -E '^(#|$)' $_chuleta_txt)"})
     if (( $+commands[fzf] )); then
         local s; s=$(for x in $l; do local p=("${(@s:|:)x}"); printf '\e[36m%-11s\e[0m \e[1;92m%-34s\e[0m %s\n' ${${p[1]}%% #} "${${p[2]## #}%% #}" "${p[3]## #}"; done | fzf --ansi --query="$*" --header 'Enter: lo deja escrito para que lo edites') || return
