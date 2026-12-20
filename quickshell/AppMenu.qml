@@ -3,12 +3,13 @@ import Quickshell
 import Quickshell.Io
 
 // BUSCADOR DE APPS (Super + D). La burbuja está en BubbleMenu.qml.
-//   Salen primero las que más abres. El conteo se guarda en ~/.local/state/quickshell;
+//   Cada app es una burbuja (AppCluster.qml). Salen primero las que más abres. El conteo se guarda en ~/.local/state/quickshell;
 //   la primera vez se copia el que ya tenía rofi.
 BubbleMenu {
     id: apps
     promptIcon: 0xF003B
     emptyText: "Ninguna app se llama así"
+    customView: Component { AppCluster { menu: apps } }   // burbujas en vez de lista
 
     property var uses: ({})      // "firefox" -> veces abierta
     FileView {

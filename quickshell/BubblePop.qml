@@ -9,6 +9,7 @@ Item {
     property real p: 0
     property color tint: "#00f2fe"
     property int drops: 14
+    property bool circle: false   // true = lo que revienta es redondo (burbujas de apps)
     property int duration: 520
     signal done()
     function run() { anim.restart(); }
@@ -25,8 +26,8 @@ Item {
     // anillo que se abre desde el borde
     Rectangle {
         anchors.centerIn: parent
-        width: parent.width * (1.02 + 0.22 * pop.burst); height: parent.height * (1.05 + 0.6 * pop.burst)
-        radius: Math.min(width, height) / 2.4
+        width: parent.width * (1.02 + 0.22 * pop.burst); height: pop.circle ? width : parent.height * (1.05 + 0.6 * pop.burst)
+        radius: Math.min(width, height) / (pop.circle ? 2 : 2.4)
         color: "transparent"
         border.width: Math.max(1, 3 * (1 - pop.burst))
         border.color: Qt.alpha(pop.tint, 0.85 * (1 - pop.burst))
@@ -36,7 +37,7 @@ Item {
     Rectangle {
         anchors.centerIn: parent
         width: parent.width; height: parent.height
-        radius: 16
+        radius: pop.circle ? width / 2 : 16
         color: Qt.alpha("#ffffff", 0.35 * Math.max(0, 1 - pop.burst * 4))
         visible: pop.burst > 0
     }

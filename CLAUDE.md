@@ -68,6 +68,12 @@ Responde en español.
 - Pedido por el usuario: sube desde el borde de abajo como una burbuja a punto de despegarse, pero queda pegada por un cuello. No cambiarla por un deslizamiento ni un popin.
 - La forma está en `BubbleShape.qml`, compartida con las notificaciones; un cambio ahí afecta a las tres. Toda sale de `rise` (lo que ha subido): hasta `bodyH` es una cúpula; lo que sobra estira el cuello. Ajustes: `restGap` (largo del cuello), `neckHalf` (grosor), `belly` (panza) y `spring/damping` (rebote).
 - `AppMenu.qml` (Super+D, `quickshell:apps`): ordena por uso (`Quickshell.statePath("apps.json")`, copiado de rofi la primera vez). `ClipMenu.qml` (Super+Shift+V, `quickshell:clipboard`): cliphist; el texto va siempre como argumento, nunca dentro del comando.
+- **Racimo de burbujas** (`AppCluster.qml`, elegido por el usuario entre cuatro maquetas): sustituye a la lista solo en el buscador de apps (`customView` en BubbleMenu; la vista da `count`, `move`, `next`, `turn` y `choose`). El portapapeles sigue con lista.
+  - Cada app, una burbuja; más grande cuanto más se usa (`sizes`), la primera en el centro. `pack()` las coloca solas, pegadas y lo más cerca del centro. 15 por página (`perPage`); de la segunda en adelante, todas iguales (`flatSize`).
+  - Al escribir, las que no coinciden revientan (`BubblePop` con `circle`) y las demás se juntan. Al pasar de página solo se encogen (`turning`).
+  - Teclas: flechas (la más cercana hacia ese lado; en el borde pasa de página), Tab una a una, Re/Av Pág, rueda o touchpad, Enter o clic abre.
+  - Abierto suma ~18 puntos de CPU (flotan a 30 pasos por segundo; a 60, ~32); cerrado, nada. En modo gaming, quietas y sin estallido.
+  - `WheelHandler` ignora el touchpad si no se pone `acceptedDevices`.
 - En reposo no gasta nada extra. No usar `count` como `id` dentro de una lista: tapa el `count` del ListView.
 - Para probar el portapapeles, poner `cliphist` y `wl-copy` falsos en el PATH y no capturar el real.
 

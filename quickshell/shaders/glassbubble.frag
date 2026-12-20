@@ -24,8 +24,8 @@ void main() {
     if (body <= 0.0) { fragColor = vec4(0.0); return; }
     float ang = atan(q.y, q.x);
 
-    // película fina: colores de arcoíris en el borde, que se mueven
-    vec3 irid = 0.5 + 0.5 * cos(6.2832 * (ang / 6.2832 * 1.5 + d * 0.8 + time * 0.07 + seed + vec3(0.0, 0.33, 0.67)));
+    // película fina: colores de arcoíris en el borde, que se mueven. Vueltas enteras (2.0): con 1.5 se veía un corte a la izquierda
+    vec3 irid = 0.5 + 0.5 * cos(6.2832 * (ang / 6.2832 * 2.0 + d * 0.8 + time * 0.07 + seed + vec3(0.0, 0.33, 0.67)));
     float rim = smoothstep(0.55, 0.97, d);
     vec3 col = mix(vec3(0.5, 0.85, 1.0), irid, 0.55) * rim;
     float a = 0.08 + 0.7 * rim * rim;

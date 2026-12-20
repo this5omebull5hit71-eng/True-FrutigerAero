@@ -19,6 +19,9 @@ PanelWindow {
     property string emptyText: "Nada por aquí"
     property alias query: input.text
     property int startIndex: 0   // fila marcada al abrir
+    // Otra vista en lugar de la lista (AppCluster.qml). Debe tener count, move(), next(), turn() y choose()
+    property Component customView: null
+    readonly property var nav: custom.item ?? list
 
     readonly property string fontFam: "JetBrainsMono Nerd Font"
     readonly property color neon: "#00f2fe"
@@ -86,13 +89,22 @@ PanelWindow {
                     selectionColor: "#8000a0c0"
                     font { family: menu.fontFam; pixelSize: 14 }
                     onTextChanged: list.currentIndex = 0
+                    // En el racimo las flechas de lado eligen burbuja; en la lista mueven el cursor del texto
+                    Keys.onLeftPressed: (e) => { if (menu.customView) menu.nav.move(-1, 0); else e.accepted = false; }
+                    Keys.onRightPressed: (e) => { if (menu.customView) menu.nav.move(1, 0); else e.accepted = false; }
+                    Keys.onPressed: (e) => {
+                        if (e.key === Qt.Key_PageDown) menu.nav.turn(1);
+                        else if (e.key === Qt.Key_PageUp) menu.nav.turn(-1);
+                        else return;
+                        e.accepted = true;
+                    }
                     Keys.onEscapePressed: menu.close()
-                    Keys.onUpPressed: list.step(-1)
-                    Keys.onDownPressed: list.step(1)
-                    Keys.onTabPressed: list.step(1)
-                    Keys.onBacktabPressed: list.step(-1)
-                    Keys.onReturnPressed: list.choose(list.currentIndex)
-                    Keys.onEnterPressed: list.choose(list.currentIndex)
+                    Keys.onUpPressed: menu.nav.move(0, -1)
+                    Keys.onDownPressed: menu.nav.move(0, 1)
+                    Keys.onTabPressed: menu.nav.next(1)
+                    Keys.onBacktabPressed: menu.nav.next(-1)
+                    Keys.onReturnPressed: menu.nav.choose()
+                    Keys.onEnterPressed: menu.nav.choose()
                     Text {
                         visible: input.text === ""
                         text: menu.placeholder
@@ -103,7 +115,7 @@ PanelWindow {
                 Text {
                     id: totalText
                     anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                    text: list.count
+                    text: menu.nav.count
                     color: "#73ffffff"
                     font { family: menu.fontFam; pixelSize: 12 }
                 }
@@ -114,11 +126,13 @@ PanelWindow {
                 id: list
                 anchors { top: box.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom }
                 clip: true
+                visible: !menu.customView
                 boundsBehavior: Flickable.StopAtBounds
-                model: menu.items
+                model: menu.customView ? [] : menu.items
                 // Al cambiar la lista (buscar), vuelve a la primera
                 onModelChanged: currentIndex = input.text === "" ? Math.min(menu.startIndex, count - 1) : 0
                 highlightFollowsCurrentItem: false
+                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)   // la lista sigue a la marca
                 // La marca resbala de fila en fila con el muelle de las piezas pequeñas
                 highlight: Rectangle {
                     width: list.width; height: 44; radius: 14
@@ -130,7 +144,10 @@ PanelWindow {
                     Behavior on y { enabled: menu.animate && menu.shown; Gotita { epsilon: 0.1 } }
                 }
                 function step(n) { if (count > 0) currentIndex = (currentIndex + n + count) % count; }
-                function choose(i) { if (i >= 0 && i < count) menu.accepted(menu.items[i]); }
+                function next(n) { step(n); }
+                function move(dx, dy) { step(dy); }
+                function turn(n) { currentIndex = Math.max(0, Math.min(count - 1, currentIndex + n * 7)); }
+                function choose(i = currentIndex) { if (i >= 0 && i < count) menu.accepted(menu.items[i]); }
 
                 delegate: Item {
                     id: row
@@ -180,9 +197,14 @@ PanelWindow {
                     }
                 }
             }
+            Loader {
+                id: custom
+                anchors.fill: list
+                sourceComponent: menu.customView
+            }
             Text {
                 anchors.centerIn: list
-                visible: list.count === 0
+                visible: menu.nav.count === 0
                 text: menu.emptyText
                 color: "#8fd8e8"
                 font { family: menu.fontFam; pixelSize: 13 }
