@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -7,6 +6,8 @@ import Quickshell.Hyprland
 // PANEL GOTA: cuelga de una cápsula de la barra como una gota a punto de caer, pero se
 // queda pegada por un cuello. Es la hermana de BubbleMenu.qml (que sube desde abajo) y se
 // usa igual que AquariumPanel.qml: lo que pongas dentro es el contenido. La usa MediaPanel.
+// Es de cristal y está llena de agua (pedido por el usuario): la cápsula vierte un chorro por
+// el cuello. Lo pinta shaders/dropglass.frag.
 PanelWindow {
     id: win
 
@@ -17,6 +18,14 @@ PanelWindow {
     property real centerX: screen ? screen.width / 2 : 0   // centro de la cápsula de la que cuelga
     property int panelWidth: 390   // tamaño del contenido
     property int panelHeight: 148
+    property real flow: 0.2        // fuerza del chorro: 1 = sonando, casi 0 = en pausa
+    property real beat: 0          // nivel de la música: agita la superficie
+    property real t: animate ? 0 : 6   // reloj del agua, a 30 pasos por segundo
+    FrameAnimation {
+        property real late: 0
+        running: win.animate && win.shown
+        onTriggered: { late += frameTime; if (late > 0.03) { win.t += late; late = 0; } }
+    }
     default property alias content: body.data
 
     readonly property string fontFam: "JetBrainsMono Nerd Font"
@@ -111,74 +120,61 @@ PanelWindow {
 
         readonly property real foot: Math.min(mouth, neck + mix(10, 46, q))   // medio ancho de la boca
         readonly property real born: Math.min(1, fall / 14)
-        // La línea va justo sobre la de la cápsula; el relleno, medio píxel antes, la tapa
-        readonly property string path: outline(0.5)
-        readonly property string fillPath: outline(0)
-        function outline(y0) {
+        // Mitad izquierda del contorno, de arriba a abajo (la derecha es su espejo)
+        readonly property var half: {
             const L = cx - w / 2, h = botY - topY;
             // Al nacer, casi todo es curva (gotita redonda); luego se queda en la esquina normal
             const rb = Math.min(mix(w / 2, corner, Math.pow(grown, 1.5)), w / 2, h * 0.75);
             const rs = Math.min(mix(30, shoulder, q), h - rb);
-            const m = gap * 0.45, k = 0.448;
-            // Mitad izquierda de arriba a abajo; la derecha es su espejo (2·cx - x)
-            const pts = [
-                [cx - foot, y0], [cx - neck - (foot - neck) * 0.4, y0], [cx - neck, gap * 0.12], [cx - neck, m],   // boca
-                [cx - neck, mix(m, topY + 6, q)], [L, topY - 26 * q], [L, topY + rs],                                  // del cuello al hombro
-                [L, botY - rb], [L, botY - rb * k], [L + rb * k, botY], [L + rb, botY]                                 // esquina de abajo
-            ];
-            const f = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
-            const r = pts.map(p => [2 * cx - p[0], p[1]]);
-            return `M ${f(pts[0])} C ${f(pts[1])} ${f(pts[2])} ${f(pts[3])} C ${f(pts[4])} ${f(pts[5])} ${f(pts[6])} `
-                 + `L ${f(pts[7])} C ${f(pts[8])} ${f(pts[9])} ${f(pts[10])} `
-                 + `L ${f(r[10])} C ${f(r[9])} ${f(r[8])} ${f(r[7])} L ${f(r[6])} `
-                 + `C ${f(r[5])} ${f(r[4])} ${f(r[3])} C ${f(r[2])} ${f(r[1])} ${f(r[0])}`;
+            const m = gap * 0.45;
+            return { rb: rb, pts: [
+                [cx - foot, 0], [cx - neck - (foot - neck) * 0.4, 0], [cx - neck, gap * 0.12], [cx - neck, m],   // boca
+                [cx - neck, mix(m, topY + 6, q)], [L, topY - 26 * q], [L, topY + rs]                              // del cuello al hombro
+            ] };
         }
-
-        component Edge: ShapePath {
-            fillColor: "transparent"
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { path: drop.path }
-        }
-        Shape {
-            anchors.fill: parent
-            opacity: drop.born
-            layer.enabled: true
-            layer.effect: ShaderEffect {
-                property real foot: drop.foot
-                property real fade: Math.min(18, drop.foot - drop.neck)
-                property size size: Qt.size(width, height)
-                fragmentShader: "file://" + Quickshell.shellPath("shaders/mouth.frag.qsb")
+        ShaderEffect {
+            id: glassy
+            readonly property real under: 18                 // margen de abajo, para el resplandor
+            visible: drop.fall > 0.5
+            opacity: Math.min(1, drop.fall / 45)
+            width: parent.width
+            height: drop.botY + under
+            property size size: Qt.size(width, height)
+            property real time: win.t
+            property real halfW: drop.w / 2
+            property real top_: under
+            property real rt: drop.half.rb
+            property real wet: body.opacity
+            property real bodyY: drop.topY
+            property real surf: drop.mix(-6, drop.topY + 13, drop.q)
+            property real neck: drop.neck
+            property real foot: drop.foot
+            property real flow: win.flow
+            Behavior on flow { enabled: win.animate; NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+            property real beat: win.beat
+            Behavior on beat { enabled: win.animate; NumberAnimation { duration: 110 } }
+            property vector4d mouthCol: Qt.vector4d(win.water.r, win.water.g, win.water.b, win.water.a)
+            // 24 puntos del hombro a la boca, medidos desde el centro y desde abajo
+            readonly property var dots: {
+                const h = drop.half.pts, out = [];
+                const at = (a, b, c, d, t) => [0, 1].map(i => {
+                    const u = 1 - t;
+                    return u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i];
+                });
+                for (let i = 0; i <= 17; i++) out.push(at(h[6], h[5], h[4], h[3], Math.pow(i / 17, 1.25)));
+                for (let i = 1; i <= 6; i++) out.push(at(h[3], h[2], h[1], h[0], i / 6));
+                return out.map(p => [drop.cx - p[0], height - p[1]]);
             }
-            preferredRendererType: Shape.CurveRenderer   // bordes suaves sin gastar en antialias
-            // Cristal: cian en la boca, que es donde está "el agua", y oscuro en el cuerpo
-            ShapePath {
-                strokeWidth: -1
-                fillGradient: LinearGradient {
-                    x1: 0; x2: 0; y1: 0; y2: drop.botY
-                    GradientStop { position: 0.0;  color: win.water }
-                    GradientStop { position: 0.2;  color: "#bd03394d" }
-                    GradientStop { position: 0.5;  color: "#a603101c" }
-                    GradientStop { position: 0.75; color: "#a603101c" }
-                    GradientStop { position: 1.0;  color: "#b3003a4d" }
-                }
-                PathSvg { path: drop.fillPath }
+            function pack(k) {      // cada columna de la matriz lleva dos puntos
+                const d = dots.slice(k, k + 8), m = [];
+                for (let row = 0; row < 4; row++)
+                    for (let col = 0; col < 4; col++) m.push(d[col * 2 + (row >> 1)][row & 1]);
+                return Qt.matrix4x4(...m);
             }
-            // Halo (dos trazos anchos y tenues) y borde neón
-            Edge { strokeWidth: 7; strokeColor: "#1400f2fe" }
-            Edge { strokeWidth: 3; strokeColor: "#4000f2fe" }
-            Edge { strokeWidth: 1.2; strokeColor: "#d900f2fe" }
-            // Brillo de burbuja en el hombro izquierdo
-            ShapePath {
-                fillColor: "transparent"
-                strokeWidth: 2.5
-                strokeColor: Qt.rgba(1, 1, 1, 0.5 * drop.q)
-                capStyle: ShapePath.RoundCap
-                startX: drop.cx - drop.w / 2 + 8; startY: drop.topY + 62
-                PathQuad {
-                    x: drop.cx - drop.w / 2 + 38; y: drop.topY + 19
-                    controlX: drop.cx - drop.w / 2 + 10; controlY: drop.topY + 32
-                }
-            }
+            property matrix4x4 pa: pack(0)
+            property matrix4x4 pb: pack(8)
+            property matrix4x4 pc: pack(16)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/dropglass.frag.qsb")
         }
 
         // La línea de la cápsula sigue un poco por encima de la boca y se apaga hacia el

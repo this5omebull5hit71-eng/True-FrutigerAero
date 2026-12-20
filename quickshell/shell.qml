@@ -474,6 +474,7 @@ PanelWindow {
         id: mediaLoader
         MediaPanel {
             player: root.player
+            beat: cavaRow.level
             barWindow: root
             animate: root.ambientMotion
             onFinished: Qt.callLater(() => mediaLoader.active = false)

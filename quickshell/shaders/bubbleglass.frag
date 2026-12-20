@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // CRISTAL DEL BUSCADOR DE APPS (BubbleShape.qml con glass: true): la burbuja grande, hecha
 // del mismo cristal que las de las apps. Borde grueso con arcoíris, reflejos y, dentro, agua
 // de noche con rayos de luz, cáusticas y burbujitas que suben desde el cuello.
@@ -20,39 +21,8 @@ layout(std140, binding = 0) uniform buf {
     mat4 pc;
 };
 
-vec2 pt(int i) {
-    mat4 m = i < 8 ? pa : (i < 16 ? pb : pc);
-    int k = i - (i / 8) * 8;
-    vec4 c = m[k / 2];
-    return (k - (k / 2) * 2) == 0 ? c.xy : c.zw;
-}
-float seg(vec2 p, vec2 a, vec2 b) {
-    vec2 d = b - a, q = p - a;
-    return length(q - d * clamp(dot(q, d) / max(dot(d, d), 1e-4), 0.0, 1.0));
-}
+#include "silhouette.glsl"
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
-
-// Distancia al borde: positiva dentro, negativa fuera
-float edge(vec2 p) {
-    vec2 a = pt(0);
-    float d = 1e5;
-    bool inside = false;
-    if (p.y < a.y) {   // cuerpo: lados rectos y esquinas redondas
-        vec2 q = vec2(p.x - (halfW - rt), (top_ + rt) - p.y);
-        float box = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - rt;
-        inside = box < 0.0;
-        d = abs(box);
-    } else {
-        d = seg(p, vec2(halfW, top_ + rt), a);
-    }
-    for (int i = 1; i < 24; i++) {
-        vec2 b = pt(i);
-        d = min(d, seg(p, a, b));
-        if (p.y >= a.y && p.y < b.y && p.x < mix(a.x, b.x, (p.y - a.y) / (b.y - a.y))) inside = true;
-        a = b;
-    }
-    return inside ? d : -d;
-}
 
 void main() {
     vec2 uv = qt_TexCoord0 * size;
