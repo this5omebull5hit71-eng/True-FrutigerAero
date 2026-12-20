@@ -77,7 +77,7 @@ class Barras:
 rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 class Pecera:
     QUIETO, FPS = .15, 20               # en silencio, los peces siguen nadando (cada 0,15 s); dibujos por segundo
-    CALMA, SALTO = .60, .34             # alto del agua en reposo y cuánto puede subir (partes de la ventana)
+    CALMA, SALTO = .43, .20             # alto del agua en reposo y cuánto puede subir (partes de la ventana)
     HONDO, CLARO, CRESTA = (3, 30, 52), (10, 122, 160), (176, 246, 255)
     NADAN = [("payaso-cian", 7, .30), ("rayas-rosa", -5.5, .12), ("amarillo-rosa", 6, .62), ("payaso-lima", -8, .55), ("rayas-lima", 5, .86), ("amarillo-cian", -6.5, .78)]
     def __init__(s):
@@ -86,7 +86,7 @@ class Pecera:
         s.base = H * s.CALMA; s.techo = int(H - s.base)        # primera fila que siempre es agua
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "peces.json")) as f: arte = json.load(f)
         mezcla = lambda k: tuple(round(a + (b - a) * k) for a, b in zip(s.HONDO, s.CLARO))
-        s.agua = [mezcla(max(0, min(1, 1 - y / H)) ** 1.5 * 1.15) for y in range(H)]
+        s.agua = [mezcla(min(1, (H - y) / (H * (s.CALMA + s.SALTO))) ** 1.4) for y in range(H)]
         # fondo quieto: arrecife en las dos esquinas y arena
         s.suelo = {}; ar = arte.pop("arrecife")[:-3]; ah, aw = len(ar), len(ar[0]); arena = [f for f in ar[-1] if f] or ["c8b48a"]
         if H >= 16:
@@ -96,10 +96,11 @@ class Pecera:
                     c = ar[y][m] if m is not None and 0 <= m < aw else (arena[x % len(arena)] if y >= ah - 3 else None)
                     if c: s.suelo[(x, 2 * H - ah + y)] = rgb(c)
         s.peces = []
-        for k, (n, v, h) in enumerate(s.NADAN[:max(1, min(6, W // 24))]):
+        cuantos = max(1, min(6, W // 24))
+        for k, (n, v, h) in enumerate(s.NADAN[:cuantos]):
             a = [[rgb(c) if c else None for c in f] for f in arte[n]]
             if v < 0: a = [f[::-1] for f in a]
-            s.peces.append(dict(a=a, w=len(a[0]), h=len(a), v=v, hondo=h, x=random.uniform(0, W), f=k * 1.7))
+            s.peces.append(dict(a=a, w=len(a[0]), h=len(a), v=v, hondo=h, x=((k * 5 % 6 if cuantos == 6 else k) + random.random() * .4) * W / cuantos - 6, f=k * 1.7))
         s.burb = [[random.random() * W, random.random(), random.uniform(2.5, 6), random.choice("°°o·")] for _ in range(max(4, W // 11))]
         s.gotas = []; s.alt = [0.0] * W; s.graves = s.golpe = 0; s.t = None
         s.pant = {}; s.vieja = [H] * W; s.encima = set(); s.v = [0] * s.n
