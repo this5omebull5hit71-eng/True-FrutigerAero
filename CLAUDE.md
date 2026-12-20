@@ -282,6 +282,12 @@ Responde en español.
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
 ## Pendientes conocidos
+- **Lo que falta** (propuesto al usuario el 20/12/26, en este orden; la IA de la barra va aparte):
+  1. Pantalla de inicio de sesión (SDDM): sigue con `qylock-win7`, de terceros. Hacerla hermana del bloqueo, con maquetas antes.
+  2. Instalador y README: no hay; los enlaces, paquetes y ajustes están repartidos por este archivo.
+  3. Luz nocturna, grabar pantalla con el estilo de las capturas y, al final, GRUB.
+  - Sueltos: las carpetas se abren con VSCodium en vez de Dolphin (`xdg-mime query default inode/directory`); 18 GB de paquetes en caché; el repo de GitHub sigue público y el usuario lo quería privado.
+  - Sin probar con lo real: Bluetooth con un aparato conectado, la bandeja con Steam y Discord, el pez de las descargas con `sudo` y `yay`.
 - Medidas en reposo (workspace vacío, sin música, % de un núcleo): antes, barra 17,6 + Hyprland 21,8 + fondo ~16 y GPU ocupada 62 %; con el número a pasos y el fondo a 24 fps, barra 1,9 + Hyprland 20 + fondo ~13 y GPU 51 %. Quitando efectos de uno en uno, con una ventana quieta (total ~38 % de CPU, GPU 60 %): fondo animado ~19 puntos de CPU y ~50 de GPU; borde que gira ~17 y ~10; blur ~4 y ~14; glow casi nada. Sin fondo ni borde en movimiento: ~2 % y ~2 %. Dejar el ratón quieto sobre un icono de la barra suma ~18 (su gesto va en bucle): al medir, apartar el puntero. La GPU se mide con `rc6_residency_ms` en `/sys/class/drm/card1/gt/gt0/` (no hay `intel_gpu_top`).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
