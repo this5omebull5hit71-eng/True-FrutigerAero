@@ -61,7 +61,7 @@ ForegroundPositive=128,255,128
 ForegroundVisited=255,102,102
 
 [Colors:View]
-BackgroundAlternate=9,29,44
+BackgroundAlternate=10,50,100,70
 BackgroundNormal=5,19,32
 DecorationFocus=0,242,254
 DecorationHover=0,242,254
