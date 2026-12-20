@@ -13,7 +13,7 @@ PanelWindow {
     signal finished()
 
     // AJUSTES
-    property real part: 0.46     // cuánto de la pantalla pueden subir
+    property real part: 0.28     // cuánto de la pantalla pueden subir (0.46 le pareció mucho)
     property real strength: 0.95 // opacidad
 
     WlrLayershell.layer: WlrLayer.Bottom          // encima del fondo, debajo de las ventanas
