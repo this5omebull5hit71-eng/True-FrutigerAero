@@ -22,7 +22,7 @@ Responde en español.
   - waywallen arranca con `--no-ui` (Startup.lua): pone el fondo sin abrir su ventana. El usuario no quiere que la app se abra sola; para elegir otro fondo, abrirla a mano.
   - Es un flatpak: su config real es `~/.var/app/org.waywallen.waywallen/config/waywallen/config.toml` (no la de `~/.config/waywallen`), fuera del repo. Escenas: `[plugin.wescene-renderer]`, `fps = "24"` (antes 30). Se aplica con `flatpak kill org.waywallen.waywallen` y volver a lanzarlo. Dibujarlo a la medida de la pantalla (768p en vez de 1080p) no ahorró nada medible.
 - `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
-- `zsh/.zshrc`
+- `zsh/`, `starship/`, `kitty/` → la terminal (sección "Terminal").
 
 ## Enlaces simbólicos
 - `~/.config/hypr` → `~/True-Frutiger-Glass/hypr` (editar en el repo = editar la config real).
@@ -96,6 +96,15 @@ Responde en español.
 - **Iconos propios** (`icons/crear.py` → tema `TrueFrutiger`): carpetas de archivo de cristal con neón, hojas con banda de color por tipo, cajas, portarretratos, discos, papelera. Lo que falta sale de breeze-dark. Enlace: `~/.local/share/icons/TrueFrutiger` → `icons/TrueFrutiger`. El tema se elige en dos sitios: `qt/kdeglobals` (`[Icons]`, el que usa Dolphin) y `qt/qt6ct.conf`. En pequeño (panel lateral) se usan los trazos de Breeze.
 - Probar Dolphin sin tocar lo del usuario: `XDG_STATE_HOME` aparte y una carpeta de prueba. Ojo: el modo de vista (iconos/lista) se guarda aun así en un atributo de `~/.local/share/dolphin/view_properties/global`; si se cambia, devolverlo.
 - No sumar `opacity` de Hyprland: la transparencia ya la pone el tema. Probar: `kvantumpreview`. Los cambios se ven al reabrir la app.
+
+## Terminal: kitty, zsh y starship
+- Elegido por el usuario entre tres maquetas: cápsulas de cristal + bienvenida, con **Fede en píxeles** (el de los avisos) en lugar de una imagen.
+- Enlaces: `~/.zshrc` → `zsh/.zshrc`, `~/.config/kitty/kitty.conf` → `kitty/kitty.conf`. Starship no necesita enlace: `.zshrc` pone `STARSHIP_CONFIG`.
+- `zsh/bienvenida.zsh`: función `fede` (se puede llamar a mano). Sale al abrir kitty si hay sitio (68 columnas, 20 líneas); no en una terminal dentro de otra ni por SSH. Lee `/proc` y `/sys`, sin fastfetch. No ensancharla: si pasa de ~68 columnas, al partir la pantalla kitty dobla las líneas y Fede sale a rodajas.
+- `zsh/crear-fede.py` dibuja a Fede en 28x26 y escribe `fede.ans` (medios bloques: dos píxeles por letra). Cada píxel mide 9x10, por eso `ALTO`.
+- `starship/starship.toml`: una pastilla por dato, con el lado del icono más claro. Ámbar = cambios sin guardar; flecha roja = el comando falló. Los bordes redondos son U+E0B6 y U+E0B4: al editar, comprobar que no se pierden.
+- `kitty.conf`: `transparent_background_colors #000000@0.55` mantiene el cristal en btop, que pinta su fondo de negro. `cursor_trail` = estela del cursor.
+- Abrir zsh: 24 ms antes, 47 ms ahora con Fede. Probar sin tocar el historial del usuario: `ZDOTDIR` con un `.zshrc` que cargue el del repo y cambie `HISTFILE`.
 
 ## Cursor y apps GTK (cursor/, gtk/, hypr/ENVs.lua, hypr/Startup.lua)
 - Cursor: **Gota de cristal** (`TrueFrutiger-Gota`, 32 px), dibujo propio elegido por el usuario (probó Chrome Glass Remastered, plateado, y no le gustó). Todo sale de `cursor/crear.py`: dibuja 25 formas y las instala en `~/.local/share/icons/` como hyprcursor (Hyprland) y Xcursor (apps). Tarda ~25 s; en una instalación nueva hay que ejecutarlo una vez. Ver cambios: `python3 cursor/crear.py` y `hyprctl setcursor TrueFrutiger-Gota 32`.

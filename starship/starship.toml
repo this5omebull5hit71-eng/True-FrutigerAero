@@ -1,0 +1,80 @@
+# PROMPT DE CÁPSULAS DE CRISTAL (elegido por el usuario): cada dato en su pastilla, como en la
+# barra. El lado del icono va más claro: hace de brillo. Azul = carpeta, verde = rama de git,
+# ámbar = cambios sin guardar (solo si los hay), oscuras = lo que tardó (desde 2 s) y la hora.
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = true
+command_timeout = 400
+format = "$username$hostname$directory$git_branch$git_state$git_status$python$fill$cmd_duration$time$line_break$character"
+palette = "aero"
+
+[palettes.aero]
+cian = "#5df0ff"
+azul1 = "#1fb0e6"
+azul2 = "#0a5585"
+verde1 = "#8fd92e"
+verde2 = "#2f6f14"
+ambar1 = "#ffb84a"
+ambar2 = "#8a4f08"
+rojo = "#ff6b80"
+noche1 = "#14566c"
+noche2 = "#0a2c3c"
+tinta = "#021019"
+claro = "#f0fcff"
+suave = "#a9dbe6"
+
+[fill]
+symbol = " "
+
+[directory]
+format = "[](fg:azul1)[$read_only]($read_only_style)[󰉋 ](fg:tinta bg:azul1)[ $path ](bold fg:claro bg:azul2)[](fg:azul2) "
+read_only = "󰌾"
+read_only_style = "fg:tinta bg:azul1"
+truncation_length = 4
+truncation_symbol = "…/"
+truncate_to_repo = false
+
+[git_branch]
+format = "[](fg:verde1)[ ](fg:tinta bg:verde1)[ $branch ](bold fg:claro bg:verde2)[](fg:verde2) "
+truncation_length = 24
+
+[git_state]
+format = "[](fg:rojo)[$state $progress_current/$progress_total](bold fg:tinta bg:rojo)[](fg:rojo) "
+
+[git_status]
+format = "([](fg:ambar1)[󰏫 ](fg:tinta bg:ambar1)[ $all_status$ahead_behind](bold fg:claro bg:ambar2)[](fg:ambar2) )"
+modified = "●$count "
+staged = "+$count "
+untracked = "?$count "
+deleted = "✕$count "
+renamed = "»$count "
+conflicted = "!$count "
+stashed = ""
+ahead = "⇡$count "
+behind = "⇣$count "
+diverged = "⇡$ahead_count⇣$behind_count "
+
+[python]
+format = "([](fg:noche1)[ ](fg:cian bg:noche1)[ $virtualenv ](fg:suave bg:noche2)[](fg:noche2) )"
+detect_extensions = []
+detect_files = []
+detect_folders = []
+
+[cmd_duration]
+min_time = 2000
+format = "[](fg:noche1)[󱎫 ](fg:cian bg:noche1)[ $duration ](fg:suave bg:noche2)[](fg:noche2) "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+format = "[](fg:noche1)[󰥔 ](fg:cian bg:noche1)[ $time ](fg:suave bg:noche2)[](fg:noche2)"
+
+[username]
+format = "[](fg:ambar1)[$user](bold fg:tinta bg:ambar1)[](fg:ambar1) "
+
+[hostname]
+format = "[](fg:noche1)[󰣀 ](fg:cian bg:noche1)[ $hostname ](fg:suave bg:noche2)[](fg:noche2) "
+
+[character]
+success_symbol = "[❯](bold cian)"
+error_symbol = "[❯](bold rojo)"
+vimcmd_symbol = "[❮](bold verde1)"
