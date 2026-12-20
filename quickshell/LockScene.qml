@@ -77,6 +77,7 @@ Item {
         property size size: Qt.size(width, height)
         property real vfrac: height / scene.height
         property real maxH: 330 * scene.sy
+        property real neon: 0
         property real phase: v ? v.phase : 1
         property vector4d a0: v ? v.a0 : Qt.vector4d(0, 0, 0, 0)
         property vector4d a1: v ? v.a1 : Qt.vector4d(0, 0, 0, 0)

@@ -12,6 +12,7 @@ layout(std140, binding = 0) uniform buf {
     float vfrac;      // alto del dibujo / alto de la pantalla (para leer la máscara)
     float maxH;       // px: alto máximo de una barra
     float phase;
+    float neon;       // 0 = bloqueo (cristal claro); 1 = escritorio: cian, con borde de luz
     vec4 a0;
     vec4 a1;
     vec4 a2;
@@ -54,6 +55,15 @@ void main() {
     col += vec3(1.0) * smoothstep(0.35, 0.0, abs(across - 0.45)) * 0.18;     // reflejo vertical
     float a = body * mix(0.22, 0.62, t);
     float glow = 0.55 * exp(-max(d, 0.0) * 0.09) * (1.0 - body) * step(0.0, p.y);
+    if (neon > 0.5) {
+        // cuerpo oscuro y azulado (para que se lea sobre el agua clara) y contorno encendido
+        vec3 in1 = mix(vec3(0.0, 0.20, 0.36), vec3(0.0, 0.62, 0.82), t * t);
+        col = in1 + vec3(0.35, 0.75, 0.85) * smoothstep(0.35, 0.0, abs(across + 0.0 - 0.5)) * 0.22 * step(x, 0.0);
+        float rim = smoothstep(2.4, 0.6, abs(d + 1.2)) * mix(0.35, 1.0, t);
+        col = mix(col, vec3(0.55, 1.0, 1.0), rim);
+        a = body * max(mix(0.42, 0.62, t), rim * 0.95);
+        glow = 0.6 * exp(-max(d, 0.0) * 0.16) * (1.0 - body) * step(0.0, p.y);
+    }
     float fade = smoothstep(0.0, 90.0, p.y + 40.0);
     vec3 outC = col * a + vec3(0.15, 0.75, 1.0) * glow * mix(0.25, 0.6, t);
     float outA = a + glow * 0.3;

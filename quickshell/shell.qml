@@ -520,6 +520,28 @@ PanelWindow {
     }
 
     // ========================================================
+    // CAVA EN EL ESCRITORIO (DesktopCava.qml): con música y el escritorio a la vista, es decir,
+    // sin ventanas en el workspace o solo flotantes. Tapado no se vería y gastaría igual.
+    // ========================================================
+    readonly property var deskWins: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.toplevels.values : []
+    onDeskWinsChanged: Hyprland.refreshToplevels()      // para saber cuáles flotan
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) { if (e.name === "changefloatingmode") Hyprland.refreshToplevels(); }
+    }
+    readonly property bool deskCava: ambientMotion && playingNow !== null && !lockLoader.active
+        && deskWins.every(t => t.lastIpcObject && t.lastIpcObject.floating === true)
+    onDeskCavaChanged: if (deskCava) deskCavaLoader.active = true
+    LazyLoader {
+        id: deskCavaLoader
+        DesktopCava {
+            vis: cavaRow
+            on: root.deskCava
+            onFinished: Qt.callLater(() => { if (!root.deskCava) deskCavaLoader.active = false; })
+        }
+    }
+
+    // ========================================================
     // BANDEJA DE APPS (TrayCluster.qml): las que siguen abiertas sin ventana. Las que se declaran
     // ocultas ("Passive") no salen, ni la de blueman (solo existe con su ventana abierta), ni la
     // de waywallen (es el fondo animado: estaría siempre).
