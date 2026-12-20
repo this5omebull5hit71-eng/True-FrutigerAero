@@ -62,6 +62,7 @@ source $_zsh_dir/bienvenida.zsh
 if (( $+commands[starship] )); then
     export STARSHIP_CONFIG=${_zsh_dir:h}/starship/starship.toml
     eval "$(starship init zsh)"
+    source $_zsh_dir/capsulas.zsh; _caps_activar      # cristal debajo de cada pastilla (kitty)
 else
     PROMPT='%F{cyan}%~%f ❯ '
 fi
