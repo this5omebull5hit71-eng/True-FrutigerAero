@@ -9,6 +9,7 @@ BubbleMenu {
     id: apps
     promptIcon: 0xF003B
     emptyText: "Ninguna app se llama así"
+    glass: true           // el contenedor, del mismo cristal que las burbujas
     customView: Component { AppCluster { menu: apps } }   // burbujas en vez de lista
 
     property var uses: ({})      // "firefox" -> veces abierta

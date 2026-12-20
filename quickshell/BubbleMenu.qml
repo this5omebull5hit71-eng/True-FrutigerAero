@@ -21,6 +21,7 @@ PanelWindow {
     property int startIndex: 0   // fila marcada al abrir
     // Otra vista en lugar de la lista (AppCluster.qml). Debe tener count, move(), next(), turn() y choose()
     property Component customView: null
+    property bool glass: false   // cristal irisado (ver BubbleShape.qml)
     readonly property var nav: custom.item ?? list
 
     readonly property string fontFam: "JetBrainsMono Nerd Font"
@@ -52,6 +53,10 @@ PanelWindow {
         open: menu.shown
         closing: closeTimer.running
         animate: menu.animate
+        glass: menu.glass
+        corner: menu.glass ? 96 : 58   // el cristal, más redondo
+        belly: menu.glass ? 100 : 74
+        time: menu.nav.t ?? 0
 
         // ====================================================
         // CONTENIDO: viaja con la parte de arriba y aparece cuando ya cabe
@@ -69,10 +74,28 @@ PanelWindow {
             // --- Búsqueda ---
             Rectangle {
                 id: box
-                width: parent.width; height: 42; radius: 21
+                width: parent.width - (menu.glass ? 76 : 0); height: 42; radius: 21
+                anchors.horizontalCenter: parent.horizontalCenter
                 color: "#73000a12"
                 border.width: 1
-                border.color: "#bf00f2fe"
+                border.color: menu.glass ? "#8c7fe9f8" : "#bf00f2fe"
+                // Con el cristal irisado, la caja es una pastilla de vidrio: hundida, con brillo y luz abajo
+                gradient: menu.glass ? pill : null
+                Gradient {
+                    id: pill
+                    GradientStop { position: 0.0; color: "#b3000810" }
+                    GradientStop { position: 0.6; color: "#80032a3a" }
+                    GradientStop { position: 1.0; color: "#8c0a7a94" }
+                }
+                Rectangle {
+                    visible: menu.glass
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 7; rightMargin: 7; topMargin: 3 }
+                    height: 20; radius: 10
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#38dffaff" }
+                        GradientStop { position: 0.85; color: "#00ffffff" }
+                    }
+                }
                 Text {
                     id: prompt
                     anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
