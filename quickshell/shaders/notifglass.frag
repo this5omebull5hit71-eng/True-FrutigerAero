@@ -30,11 +30,11 @@ void main() {
     // el canto del cristal dobla un poco lo que hay detrás
     float bend = exp(-max(d, 0.0) / 7.0);
     vec2 dir = normalize(vec2(p.x - box.x * 0.5, box.y * 0.5 - p.y) + 1e-4);
-    vec3 col = texture(scene, vec2(0.0, 1.0) + vec2(1.0, -1.0) * (P - dir * bend * 12.0) / sceneSize).rgb;
+    vec4 land = texture(scene, vec2(0.0, 1.0) + vec2(1.0, -1.0) * (P - dir * bend * 12.0) / sceneSize);
+    vec3 col = land.rgb;
 
     // titilan los puntos de luz: ventanas (cálidas, despacio) y estrellas (más vivas)
-    float light = smoothstep(0.30, 0.62, max(col.r, col.b)) * step(64.0, P.y)
-                * step(30.0, length(P - vec2(352.0, 262.0)));      // la luna no parpadea (MOON en notifscene.frag)
+    float light = smoothstep(0.30, 0.62, max(col.r, col.b)) * smoothstep(0.75, 0.95, land.a);
     vec2 cell = floor(P / vec2(6.0, 5.0));
     float pulse = sin(time * (0.5 + 2.2 * hash(cell)) + 6.28 * hash(cell + 4.0));
     col *= 1.0 + light * step(0.55, hash(cell + 9.0)) * pulse * 0.42;

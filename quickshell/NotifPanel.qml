@@ -133,7 +133,7 @@ PanelWindow {
             x: bubble.cx - width / 2
             y: bubble.topY + 20
             width: bubble.bodyW - 46
-            height: bubble.bodyH - 20 - (list.count === 0 ? 236 : 108)   // abajo queda el paisaje a la vista
+            height: bubble.bodyH - 20 - (list.count === 0 ? 246 : 108)   // abajo queda el paisaje a la vista
             opacity: bubble.reveal
             visible: opacity > 0
             focus: true
@@ -242,12 +242,14 @@ PanelWindow {
                 displaced: Transition { enabled: panel.animate; Gota { property: "y"; epsilon: 0.1 } }
             }
 
+            // A la izquierda, bajo Fede: a la derecha está el planeta
             Column {
-                anchors.centerIn: list
+                x: 12
+                anchors.verticalCenter: list.verticalCenter
                 visible: list.count === 0
                 spacing: 8
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Fede dice:"; color: "#ffffff"; font.family: "Cantarell"; font.pixelSize: 15 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "nada nuevo por aquí"; color: "#cfe9c4"; font.family: "Cantarell"; font.pixelSize: 13 }
+                Text { text: "Fede dice:"; color: "#ffffff"; font.family: "Cantarell"; font.pixelSize: 15 }
+                Text { text: "nada nuevo por aquí"; color: "#cfe9c4"; font.family: "Cantarell"; font.pixelSize: 13 }
             }
         }
     }

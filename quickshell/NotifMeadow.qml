@@ -3,7 +3,7 @@ import Quickshell
 
 // PRADERA DEL HISTORIAL DE AVISOS (pedida por el usuario: menos agua y más pradera y ciudad).
 //   La gota de la campana riega el suelo y de ahí brota una cúpula de cristal con la ciudad
-//   de noche y las lomas dentro, clavada en una loma con margaritas. Fotos reales, las
+//   de noche, las lomas y un planeta con anillos dentro, clavada en una loma con margaritas. Fotos reales, las
 //   mismas del bloqueo y de la pradera de apagar. El contenido (Fede, avisos) lo pone
 //   NotifPanel.qml encima. Todo sale de `rise`: lo que ha subido la cúpula.
 Item {
@@ -45,7 +45,6 @@ Item {
     component Photo: Image { asynchronous: true; visible: false; onStatusChanged: if (status === Image.Ready) bake.scheduleUpdate() }
     Photo { id: cityPic; source: "assets/bloqueo/ciudad.jpg"; sourceSize.width: 1200 }
     Photo { id: grassPic; source: "assets/pradera/pradera.jpg"; sourceSize.width: 1800 }
-    Photo { id: moonPic; source: "assets/pradera/luna.jpg"; sourceSize.width: 256 }
     ShaderEffect {
         id: still
         visible: false
@@ -54,7 +53,6 @@ Item {
         property size size: Qt.size(width, height)
         property var city: cityPic
         property var grass: grassPic
-        property var moon: moonPic
         fragmentShader: "file://" + Quickshell.shellPath("shaders/notifscene.frag.qsb")
     }
     ShaderEffectSource {
@@ -95,7 +93,6 @@ Item {
             property size size: Qt.size(width, height)
             property var city: cityPic
             property var grass: grassPic
-            property var moon: moonPic
             fragmentShader: "file://" + Quickshell.shellPath("shaders/notifscene.frag.qsb")
         }
         Repeater {
