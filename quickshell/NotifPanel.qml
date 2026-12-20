@@ -4,7 +4,8 @@ import Quickshell.Wayland
 
 // HISTORIAL DE AVISOS (clic en la campana de la barra)
 //   La campana suelta una gota (FallingDrop.qml), cae hasta el fondo del escritorio y del
-//   golpe sube la burbuja (BubbleShape.qml, la misma de las apps) con los avisos.
+//   golpe brota la pradera (NotifMeadow.qml): una cúpula de cristal con la ciudad de noche
+//   y, encima, los avisos.
 PanelWindow {
     id: panel
 
@@ -81,9 +82,9 @@ PanelWindow {
         property bool on: false
         signal clicked()
         width: row.width + 20; height: 26; radius: 13
-        color: on ? "#b300a0c0" : (area.containsMouse ? "#4000f2fe" : "#1a00f2fe")
+        color: on ? "#cc3f8f3a" : (area.containsMouse ? "#b3284a3a" : "#8c0b1a20")
         border.width: 1
-        border.color: on ? "#ffffff" : (area.containsMouse ? "#bf00f2fe" : "#4000f2fe")
+        border.color: on ? "#d8ffc0" : (area.containsMouse ? "#bfd8ffc0" : "#59dcefe6")
         scale: area.pressed ? 0.9 : 1
         Behavior on scale { enabled: panel.animate; Gotita {} }
         Row {
@@ -113,25 +114,26 @@ PanelWindow {
         onHit: panel.landed = true
     }
 
-    BubbleShape {
+    NotifMeadow {
         id: bubble
         anchors.fill: parent
         animate: panel.animate
         open: panel.shown && panel.landed
         closing: closeTimer.running
         bodyW: 426
-        restGap: 76
-        neckHalf: 50
         // Justo bajo la campana, sin salirse de la pantalla
         cx: Math.min(panel.centerX, width - bodyW / 2 - 14)
         // Alto según los avisos que haya al abrir
-        Component.onCompleted: bodyH = panel.store.history.length === 0 ? 240 : Math.min(510, 142 + panel.store.history.length * 84)
+        Component.onCompleted: bodyH = panel.store.history.length === 0 ? 384 : Math.min(586, 212 + panel.store.history.length * 84)
+
+        // Los clics en el paisaje tampoco cierran
+        MouseArea { x: bubble.cx - width / 2; y: bubble.topY; width: bubble.w; height: bubble.rise }
 
         Item {
             x: bubble.cx - width / 2
             y: bubble.topY + 20
             width: bubble.bodyW - 46
-            height: bubble.bodyH - 66   // sin llegar a donde la panza se estrecha
+            height: bubble.bodyH - 20 - (list.count === 0 ? 236 : 108)   // abajo queda el paisaje a la vista
             opacity: bubble.reveal
             visible: opacity > 0
             focus: true
@@ -245,7 +247,7 @@ PanelWindow {
                 visible: list.count === 0
                 spacing: 8
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Fede dice:"; color: "#ffffff"; font.family: "Cantarell"; font.pixelSize: 15 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "nada nuevo por aquí"; color: "#8fd8e8"; font.family: "Cantarell"; font.pixelSize: 13 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "nada nuevo por aquí"; color: "#cfe9c4"; font.family: "Cantarell"; font.pixelSize: 13 }
             }
         }
     }

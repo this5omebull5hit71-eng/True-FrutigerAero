@@ -3,8 +3,8 @@ import QtQuick.Shapes
 import Quickshell
 
 // LA FORMA DE BURBUJA que sube desde el borde de abajo y se queda pegada por un cuello.
-// La usan BubbleMenu.qml (apps y portapapeles) y NotifPanel.qml (notificaciones): aquí
-// están solo el dibujo y el rebote; el contenido lo ponen ellos.
+// La usa BubbleMenu.qml (apps y portapapeles): aquí están solo el dibujo y el rebote;
+// el contenido lo pone él.
 // ========================================================
 // LA FORMA. Todo sale de un solo número, "rise": lo que ha subido la parte de arriba.
 //   rise < bodyH : cúpula pegada al borde que va creciendo

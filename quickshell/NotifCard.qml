@@ -18,8 +18,9 @@ Rectangle {
 
     readonly property string fontFam: "JetBrainsMono Nerd Font"
     readonly property bool critical: notif !== null && notif.urgency === NotificationUrgency.Critical
-    // Cian para todo; los urgentes en rojo suave para que se distingan
-    readonly property color accent: critical ? "#ff6b7a" : "#00f2fe"
+    // Cian para los que saltan y verde hierba en el historial (va sobre la pradera); los urgentes en rojo suave para que se distingan
+    readonly property color accent: critical ? "#ff6b7a" : (inPanel ? "#a8e87a" : "#00f2fe")
+    readonly property color soft: inPanel ? "#bcd9c4" : "#8fd8e8"   // textos pequeños
     function icon(code) { return String.fromCodePoint(code); }
 
     // Solo imágenes locales: nunca se descarga nada por culpa de un aviso
@@ -42,11 +43,11 @@ Rectangle {
     implicitHeight: Math.max(pic.height, texts.height) + 24
     radius: 18
     border.width: 1
-    border.color: critical ? "#d9ff6b7a" : (inPanel ? (area.containsMouse ? "#bf00f2fe" : "#4000f2fe") : "#bf00f2fe")
+    border.color: critical ? "#d9ff6b7a" : (inPanel ? (area.containsMouse ? "#ccd8ffc0" : "#4ddcefe6") : "#bf00f2fe")
     gradient: Gradient {
-        GradientStop { position: 0.0; color: card.inPanel ? "#2600b4d8" : "#a603101c" }
-        GradientStop { position: 0.6; color: card.inPanel ? "#1a00b4d8" : "#a603101c" }
-        GradientStop { position: 1.0; color: card.critical ? "#b3501420" : (card.inPanel ? "#330077b6" : "#b3004a60") }
+        GradientStop { position: 0.0; color: card.inPanel ? "#cc101f2a" : "#a603101c" }
+        GradientStop { position: 0.6; color: card.inPanel ? "#c70b1820" : "#a603101c" }
+        GradientStop { position: 1.0; color: card.critical ? "#cc501420" : (card.inPanel ? "#c7132a22" : "#b3004a60") }
     }
 
     component Halo: Rectangle {
@@ -127,21 +128,21 @@ Rectangle {
                 // en el historial habla Fede: "Fede dice · Discord"
                 text: !card.notif ? "" : (card.inPanel ? "Fede dice · " : "") + (card.notif.appName && card.notif.appName !== "notify-send" ? card.notif.appName : "Sistema")
                 font.pixelSize: 10
-                color: "#8fd8e8"
+                color: card.soft
             }
             Label {
                 id: when
                 anchors { right: closeBtn.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                 text: card.timeText
                 font.pixelSize: 10
-                color: "#8fd8e8"
+                color: card.soft
             }
             Rectangle {
                 id: closeBtn
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 width: 18; height: 18; radius: 9
                 color: closeArea.containsMouse ? Qt.alpha(card.accent, 0.35) : "transparent"
-                Label { anchors.centerIn: parent; text: card.icon(0xF0156); font.pixelSize: 13; color: closeArea.containsMouse ? "#ffffff" : "#8fd8e8" }
+                Label { anchors.centerIn: parent; text: card.icon(0xF0156); font.pixelSize: 13; color: closeArea.containsMouse ? "#ffffff" : card.soft }
                 MouseArea {
                     id: closeArea
                     anchors { fill: parent; margins: -4 }
