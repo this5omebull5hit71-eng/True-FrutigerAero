@@ -188,6 +188,13 @@ Responde en español.
 - Números en Cantarell ExtraBold (`numFam`, elegido por el usuario entre seis estilos; paquete `cantarell-fonts`).
 - Los números van en un `ScriptModel`: con una lista normal se recrean todos al aparecer uno y la gota pierde la referencia.
 
+## Bandeja de apps (quickshell/TrayCluster.qml)
+- Racimo elegido por el usuario entre tres maquetas: las apps abiertas sin ventana (Steam, Discord, OBS) cuelgan de una burbuja con contador (`trayMouse`, la primera de la cápsula derecha), que solo sale si hay alguna. Clic izq. = abrir, der. = su menú, central = acción secundaria, Esc o clic fuera = cerrar. Al salir de una app, su burbuja revienta. Probar: `quickshell ipc call bar tray`.
+- `trayItems` (shell.qml) quita las "Passive", blueman y waywallen (el fondo: estaría siempre).
+- El menú lo dibujamos nosotros (`QsMenuOpener`), con uno por nivel: si se suelta el de arriba, el submenú sale vacío.
+- `iconOf`: un icono que falta saldría como un cuadro morado; se busca el de la app instalada y, si no, va la inicial.
+- Abierta suma ~6 puntos de CPU; cerrada, nada. Probar con `quickshell/pruebas-bandeja.py` (app de mentira).
+
 ## Clics en la barra
 - Workspace: izq. = ir, der. = btop (`barra-btop`, flotante y sin tomar el foco). Volumen: izq. = pavucontrol, der. = silenciar, scroll = ±5 %. Red: nmtui (`barra-nmtui`). Bluetooth: izq. = blueman, der. = encender o apagar. Fecha: calendario. Centro: reproductor.
 - Gota que abre la app (idea del usuario): `AppDrop.qml`. Cae (reutiliza `FallingDrop`), bota, sube al centro y se hincha hasta ser la ventana. Al crecer usa la misma fórmula que la curva `gota` de Animations.lua (220/21): si se cambia allí, cambiarla en `grown`. La app se lanza `lead` segundos antes de llegar (tardan 0,24-0,27 s en salir); si tarda más, la burbuja espera, y a los `patience` segundos se apaga. No toma el foco ni los clics. En modo gaming, o si ya hay otra gota en el aire, la app se abre sin ella.

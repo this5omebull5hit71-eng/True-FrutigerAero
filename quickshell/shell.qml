@@ -8,6 +8,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Networking
 import Quickshell.Bluetooth
+import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 
 PanelWindow {
@@ -44,6 +45,8 @@ PanelWindow {
         function calendar(): void { root.toggleCalendar(); }
         // Historial de avisos
         function notifs(): void { root.toggleNotifs(); }
+        // Bandeja de apps
+        function tray(): void { if (root.trayItems.length) root.togglePanel(trayLoader); }
         // Vista previa del fondo del bloqueo (LockScene.qml), sin bloquear nada
         function lockpreview(): void { lockPreviewLoader.active = !lockPreviewLoader.active; }
         function lock(): void { lockLoader.active = true; }
@@ -463,7 +466,7 @@ PanelWindow {
     // ========================================================
     // Un panel a la vez: abrir uno cierra los otros
     function togglePanel(loader) {
-        for (const l of [mediaLoader, calLoader, notifLoader])
+        for (const l of [mediaLoader, calLoader, notifLoader, trayLoader])
             if (l !== loader && l.active) l.item.close();
         if (loader.active) loader.item.close();
         else loader.active = true;
@@ -513,6 +516,23 @@ PanelWindow {
             animate: root.ambientMotion
             centerX: bellMouse.mapToItem(null, bellMouse.width / 2, 0).x
             onFinished: Qt.callLater(() => notifLoader.active = false)
+        }
+    }
+
+    // ========================================================
+    // BANDEJA DE APPS (TrayCluster.qml): las que siguen abiertas sin ventana. Las que se declaran
+    // ocultas ("Passive") no salen, ni la de blueman (solo existe con su ventana abierta), ni la
+    // de waywallen (es el fondo animado: estaría siempre).
+    // ========================================================
+    readonly property var trayItems: SystemTray.items.values.filter(i => i.status !== Status.Passive && !/blueman|waywallen/i.test(i.id))
+    LazyLoader {
+        id: trayLoader
+        TrayCluster {
+            items: root.trayItems
+            barWindow: root
+            animate: root.ambientMotion
+            centerX: trayMouse.mapToItem(null, 19, 0).x
+            onFinished: Qt.callLater(() => trayLoader.active = false)
         }
     }
 
@@ -1048,6 +1068,42 @@ PanelWindow {
                 id: sysRow
                 anchors.centerIn: parent
                 spacing: 8
+
+                // Bandeja de apps: solo sale si hay alguna. Clic = racimo (TrayCluster.qml)
+                MouseArea {
+                    id: trayMouse
+                    readonly property int n: root.trayItems.length
+                    property real grow: n > 0 ? 1 : 0
+                    Behavior on grow { enabled: root.ambientMotion; Gotita {} }
+                    visible: n > 0 || grow > 0.02
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 38 * Math.max(0, grow)
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (n > 0) root.togglePanel(trayLoader)
+                    OrbIcon {
+                        anchors.centerIn: parent
+                        scale: Math.max(0, trayMouse.grow)
+                        kind: "tray"
+                        linked: trayLoader.active
+                        hover: trayMouse.containsMouse
+                        animate: root.ambientMotion
+                        tip: trayLoader.active ? "" : trayMouse.n + (trayMouse.n === 1 ? " app de fondo" : " apps de fondo")
+                        Rectangle {                       // cuántas hay
+                            x: parent.width - width + 1; y: 0
+                            width: Math.max(14, count.implicitWidth + 7); height: 14; radius: 7
+                            color: "#b6f04a"
+                            Text {
+                                id: count
+                                anchors.centerIn: parent
+                                text: Math.max(1, trayMouse.n)
+                                color: "#12300a"
+                                font { family: root.numFam; pixelSize: 10; weight: Font.ExtraBold }
+                            }
+                        }
+                    }
+                }
 
                 // Volumen: clic izq. = mezclador (pavucontrol), clic der. = silenciar, scroll = subir/bajar
                 MouseArea {

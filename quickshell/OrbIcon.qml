@@ -11,14 +11,14 @@ import Quickshell
 Item {
     id: orb
 
-    property string kind: "vol"  // vol, bri, net, wired, bt, bell, power
+    property string kind: "vol"  // vol, bri, net, wired, bt, tray, bell, power
     property bool hover: false
     property bool animate: true  // false en modo gaming
     property real level: 1       // volumen o señal, de 0 a 1
     property bool off: false     // silencio, WiFi apagado, no molestar
     property real size: 30       // la burbuja; con aro, la pieza mide size + 8
     property bool ring: false    // aro de nivel alrededor
-    property bool linked: false  // Bluetooth: hay un aparato conectado
+    property bool linked: false  // Bluetooth: hay un aparato conectado; bandeja: está abierta
     property string tip: ""      // texto que sale debajo al pasar el ratón
 
     implicitWidth: size + 8; implicitHeight: size + 8
@@ -124,6 +124,8 @@ Item {
         Line { d: orb.kind === "bt" ? "M7 7.5l10 9L12 21V3l5 4.5-10 9" : "" }
         Line { d: orb.kind === "bt" && !orb.off && (orb.linked || orb.hover) ? "M3.5 12h.01M20.5 12h.01" : ""; lit: art.wave(0) }
         Line { d: orb.kind === "bt" && orb.off ? "M4 4l16 16" : "" }
+        // Bandeja de apps: flecha hacia abajo; abierta, hacia arriba.
+        Line { d: orb.kind === "tray" ? (orb.linked ? "M5.5 15l6.5-6.5 6.5 6.5" : "M5.5 9.5l6.5 6.5 6.5-6.5") : ""; lit: art.wave(0) }
         // Campana (en no molestar, tachada)
         Line { d: orb.kind === "bell" ? "M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.8 1.8H4.7z M10 20.5a2 2 0 0 0 4 0" : "" }
         Line { d: orb.kind === "bell" && orb.off ? "M4 4l16 16" : "" }

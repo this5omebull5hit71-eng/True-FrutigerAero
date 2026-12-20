@@ -129,7 +129,7 @@ hl.layer_rule({
     ignore_alpha = 0.1,
 })
 
--- Agua que cae de la barra: reproductor (DropPanel.qml), avisos (NotifPanel.qml), calendario (AquariumPanel.qml) y apps (AppDrop.qml)
+-- Agua que cae de la barra: reproductor (DropPanel.qml), avisos (NotifPanel.qml), calendario (AquariumPanel.qml), bandeja (TrayCluster.qml) y apps (AppDrop.qml)
 hl.layer_rule({
     name  = "blur-gota",
     match = { namespace = "^quickshell-drop$" },
