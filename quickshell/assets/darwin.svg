@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Darwin, la IA personal: la cara de Gaster (Undertale) de la pantalla de inicio
+       (sddm/true-frutiger/shaders/darwin.frag), con los rasgos exagerados para leerse a 32 px -->
+  <defs>
+    <linearGradient id="cara" x1="0.15" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#d9f5fb"/>
+      <stop offset="1" stop-color="#58bcd4"/>
+    </linearGradient>
+    <linearGradient id="lado" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0.4" stop-color="#04202e" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0077a0" stop-opacity="0.5"/>
+    </linearGradient>
+    <radialGradient id="luz">
+      <stop offset="0.35" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#7df6ff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#00f2fe" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Cráneo alto y ancho arriba, mejillas hundidas y barbilla corta y estrecha -->
+    <path id="craneo" d="M31 1 C45 1 54 10 54 23 C54 32 50.5 36 49.5 42 C48 51 40.500 62.500 32 62.500 C23.500 62.500 16 51 14.500 42 C13.500 36 10 32 10 23 C10 10 18 1 31 1 Z"/>
+  </defs>
+  <use href="#craneo" fill="url(#cara)"/>
+  <use href="#craneo" fill="url(#lado)"/>
+
+  <g fill="none" stroke="#02121b" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Grieta del ojo caído hacia arriba, y la del otro ojo hasta la boca -->
+    <path d="M20 26 L16.500 18.500 L22 12.500 L19.500 4.500" stroke-width="2.4"/>
+    <path d="M44 34 L45.500 39.500 L44 44" stroke-width="2.4"/>
+  </g>
+  <g fill="#02121b">
+    <!-- Ojo izquierdo: caído, con el párpado inclinado -->
+    <path d="M14.500 31.500 C17 26.500 24 23.500 29.500 24 C30.500 30 27.500 35.500 22.500 36 C18 36.300 15 34.500 14.500 31.500 Z"/>
+    <!-- Ojo derecho: ovalado y muy abierto -->
+    <ellipse cx="42" cy="26.500" rx="6.800" ry="9"/>
+    <!-- Boca: media luna muy abierta -->
+    <path d="M17.500 41 C25 46 39 46 47 41 C44.500 50 38.500 57 32.300 57 C26 57 20 50 17.500 41 Z"/>
+  </g>
+  <!-- Pupilas: un punto de luz -->
+  <circle cx="24" cy="30.500" r="4" fill="url(#luz)"/>
+  <circle cx="41.500" cy="27.500" r="5.600" fill="url(#luz)"/>
+</svg>

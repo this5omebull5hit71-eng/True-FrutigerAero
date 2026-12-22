@@ -653,7 +653,7 @@ PanelWindow {
 
         // ========================================================
         // IA PERSONAL (FUTURO) — de momento SOLO VISUAL, no hace nada
-        // Dibujo: assets/ai-mask.svg (máscara agrietada con ojo de estrella)
+        // Dibujo: assets/darwin.svg (Darwin, con la cara de Gaster; el anterior, ai-mask.svg, está en git)
         //
         // TODO, cuando exista la IA:
         //   1. Clic: añadir aquí dentro un MouseArea que abra su panel/chat:
@@ -672,9 +672,9 @@ PanelWindow {
 
             Image {
                 anchors.centerIn: parent
-                width: 26; height: 26
-                source: "assets/ai-mask.svg"
-                sourceSize: Qt.size(52, 52)   // al doble, para que se vea nítida
+                width: 32; height: 32
+                source: "assets/darwin.svg"
+                sourceSize: Qt.size(64, 64)   // al doble, para que se vea nítida
                 smooth: true
             }
         }
