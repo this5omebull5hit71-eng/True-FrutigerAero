@@ -277,11 +277,14 @@ Responde en español.
 - Probar clics en un workspace vacío (8): si la zona de clic falla, atraviesan a la ventana de debajo.
 
 ## Capturas de pantalla (quickshell/ShotMenu.qml)
-- Pedido por el usuario: animadas y con estilo. Super+Shift+S (`quickshell:shot`): clic = ventana, arrastrar = zona, Enter = pantalla, Esc o clic der. = salir. Impr Pant (`quickshell:shotfull`): todo, sin preguntar.
-- `grim` hace una foto, se enseña congelada y se recorta en QML (`grabToImage`). Se copia sola; en disco (`Imágenes/Capturas`) solo queda con "Guardar". Temporales en `$XDG_RUNTIME_DIR/captura-*`, se borran al cerrar.
-- "Enmarcar" = fondo aero con burbujas (`framePad` = margen); sustituye a la copiada. La tarjeta dura `cardSeconds` y se para con el ratón encima.
-- El PNG se escribe 0,6 s después (`exportTimer`): hacerlo antes atasca la animación. `fly` (0 a 1) mueve la imagen hasta la tarjeta.
-- Probar en el workspace 8 y devolver el portapapeles del usuario al terminar (también las entradas de cliphist).
+- Super+Shift+S (`quickshell:shot`): clic = ventana, arrastrar = zona, Enter = pantalla, Esc o clic der. = salir. Impr Pant (`quickshell:shotfull`): todo, sin preguntar. Le encanta que lo que elige se tome directamente: no añadir pasos.
+- Diseño 1.0 elegido con maquetas (`maquetas/capturas.html`): **la cámara de la 2 y la pradera de la 3**. El puntero es un lente (`shaders/lens.frag`, también la lupa al arrastrar); el obturador se cierra (`shutter.frag`), salta el flash (`flare.frag`) y sale una foto que se revela; dos palomas se la llevan a una lomita, abajo a la derecha. Al guardar, la foto se planta y nace una margarita con ella dentro.
+- Todo sale de dos relojes: `tt` (desde el disparo; `tShut`, `tLift`, `tFly`, `tLand`) y `ts` (desde que se guarda). No encadenar animaciones.
+- `grim` hace una foto, se enseña congelada y se recorta en QML (`grabToImage`). El PNG se escribe con el obturador cerrado, donde el tirón no se nota. Se copia sola; en disco (`Imágenes/Capturas`) solo queda con "Guardar". Temporales en `$XDG_RUNTIME_DIR/captura-*`, se borran al cerrar.
+- "Enmarcar" = la pradera de fondo con flores en dos esquinas (`framePad` = margen); sustituye a la copiada. La foto espera `cardSeconds` y se para con el ratón encima.
+- `assets/captura/`: `lomita.png` (recorte de la pradera, `crear.sh`) y `hoja.svg`. Palomas, flores y mariposas, de `assets/osd/`.
+- Animando suma ~43 puntos de CPU (unos 3 s) y ~21 mientras la foto espera; cerrada, nada. En modo gaming aparece todo ya puesto y quieto.
+- Probar en el workspace 8 con `wl-copy` y `xdg-user-dir` falsos delante en el PATH: así no toca el portapapeles ni la carpeta del usuario.
 
 ## Menú de atajos (Super+H, quickshell/KeysMenu.qml)
 - Lee `hyprctl binds -j` al abrirse: todo atajo nuevo debe llevar `description = "Categoría: qué hace"` en Keybinds.lua y aparece solo. Sin descripción sale en "Otros".
@@ -298,7 +301,7 @@ Responde en español.
 - Para capturarla sin molestar: `hyprctl output create headless PRUEBA`, una regla que mande allí `sddm-greeter.*`, y al acabar `output remove` y `hyprctl reload`. El registro sale en `journalctl --user`, no en la terminal.
 
 ## Pendientes conocidos
-- **Lo que falta** (propuesto al usuario el 20/12/26, en este orden; la IA de la barra va aparte):
+- **Lo que falta** (propuesto al usuario el 20/12/26, en este orden; la IA de la barra, Darwin, se hará con la instalación de Hermes):
   1. Pantalla de inicio de sesión (SDDM): hecha, instalada y probada en un arranque real (21/12/26).
      - Idea del usuario (20/12/26): **cuatro escritorios** (Frutiger Aero, hacker, pixel art, futurista) y elegir uno al encender, con el logo de Arch en la estética de cada uno. GRUB no anima: el selector va en SDDM, con una sesión por escritorio.
      - Decidido: primero terminar Frutiger Aero entero; los otros tres, después. El bloqueo se queda como está (SDDM solo sale al encender, reiniciar o cerrar sesión).

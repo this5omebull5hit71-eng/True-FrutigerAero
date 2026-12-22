@@ -7,7 +7,9 @@ import Quickshell.Widgets
 // CAPTURAS DE PANTALLA (Super + Shift + S, o Impr Pant para la pantalla entera)
 //   1. grim hace una foto de la pantalla y se enseña congelada: lo que se mueve no estorba.
 //   2. Eliges: clic = esa ventana, arrastrar = una zona, Enter = todo, Esc o clic der. = salir.
-//   3. Lo elegido se copia y vuela a una tarjeta, abajo a la derecha: guardar, enmarcar o cerrar.
+//      El puntero es un lente de cámara (shaders/lens.frag).
+//   3. Se cierra el obturador, salta el flash y sale una foto que se revela. Dos palomas se la
+//      llevan a una lomita, abajo a la derecha: guardar (nace una flor), enmarcar o cerrar.
 //   Las fotos temporales van en XDG_RUNTIME_DIR (memoria RAM) y se borran al cerrar la tarjeta:
 //   en el disco solo queda lo que guardes, en Imágenes/Capturas.
 PanelWindow {
@@ -34,12 +36,12 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     visible: phase !== "wait"
-    // Eligiendo, toda la pantalla recibe clics; después, solo la tarjeta
+    // Eligiendo, toda la pantalla recibe clics; después, solo la foto y sus botones
     mask: Region {
         x: shot.selecting ? 0 : card.x
-        y: shot.selecting ? 0 : card.restY
-        width: shot.selecting ? shot.width : card.width
-        height: shot.selecting ? shot.height : card.height
+        y: shot.selecting ? 0 : card.y
+        width: shot.selecting ? shot.width : (card.here ? card.width : 0)
+        height: shot.selecting ? shot.height : (card.here ? card.height : 0)
     }
 
     // ========================================================
@@ -131,14 +133,11 @@ PanelWindow {
     // 3. CAPTURAR
     // ========================================================
     property rect crop: Qt.rect(0, 0, 1, 1)
-    property real fly: 0          // 0 = en su sitio, 1 = en la tarjeta
     property bool framed: false
     property bool saved: false
     property bool wantSave: false
     property string file: ""      // último PNG escrito
     property int shots: 0
-
-    Behavior on fly { enabled: shot.animate; Gota { } }
 
     function take() {
         if (!selecting) return;
@@ -146,16 +145,12 @@ PanelWindow {
         crop = Qt.rect(Math.round(r.x), Math.round(r.y), Math.max(1, Math.round(r.w)), Math.max(1, Math.round(r.h)));
         phase = "card";
         dragging = false;
-        if (animate) flash.restart();
         veil = 0;
-        exportTimer.start();
-        flyTimer.start();
+        // Con animación, lo demás lo lleva el reloj (tt); sin ella, todo aparece ya puesto
+        if (!animate) { frozen.opacity = 0; tt = 9; exportTimer.start(); }
+        life.start();
     }
-    // Un respiro para que se vea el destello antes de salir volando
-    Timer { id: flyTimer; interval: shot.animate ? 130 : 1; onTriggered: { frozen.opacity = 0; shot.fly = 1; life.restart(); } }
-
-    // Escribir el PNG para la barra unas décimas: se hace cuando la imagen ya ha aterrizado
-    Timer { id: exportTimer; interval: shot.animate ? 600 : 1; onTriggered: shot.export_() }
+    Timer { id: exportTimer; interval: 1; onTriggered: shot.export_() }
     // Escribe el PNG a tamaño real y lo copia
     function export_() {
         const f = tmp + "-" + (++shots) + ".png";
@@ -168,10 +163,14 @@ PanelWindow {
     }
     function toggleFrame() {
         framed = !framed; saved = false;
-        exportTimer.stop();
         life.restart(); frameTimer.restart();
     }
-    Timer { id: frameTimer; interval: shot.animate ? 480 : 30; onTriggered: shot.export_() }
+    Timer { id: frameTimer; interval: shot.animate ? 480 : 30
+        onTriggered: {
+            if (shot.framed && meadow.status === Image.Loading) { restart(); return; }   // aún se abre la pradera
+            shot.export_();
+        }
+    }
     function save() {
         if (saved) return;
         wantSave = file === "" || frameTimer.running;   // aún se está escribiendo: al terminar
@@ -182,34 +181,86 @@ PanelWindow {
             Qt.formatDateTime(new Date(), "yyyy-MM-dd HH.mm.ss") + ".png"]);
         savedTimer.start();
     }
-    Timer { id: savedTimer; interval: 1300; onTriggered: if (shot.saved) shot.leave() }
+    Timer { id: savedTimer; interval: shot.animate ? 2450 : 1300; onTriggered: if (shot.saved) shot.leave() }
     function leave() {
         if (phase !== "card") return;
         if (exportTimer.running) { exportTimer.stop(); export_(); }   // cerrar rápido no pierde la copia
         phase = "out";
-        endTimer.interval = shot.animate ? 240 : 1; endTimer.start();
+        if (animate) outAnim.start(); else outK = 1;
+        endTimer.interval = shot.animate ? 280 : 1; endTimer.start();
     }
+    NumberAnimation { id: outAnim; target: shot; property: "outK"; to: 1; duration: 260; easing.type: Easing.InCubic }
     Timer { id: endTimer; onTriggered: shot.finished() }
     // Borra las temporales. El retraso deja terminar a wl-copy y a cp.
     Component.onDestruction: Quickshell.execDetached(["sh", "-c", 'sleep 2; rm -f -- "$1".ppm "$1"-*.png', "sh", tmp])
 
     // ========================================================
-    // DIBUJO: pantalla congelada y marco
+    // EL RELOJ: todo lo que pasa tras disparar sale de "tt" (segundos desde el disparo) y todo lo
+    // de guardar, de "ts". Fases de tt:
+    //   0 ... tShut   se cierran las láminas       tShut  cerrado: se escribe el PNG (atasca unas
+    //   tShut ... tLift  se abren, con el flash            décimas y aquí no se nota)
+    //   tLift ... tFly   la foto se revela y se despega; bajan las palomas
+    //   tFly ... tLand   se la llevan a la lomita
     // ========================================================
-    component Halo: Rectangle {
-        property real spread: 2
-        anchors.fill: parent
-        anchors.margins: -spread
-        radius: parent.radius + spread
-        color: "transparent"
-        border.width: 1
-        border.color: "#5900f2fe"
+    readonly property real tShut: 0.20
+    readonly property real tLift: 0.46
+    readonly property real tFly: 0.80
+    readonly property real tLand: 1.95
+    property real clock: 0
+    property real tt: 0
+    property real ts: 0
+    property real held: 0
+    property real rest: 0
+    property real outK: 0
+    function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+    function ease(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function mix(a, b, k) { return a + (b - a) * k; }
+    function spring(t) { return t <= 0 ? 0 : 1 - Math.exp(-10.5 * t) * (Math.cos(10.48 * t) + Math.sin(10.48 * t)); }   // el muelle "gota"
+    FrameAnimation {
+        running: shot.animate && (shot.selecting || shot.phase === "card")
+        onTriggered: {
+            shot.rest += Math.min(frameTime, 0.05);
+            // Ya posada solo aletean las mariposas: con 30 pasos por segundo basta
+            if (shot.phase === "card" && shot.tt > shot.tLand + 1.1 && !shot.saved && shot.rest < 0.031) return;
+            const dt = shot.rest; shot.rest = 0;
+            shot.clock += dt;
+            if (shot.phase !== "card") return;
+            if (shot.saved) shot.ts += dt;
+            if (shot.tt < shot.tShut && shot.tt + dt >= shot.tShut) { shot.tt = shot.tShut; shot.export_(); return; }
+            // Cerrado hasta que la foto esté escrita (o medio segundo, por si falla)
+            if (shot.tt === shot.tShut && shot.file === "" && shot.held < 0.5) { shot.held += dt; return; }
+            shot.tt += dt;
+            if (shot.tt >= shot.tLift) frozen.opacity = 0;
+        }
     }
+
+    // ========================================================
+    // DIBUJO: pantalla congelada y marco de cámara
+    // ========================================================
     component Label: Text {
         color: "#ffffff"
-        font.family: shot.fontFam
-        font.pixelSize: 12
+        font.family: "Cantarell"
+        font.pixelSize: 13
+        font.weight: Font.Bold
         textFormat: Text.PlainText
+        style: Text.Outline; styleColor: "#9902222f"
+    }
+    // Gel Aero: el cristal azul de los botones de los 2000
+    component Gel: Rectangle {
+        radius: height / 2
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#f2e6ffff" }
+            GradientStop { position: 0.47; color: "#f238c8e8" }
+            GradientStop { position: 0.53; color: "#f20098c6" }
+            GradientStop { position: 1.0; color: "#f26ff2ff" }
+        }
+        border { width: 1; color: "#e6ffffff" }
+    }
+    component Flor: Image {
+        property int tone: 0
+        source: "assets/osd/flor-" + (tone % 4 * 2 + 1) + ".png"
+        height: width; mipmap: true
+        visible: width > 1 && opacity > 0.01
     }
 
     Image {
@@ -217,7 +268,7 @@ PanelWindow {
         anchors.fill: parent
         asynchronous: false
         cache: false
-        Behavior on opacity { enabled: shot.animate; NumberAnimation { duration: 200 } }
+        Behavior on opacity { enabled: shot.animate; NumberAnimation { duration: 260 } }
     }
 
     // Velo oscuro: cuatro piezas alrededor de la selección
@@ -231,97 +282,112 @@ PanelWindow {
         Veil { x: 0; y: sel.y; width: Math.max(0, sel.x); height: sel.h }
         Veil { x: sel.x + sel.w; y: sel.y; width: Math.max(0, parent.width - x); height: sel.h }
 
-        // Líneas guía hasta los bordes de la pantalla
-        Rectangle { x: shot.mx; width: 1; height: parent.height; color: "#3300f2fe"; visible: !shot.dragging }
-        Rectangle { y: shot.my; height: 1; width: parent.width; color: "#3300f2fe"; visible: !shot.dragging }
-
-        // Marco neón con esquinas marcadas
-        Rectangle {
+        // Marco: una línea fina y cuatro esquinas gruesas de cristal, como el visor de una cámara
+        Item {
             id: marco
             x: sel.x; y: sel.y; width: Math.max(0, sel.w); height: Math.max(0, sel.h)
-            radius: 4
-            color: "transparent"
-            border { width: 1; color: shot.neon }
-            Halo { spread: 1; border.color: "#8000f2fe" }
-            Halo { spread: 2; border.color: "#4d00f2fe" }
-            Halo { spread: 4; border.color: "#2600f2fe" }
+            Rectangle { anchors.fill: parent; color: "transparent"; border { width: 1; color: "#cc8ff6ff" } }
+            Rectangle { anchors { fill: parent; margins: -2 } color: "transparent"; border { width: 2; color: "#4000f2fe" } }
+            // La luz del enfoque, que recorre el borde
+            Image {
+                readonly property real around: 2 * (marco.width + marco.height)
+                readonly property real d: (shot.clock * 520) % Math.max(1, around)
+                readonly property real w: marco.width
+                readonly property real h: marco.height
+                visible: shot.animate && w > 40 && h > 40
+                source: "assets/pradera/glow.svg"
+                sourceSize: Qt.size(128, 128)
+                width: 90; height: 90
+                x: (d < w ? d : d < w + h ? w : d < 2 * w + h ? 2 * w + h - d : 0) - 45
+                y: (d < w ? 0 : d < w + h ? d - w : d < 2 * w + h ? h : around - d) - 45
+                Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: "#f2ffffff" }
+                Rectangle { anchors.centerIn: parent; width: 20; height: 20; radius: 10; color: "#4dc8fbff" }
+            }
             Repeater {
                 model: 4
                 Item {
                     id: corner
                     required property int index
-                    readonly property real len: Math.min(22, marco.width / 3, marco.height / 3)
+                    readonly property real len: Math.min(34, marco.width / 3, marco.height / 3) * (shot.dragging ? 0.8 : 1)
                     width: len; height: len
-                    x: index % 2 ? marco.width - width + 2 : -2
-                    y: index > 1 ? marco.height - height + 2 : -2
+                    x: index % 2 ? marco.width - width + 4 : -4
+                    y: index > 1 ? marco.height - height + 4 : -4
                     rotation: [0, 90, 270, 180][index]
-                    Rectangle { width: corner.len; height: 4; radius: 2; color: "#d9fdff" }
-                    Rectangle { width: 4; height: corner.len; radius: 2; color: "#d9fdff" }
+                    Repeater {   // de fuera a dentro: halo, borde oscuro, cristal y brillo
+                        model: [ [3, "#3300f2fe"], [0, "#e6006f9c"], [-1.2, "#ff62e6fb"], [-2.8, "#f2f4ffff"] ]
+                        Item {
+                            required property var modelData
+                            readonly property real o: modelData[0]
+                            anchors.fill: parent
+                            Rectangle { x: -parent.o; y: -parent.o; width: corner.len + 2 * parent.o; height: 8 + 2 * parent.o; radius: height / 2; color: modelData[1] }
+                            Rectangle { x: -parent.o; y: -parent.o; height: corner.len + 2 * parent.o; width: 8 + 2 * parent.o; radius: width / 2; color: modelData[1] }
+                        }
+                    }
                 }
             }
         }
 
         // Medidas: encima del marco, o dentro si no cabe
-        Rectangle {
+        Gel {
             x: Math.max(8, Math.min(parent.width - width - 8, sel.x + sel.w / 2 - width / 2))
-            y: sel.y > 44 ? sel.y - 38 : sel.y + 12
-            width: sizeText.implicitWidth + 24; height: 26; radius: 13
-            color: "#e603101c"
-            border { width: 1; color: "#bf00f2fe" }
-            Label { id: sizeText; anchors.centerIn: parent; font.bold: true; text: Math.round(sel.to.w) + " × " + Math.round(sel.to.h) }
+            y: sel.y > 48 ? sel.y - 42 : sel.y + 14
+            width: sizeText.implicitWidth + 28; height: 28
+            Label { id: sizeText; anchors.centerIn: parent; font.pixelSize: 14; text: Math.round(sel.to.w) + " × " + Math.round(sel.to.h) }
         }
     }
 
-    // Destello al capturar
-    Rectangle {
-        x: shot.crop.x; y: shot.crop.y; width: shot.crop.width; height: shot.crop.height
-        color: "#d9fdff"
-        opacity: 0
-        visible: opacity > 0
-        z: 5
-        SequentialAnimation on opacity {
-            id: flash
-            running: false
-            NumberAnimation { from: 0; to: 0.75; duration: 60 }
-            NumberAnimation { to: 0; duration: 260; easing.type: Easing.OutCubic }
+    // EL LENTE: el puntero, y la lupa que sale al arrastrar. El mismo dibujo con otro aumento.
+    component Lens: ShaderEffect {
+        property real rad: 34
+        property real zoom: 1
+        property real ab: 0.72
+        property real turn: 0
+        property vector2d at: Qt.vector2d(shot.mx, shot.my)
+        property vector2d screen: Qt.vector2d(shot.width, shot.height)
+        property size size: Qt.size(width, height)
+        property var src: frozen
+        width: 2 * rad + 14; height: width
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/lens.frag.qsb")
+        // Cruz: marca el punto exacto; con borde oscuro para verse sobre cualquier fondo
+        Repeater {
+            model: 8
+            Rectangle {
+                required property int index
+                readonly property bool dark: index < 4
+                readonly property int side: index % 4
+                readonly property real thick: dark ? 3 : 1
+                readonly property real len: dark ? 11 : 9
+                readonly property real off: dark ? 3 : 4
+                width: side < 2 ? len : thick; height: side < 2 ? thick : len
+                x: parent.width / 2 + (side === 0 ? off : side === 1 ? -off - len : -thick / 2)
+                y: parent.height / 2 + (side === 2 ? off : side === 3 ? -off - len : -thick / 2)
+                color: dark ? "#a602222f" : "#ffffff"
+            }
         }
     }
-
-    // Lupa en forma de gota: píxeles ampliados mientras arrastras
-    Item {
-        id: lupa
-        readonly property int zoom: 6
-        width: 112; height: 112
-        x: shot.mx + (shot.mx > shot.width - 150 ? -132 : 20)
-        y: shot.my + (shot.my > shot.height - 150 ? -132 : 20)
+    Lens {
+        id: lente
+        x: shot.mx - width / 2; y: shot.my - height / 2
+        // Al pulsar se cierra un poco; el aro gira con lo que mide la selección, como al enfocar
+        ab: shot.dragging ? 0.52 : 0.72
+        Behavior on ab { enabled: shot.animate; Gotita { } }
+        turn: (sel.w + sel.h) / 260
+        rad: shot.dragging ? 26 : 34
+        Behavior on rad { enabled: shot.animate; Gotita { } }
+        scale: shot.selecting && !shot.wholeScreen && shot.veil > 0 ? 1 : 0
+        Behavior on scale { enabled: shot.animate; Gotita { } }
+        visible: scale > 0.01
+        z: 6
+    }
+    Lens {
+        rad: 60; zoom: 6; ab: 0.96
+        turn: lente.turn
+        x: shot.mx + (shot.mx > shot.width - 190 ? -width - 34 : 34)
+        y: shot.my + (shot.my > shot.height - 190 ? -height - 34 : 34)
         scale: shot.dragging ? 1 : 0
         visible: scale > 0.01 && shot.selecting
         Behavior on scale { enabled: shot.animate; Gotita { } }
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "#03101c"
-            border { width: 2; color: shot.neon }
-            Image {
-                source: frozen.source
-                cache: false
-                smooth: false
-                width: shot.width * lupa.zoom; height: shot.height * lupa.zoom
-                x: lupa.width / 2 - shot.mx * lupa.zoom
-                y: lupa.height / 2 - shot.my * lupa.zoom
-            }
-            Rectangle { anchors.centerIn: parent; width: parent.width; height: 1; color: "#8000f2fe" }
-            Rectangle { anchors.centerIn: parent; height: parent.height; width: 1; color: "#8000f2fe" }
-            // reflejo de gota
-            Rectangle {
-                x: 20; y: 12; width: 46; height: 22; radius: 11; rotation: -28
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "#73ffffff" }
-                    GradientStop { position: 1; color: "#00ffffff" }
-                }
-            }
-        }
-        Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; Halo { spread: 1 } Halo { spread: 3; border.color: "#2600f2fe" } }
+        z: 6
     }
 
     // Ayuda: sube desde abajo
@@ -330,28 +396,30 @@ PanelWindow {
         readonly property bool up: shot.selecting && !shot.wholeScreen && shot.veil > 0 && !shot.dragging
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: up ? 24 : -60
+        anchors.bottomMargin: up ? 24 : -70
         Behavior on anchors.bottomMargin { enabled: shot.animate; Gota { } }
-        width: helpRow.implicitWidth + 40; height: 42; radius: 21
+        width: helpRow.implicitWidth + 24; height: 46; radius: 23
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#e603101c" }
-            GradientStop { position: 0.6; color: "#e603101c" }
-            GradientStop { position: 1.0; color: "#e6004a66" }
+            GradientStop { position: 0.0; color: "#e6184a60" }
+            GradientStop { position: 0.48; color: "#e6082838" }
+            GradientStop { position: 0.52; color: "#e603161f" }
+            GradientStop { position: 1.0; color: "#e600688a" }
         }
-        border { width: 1; color: "#bf00f2fe" }
-        Halo { spread: 1 }
-        Halo { spread: 3; border.color: "#1a00f2fe" }
+        border { width: 1; color: "#d99ff8ff" }
         Row {
             id: helpRow
             anchors.centerIn: parent
-            spacing: 22
+            spacing: 16
             Repeater {
                 model: [["Clic", "ventana"], ["Arrastrar", "zona"], ["Enter", "pantalla"], ["Esc", "salir"]]
                 Row {
                     required property var modelData
-                    spacing: 7
-                    Label { text: parent.modelData[0]; color: shot.neon; font.bold: true }
-                    Label { text: parent.modelData[1]; color: "#d9f6ff" }
+                    spacing: 8
+                    Gel {
+                        width: key.implicitWidth + 22; height: 28
+                        Label { id: key; anchors.centerIn: parent; text: parent.parent.modelData[0] }
+                    }
+                    Label { text: parent.modelData[1]; color: "#e6fbff"; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -359,10 +427,10 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        visible: shot.selecting && !shot.wholeScreen   // oculto suelta también el cursor en cruz
+        visible: shot.selecting && !shot.wholeScreen   // oculto suelta también el puntero
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: Qt.CrossCursor
+        cursorShape: Qt.BlankCursor                    // el puntero es el lente
         function track(m) {
             shot.mx = Math.max(0, Math.min(shot.width, m.x));
             shot.my = Math.max(0, Math.min(shot.height, m.y));
@@ -399,192 +467,424 @@ PanelWindow {
     }
 
     // ========================================================
-    // TARJETA
+    // LA LOMITA (abajo a la derecha)
     // ========================================================
-    Rectangle {
-        id: card
-        readonly property int thumbMaxW: 256
-        readonly property int thumbMaxH: 160
-        readonly property real k: Math.min(thumbMaxW / picture.width, thumbMaxH / picture.height, 1)
-        readonly property real thumbW: picture.width * k
-        readonly property real thumbH: picture.height * k
-        readonly property real restY: shot.height - height - 22
-        readonly property bool here: shot.phase === "card" && shot.fly > 0
-
-        width: thumbMaxW + 24
-        height: Math.max(thumbH, 40) + 72
-        x: shot.width - width - 22
-        y: restY + (shot.phase === "out" ? height + 40 : 0)
-        Behavior on y { enabled: shot.animate && shot.phase === "out"; NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
-        opacity: shot.phase === "out" ? 0 : Math.max(0, Math.min(1, shot.fly * 1.4 - 0.4))
-        Behavior on opacity { enabled: shot.animate && shot.phase === "out"; NumberAnimation { duration: 220 } }
-        visible: shot.crop.width > 1 || shot.fly > 0
-        radius: 18
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#8003101c" }
-            GradientStop { position: 0.6; color: "#8003101c" }
-            GradientStop { position: 1.0; color: "#8c00688a" }
-        }
-        border { width: 1; color: "#bf00f2fe" }
-        Halo { spread: 1 }
-        Halo { spread: 3; border.color: "#1a00f2fe" }
-        Rectangle {   // reflejo, como en las cápsulas de la barra
-            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 18; rightMargin: 18; topMargin: 1 }
-            height: 1
+    readonly property real hillX: width - 176
+    readonly property real hillTop: height - 104
+    readonly property real grown: animate ? spring(tt - tFly - 0.1) : 1        // la loma sube
+    readonly property real gone: animate ? smooth((ts - 2.0) / 0.35) : 0      // tras guardar, se esconde
+    readonly property real sunk: outK * 200 + gone * 160
+    Item {
+        id: hill
+        visible: shot.phase !== "wait" && !shot.selecting && shot.tt > shot.tFly && shot.outK < 1
+        x: shot.hillX - 190; y: shot.hillTop - 10 + 130 * (1 - shot.grown) + shot.sunk
+        width: 380; height: 122
+        z: 2
+        // la estaca que sujeta la foto, clavada detrás del borde de hierba
+        Rectangle {
+            readonly property real up: shot.smooth((shot.tt - shot.tLand + 0.15) / 0.2) * (1 - shot.plant)
+            x: 186; width: 8; y: 24 - 34 * up; height: 34 * up; radius: 2
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00ffffff" }
-                GradientStop { position: 0.5; color: "#ccffffff" }
-                GradientStop { position: 1.0; color: "#00ffffff" }
+                GradientStop { position: 0; color: "#b98a56" }
+                GradientStop { position: 1; color: "#5c3a1c" }
             }
         }
-        HoverHandler { id: cardHover }
-
-        Row {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
-            spacing: 8
-            CardButton { glyph: shot.saved ? 0xF012C : 0xF0193; label: shot.saved ? "Guardada" : "Guardar"; on: shot.saved; onTapped: shot.save() }
-            CardButton { glyph: 0xF0068; label: "Enmarcar"; on: shot.framed; onTapped: shot.toggleFrame() }
-            CardButton { glyph: 0xF0156; onTapped: shot.leave() }
-        }
-        // Tiempo que queda
-        Rectangle {
-            id: timeLine
-            anchors { bottom: parent.bottom; bottomMargin: 5; horizontalCenter: parent.horizontalCenter }
-            height: 2; radius: 1; color: shot.neon; opacity: 0.8
-            width: 0
-            NumberAnimation on width {
-                id: life
-                running: false
-                paused: running && cardHover.hovered
-                from: 90; to: 0
-                duration: shot.cardSeconds * 1000
-                onFinished: shot.leave()
+        Image { anchors.fill: parent; source: "assets/captura/lomita.png"; mipmap: true }
+        Repeater {   // florecitas de la loma: brotan al posarse la foto
+            model: 11
+            Flor {
+                required property int index
+                readonly property real u: index / 10 * 2 - 1
+                tone: index + (index >> 2)
+                width: (17 + (index * 5 % 7) * 1.7) * (shot.animate ? shot.spring(shot.tt - shot.tFly - 0.45 - 0.05 * index) : 1)
+                x: 190 + u * 158 - width / 2
+                y: 26 + 74 * Math.pow(Math.abs(u), 2.2) + (index % 3) * 9 - height / 2
+                rotation: index * 40 + 7 * Math.sin(shot.clock * 1.6 + index)
             }
         }
     }
-    component CardButton: Rectangle {
+
+    // ========================================================
+    // LA FOTO
+    // ========================================================
+    readonly property real flown: animate ? ease((tt - tFly) / (tLand - tFly)) : 1
+    readonly property real lifted: animate ? smooth((tt - tLift) / 0.26) : 1
+    readonly property real plant: animate ? ease(ts / 0.5) : (saved ? 1 : 0)   // guardar: se hunde en la loma
+    readonly property real lip: 9                                              // borde blanco
+    // Tamaño: suelta se encoge lo justo para que quepan las palomas; en la loma, 250 x 150
+    readonly property real k0: Math.min(0.94, (width - 330) / picture.width, (height - 250) / picture.height)
+    readonly property real k1: Math.min(250 / picture.width, 150 / picture.height, Math.max(1, 90 / picture.width))
+    readonly property real photoK: mix(mix(1, k0, lifted), k1, flown)
+    Item {
+        id: photo
+        visible: shot.phase === "card" || (shot.phase === "out" && shot.crop.width > 1)
+        z: shot.plant > 0 ? 1 : 3   // al guardar pasa detrás de la hierba
+        readonly property real w: picture.width * shot.photoK
+        readonly property real h: picture.height * shot.photoK
+        readonly property real ax: shot.crop.x + shot.crop.width / 2
+        readonly property real ay: shot.crop.y + shot.crop.height / 2
+        readonly property real sx: Math.max(picture.width * shot.k0 / 2 + 90, Math.min(shot.width - picture.width * shot.k0 / 2 - 90, ax))
+        readonly property real sy: Math.max(picture.height * shot.k0 / 2 + 130, Math.min(shot.height - picture.height * shot.k0 / 2 - 40, ay))
+        readonly property real ex: shot.hillX
+        readonly property real ey: shot.hillTop - 14 - 2 * shot.lip - picture.height * shot.k1 / 2
+        // Vuelo en arco: sube un poco y baja a la loma
+        readonly property real k: shot.flown
+        readonly property real topY: Math.max(picture.height * shot.photoK / 2 + 90, Math.min(sy, ey) - 90)
+        x: k > 0 ? (1 - k) * (1 - k) * sx + 2 * k * (1 - k) * (sx + ex) / 2 + k * k * ex : shot.mix(ax, sx, shot.lifted)
+        y: (k > 0 ? (1 - k) * (1 - k) * sy + 2 * k * (1 - k) * topY + k * k * ey : shot.mix(ay, sy, shot.lifted))
+           + (picture.height * shot.k1 / 2 + 60) * shot.plant + shot.sunk
+        rotation: shot.animate && k < 1 ? 6.5 * Math.sin((shot.tt - shot.tFly) * 6.5) * Math.sin(Math.PI * k) : 0
+        scale: 1 - 0.75 * shot.plant
+        opacity: (1 - shot.outK) * (shot.plant > 0.98 ? 0 : 1)
+
+        // Papel blanco con sombra
+        Repeater {
+            model: 5
+            Rectangle {
+                required property int index
+                x: papel.x - index * 2; y: papel.y - index * 2 + 5
+                width: papel.width + index * 4; height: papel.height + index * 4; radius: 5 + index * 2
+                color: "#14000a14"; visible: shot.lifted > 0
+            }
+        }
+        Rectangle {
+            id: papel
+            readonly property real b: shot.lip * shot.lifted
+            x: -photo.w / 2 - b; y: -photo.h / 2 - b
+            width: photo.w + 2 * b; height: photo.h + 3 * b
+            radius: 5
+            visible: shot.lifted > 0
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#ffffff" }
+                GradientStop { position: 1; color: "#d6f2f8" }
+            }
+            // Tiempo que queda, en el borde de abajo
+            Rectangle {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 }
+                width: Math.min(110, papel.width - 24) * life.left; height: 4; radius: 2
+                visible: life.running && !shot.saved
+                color: "#00a8d8"
+            }
+        }
+        ClippingRectangle {
+            id: flyer
+            x: -photo.w / 2; y: -photo.h / 2
+            width: Math.max(1, photo.w); height: Math.max(1, photo.h)
+            radius: 3 * shot.lifted
+            color: "transparent"
+
+            // Lo que se guarda, siempre a tamaño real; aquí solo se ve encogido
+            Item {
+                id: picture
+                property real deco: shot.framed ? 1 : 0   // 0 = tal cual, 1 = enmarcada
+                Behavior on deco { enabled: shot.animate; NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+                readonly property real pad: Math.round(shot.framePad * deco)
+                width: shot.crop.width + pad * 2
+                height: shot.crop.height + pad * 2
+                transformOrigin: Item.TopLeft
+                scale: flyer.width / width
+                layer.enabled: true
+                layer.smooth: true
+                layer.mipmap: true      // encogida sin dientes de sierra
+
+                // Fondo de "Enmarcar": la pradera, con luz y flores en dos esquinas
+                Image {
+                    id: meadow
+                    anchors.fill: parent
+                    visible: picture.deco > 0
+                    source: shot.tt > shot.tLand || shot.framed ? "assets/pradera/pradera.jpg" : ""
+                    sourceSize.width: 1700
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectCrop
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "#59ffffff" }
+                            GradientStop { position: 0.35; color: "#00ffffff" }
+                            GradientStop { position: 1; color: "#33003a50" }
+                        }
+                    }
+                }
+                Repeater {   // sombra suave bajo la captura
+                    model: picture.deco > 0 ? 12 : 0
+                    Rectangle {
+                        required property int index
+                        x: picture.pad - index * 2; y: picture.pad - index * 2 + 8
+                        width: shot.crop.width + index * 4; height: shot.crop.height + index * 4
+                        radius: 14 + index * 2
+                        color: "#0f000810"
+                    }
+                }
+                ClippingRectangle {
+                    x: picture.pad; y: picture.pad
+                    width: shot.crop.width; height: shot.crop.height
+                    radius: 14 * picture.deco
+                    color: "transparent"
+                    Image { x: -shot.crop.x; y: -shot.crop.y; width: shot.width; height: shot.height; source: frozen.source; cache: false }
+                }
+                Rectangle {   // canto de cristal de la enmarcada
+                    x: picture.pad - 3; y: picture.pad - 3
+                    width: shot.crop.width + 6; height: shot.crop.height + 6
+                    visible: picture.deco > 0
+                    opacity: picture.deco
+                    radius: 17
+                    color: "transparent"
+                    border { width: 4; color: "#d9f2ffff" }
+                }
+                Repeater {   // flores: esquina de abajo a la izquierda y de arriba a la derecha
+                    model: [ [0, 8, -6, 62], [0, 52, 8, 40], [0, 2, -50, 38], [0, 88, 14, 26], [1, -8, 4, 54], [1, -50, -8, 34], [1, 2, 46, 32] ]
+                    Flor {
+                        required property var modelData
+                        required property int index
+                        tone: index + 1
+                        width: modelData[3] * picture.deco
+                        x: (modelData[0] ? picture.width - picture.pad : picture.pad) + modelData[1] - width / 2
+                        y: (modelData[0] ? picture.pad : picture.height - picture.pad) + modelData[2] - height / 2
+                        rotation: index * 53
+                    }
+                }
+            }
+            // Se revela: sale blanca y aparece la imagen
+            Rectangle { anchors.fill: parent; color: "#eefdff"; opacity: shot.animate && shot.tt >= shot.tLift ? 0.92 * (1 - shot.smooth((shot.tt - shot.tLift) / 0.85)) : 0; visible: opacity > 0 }
+            Rectangle {   // brillo de papel fotográfico
+                visible: shot.lifted > 0
+                opacity: shot.lifted
+                width: parent.width * 1.2; height: parent.height * 1.6
+                x: -width * 0.62; y: -height * 0.3
+                rotation: 24
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#00ffffff" }
+                    GradientStop { position: 0.8; color: "#26ffffff" }
+                    GradientStop { position: 1; color: "#00ffffff" }
+                }
+            }
+        }
+        Repeater {   // dos flores que la sujetan al posarse
+            model: [ [-1, -1, 2, 34], [1, 1, 1, 28] ]
+            Flor {
+                required property var modelData
+                required property int index
+                tone: modelData[2]
+                width: modelData[3] * (shot.animate ? shot.spring(shot.tt - shot.tLand - 0.05 - 0.12 * index) : 1)
+                x: modelData[0] * (photo.w / 2 + 4) - width / 2; y: modelData[1] * (photo.h / 2 + 4) - height / 2
+                rotation: 30 * index + 6 * Math.sin(shot.clock * 1.4 + index)
+            }
+        }
+    }
+
+    // Láminas y flash. Tapan la foto mientras se escribe.
+    ShaderEffect {
+        x: shot.crop.x; y: shot.crop.y; width: shot.crop.width; height: shot.crop.height
+        visible: shot.animate && shot.phase === "card" && shot.tt < shot.tLift
+        z: 5
+        property real ab: shot.tt < shot.tShut ? 1 - shot.smooth(shot.tt / (shot.tShut - 0.02)) : Math.pow(shot.smooth((shot.tt - shot.tShut) / (shot.tLift - shot.tShut)), 1.3)
+        property real glow: shot.tt < shot.tShut ? 0 : 1
+        property size size: Qt.size(width, height)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/shutter.frag.qsb")
+    }
+    ShaderEffect {
+        anchors.fill: parent
+        readonly property real u: (shot.tt - shot.tShut) / 0.5
+        visible: shot.animate && shot.phase === "card" && u > 0 && u < 1
+        z: 6
+        property real k: Math.pow(Math.sin(Math.PI * Math.pow(Math.max(0, Math.min(1, u)), 0.6)), 1.2)
+        property vector2d at: Qt.vector2d(shot.crop.x + shot.crop.width / 2, shot.crop.y + shot.crop.height / 2)
+        property size size: Qt.size(width, height)
+        fragmentShader: "file://" + Quickshell.shellPath("shaders/flare.frag.qsb")
+    }
+
+    // Dos palomas: bajan, cogen la foto por las esquinas de arriba, la dejan y se van
+    Repeater {
+        model: shot.animate ? 2 : 0
+        Item {
+            id: dove
+            required property int index
+            readonly property int side: index ? 1 : -1
+            readonly property real come: shot.smooth((shot.tt - shot.tLift + 0.06) / (shot.tFly - shot.tLift))
+            readonly property real leave: Math.max(0, shot.tt - shot.tLand - 0.02 - 0.12 * index)
+            readonly property real big: shot.mix(138, 96, shot.flown)
+            readonly property real a: photo.rotation / 57.3
+            readonly property real px: side * photo.w * 0.44
+            readonly property real py: -photo.h / 2 - big * 0.30
+            visible: shot.tt > shot.tLift - 0.06 && leave < 1.3 && shot.phase === "card"
+            z: 4
+            // agarradas a la foto (siguen su vaivén); al llegar y al irse, un arco
+            x: photo.x + px * Math.cos(a) - py * Math.sin(a) + side * (1 - come) * 260 + (index ? 170 : -430) * leave * (0.4 + leave)
+            y: photo.y - shot.sunk + px * Math.sin(a) + py * Math.cos(a) - (1 - come) * 320 - 330 * leave * (0.35 + leave)
+            opacity: Math.min(1, come * 3) * (1 - shot.smooth((leave - 0.8) / 0.4))
+            Image {
+                width: dove.big; height: width; x: -width / 2; y: -height / 2
+                source: "assets/osd/paloma.png"; mipmap: true
+                mirror: dove.index === 1
+                transform: Scale { origin.y: dove.big * 0.55; yScale: 0.80 + 0.22 * Math.sin(shot.tt * 17 + dove.index * 2.2) }
+            }
+        }
+    }
+    // Pétalos que se sueltan por el camino
+    Repeater {
+        model: shot.animate ? 14 : 0
+        Flor {
+            required property int index
+            readonly property real h1: (index * 0.6180339 + 0.2) % 1
+            readonly property real h2: (index * 0.7548776 + 0.6) % 1
+            readonly property real born: shot.tFly + 0.95 * index / 14
+            readonly property real u: shot.tt - born
+            property real bx: 0
+            property real by: 0
+            onUChanged: if (u >= 0 && bx === 0) { bx = photo.x + (h1 - 0.5) * photo.w; by = photo.y + photo.h * 0.4; }
+            z: 1
+            tone: index * 3 + (index >> 2)
+            width: u > 0 && u < 1.5 ? 15 + 14 * h2 : 0
+            x: bx + 26 * Math.sin(u * 3 + index) - 30 * u - width / 2
+            y: by + 60 * u + 120 * u * u - height / 2
+            rotation: index * 50 + 200 * u * (h1 > 0.5 ? 1 : -1)
+            opacity: shot.smooth(u / 0.15) * (1 - shot.smooth((u - 0.9) / 0.5))
+        }
+    }
+    // Dos mariposas por la loma
+    Repeater {
+        model: shot.animate ? 2 : 0
+        Item {
+            id: fly
+            required property int index
+            readonly property real a: shot.clock * 0.9 + index * 3.1
+            visible: shot.tt > shot.tLand
+            z: 4
+            x: shot.hillX + 158 * Math.cos(a); y: shot.hillTop - 96 + 44 * Math.sin(a * 1.7) + shot.sunk
+            rotation: 16 * Math.cos(a * 2)
+            opacity: shot.smooth((shot.tt - shot.tLand) / 0.5) * (1 - shot.outK) * (1 - shot.gone)
+            Repeater {
+                model: 2
+                Image {
+                    required property int index
+                    width: 15; height: 27; x: index === 0 ? 0 : -width; y: -height / 2
+                    source: "assets/osd/mariposa.png"
+                    sourceClipRect: Qt.rect(index === 0 ? 45 : 0, 0, 45, 82)
+                    transform: Scale { origin.x: index === 0 ? 0 : 15; xScale: 0.25 + 0.75 * Math.abs(Math.sin(shot.clock * 9 + fly.index * 1.9)) }
+                }
+            }
+        }
+    }
+
+    // ========================================================
+    // GUARDAR: donde se plantó la foto nace una margarita con ella dentro
+    // ========================================================
+    Item {
+        id: sprout
+        readonly property real g: shot.saved ? (shot.animate ? shot.spring(shot.ts - 0.42) : 1) : 0
+        visible: g > 0.01
+        x: shot.hillX; y: shot.hillTop + 8 + shot.sunk
+        opacity: 1 - shot.outK
+        z: 1   // el tallo sale de detrás de la hierba
+        Rectangle {
+            width: 7; radius: 3; x: -3.5
+            height: 92 * Math.max(0, sprout.g); y: -height + 10
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "#8fdc4a" }
+                GradientStop { position: 1; color: "#2a7d1c" }
+            }
+        }
+        Repeater {   // dos hojas
+            model: 2
+            Image {
+                required property int index
+                source: "assets/captura/hoja.svg"
+                sourceSize: Qt.size(96, 48)
+                mipmap: true
+                width: 46 * Math.max(0, sprout.g); height: width / 2
+                x: index ? 0 : -width; y: -24 - 12 * index - height * 0.7
+                mirror: index === 0
+                transformOrigin: index ? Item.BottomLeft : Item.BottomRight
+                rotation: (index ? -10 : 10) + 2 * Math.sin(shot.clock * 1.5 + index)
+            }
+        }
+        Item {   // la margarita
+            y: -92 * sprout.g - 24
+            scale: Math.max(0, sprout.g)
+            Flor { tone: 0; width: 150; x: -75; y: -77; rotation: -20 + (shot.animate ? 60 * Math.max(0, 1 - shot.ts) : 0); source: "assets/bloqueo/margarita.png"; sourceSize: Qt.size(300, 300) }
+            ClippingRectangle {
+                width: 66; height: 66; x: -33; y: -33; radius: 33
+                color: "#ffd84a"
+                border { width: 3; color: "#ffffff" }
+                Image {
+                    readonly property real z1: 66 / Math.min(shot.crop.width, shot.crop.height)
+                    source: sprout.visible ? frozen.source : ""
+                    cache: false; mipmap: true
+                    width: shot.width * z1; height: shot.height * z1
+                    x: 33 - (shot.crop.x + shot.crop.width / 2) * z1; y: 33 - (shot.crop.y + shot.crop.height / 2) * z1
+                }
+            }
+        }
+    }
+    Gel {
+        readonly property real g: shot.saved ? (shot.animate ? shot.spring(shot.ts - 0.75) : 1) : 0
+        visible: g > 0.01
+        z: 5
+        width: doneText.implicitWidth + 32; height: 30
+        x: shot.hillX - width / 2; y: shot.hillTop + 44 + shot.sunk
+        scale: g
+        opacity: 1 - shot.outK
+        Label { id: doneText; anchors.centerIn: parent; text: "✓  Guardada en Capturas" }
+    }
+
+    // ========================================================
+    // BOTONES: burbujas a la izquierda de la foto
+    // ========================================================
+    Item {
+        id: card   // zona que recibe el ratón: la foto y los botones
+        readonly property bool here: shot.phase === "card" && !shot.saved && shot.tt > shot.tLand - 0.35
+        x: shot.hillX - 210; width: shot.width - x
+        y: shot.hillTop - 200; height: shot.height - y
+        z: 5
+        HoverHandler { id: cardHover }
+        BubbleButton { order: 0; glyph: 0xF0193; label: "Guardar"; y: 28; onTapped: shot.save() }
+        BubbleButton { order: 1; glyph: 0xF024F; label: shot.framed ? "Quitar marco" : "Enmarcar"; on: shot.framed; y: 88; onTapped: shot.toggleFrame() }
+        BubbleButton { order: 2; glyph: 0xF0156; label: "Cerrar"; y: 148; onTapped: shot.leave() }
+    }
+    component BubbleButton: Item {
         id: btn
+        property int order: 0
         property int glyph
         property string label: ""
         property bool on: false
         signal tapped()
-        width: btnRow.implicitWidth + 20; height: 30; radius: 15
-        color: on ? "#5900f2fe" : (area.containsMouse ? "#4000f2fe" : "#1a00f2fe")
-        border { width: 1; color: on || area.containsMouse ? shot.neon : "#5900f2fe" }
-        scale: area.pressed ? 0.9 : (area.containsMouse ? 1.06 : 1)
-        Behavior on scale { enabled: shot.animate; Gotita { } }
-        Behavior on color { ColorAnimation { duration: 120 } }
-        Row {
-            id: btnRow
-            anchors.centerIn: parent
-            spacing: 6
-            Label { text: shot.icon(btn.glyph); color: shot.neon; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
-            Label { text: btn.label; visible: text !== ""; anchors.verticalCenter: parent.verticalCenter }
+        width: 50; height: 50
+        x: 2 * Math.sin(shot.clock * 1.6 + order * 2)
+        readonly property real grown: card.here ? (shot.animate ? shot.spring(shot.tt - shot.tLand + 0.2 - 0.09 * order) : 1) : 0
+        visible: grown > 0.01
+        opacity: 1 - shot.outK
+        scale: grown * (area.pressed ? 0.88 : area.containsMouse ? 1.14 : hoverless)
+        readonly property real hoverless: 1
+        Behavior on scale { enabled: shot.animate && shot.tt > shot.tLand + 1; Gotita { } }
+        Rectangle { anchors { fill: parent; margins: 2 } radius: width / 2; color: btn.on ? "#d95fbe2a" : area.containsMouse ? "#cc12a4cc" : "#a6085a78" }
+        ShaderEffect {
+            anchors.fill: parent
+            property real time: shot.clock
+            property real seed: btn.order * 0.3
+            property real wobble: 0.02
+            property real pop: 0
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/glassbubble.frag.qsb")
+        }
+        Label { anchors.centerIn: parent; text: shot.icon(btn.glyph); font.family: shot.fontFam; font.pixelSize: 22 }
+        Gel {
+            visible: area.containsMouse
+            anchors { right: parent.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            width: tip.implicitWidth + 24; height: 28
+            Label { id: tip; anchors.centerIn: parent; text: btn.label }
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.tapped() }
     }
-
-    // La imagen: nace donde capturaste y vuela hasta su hueco en la tarjeta
-    ClippingRectangle {
-        id: flyer
-        readonly property real tx: card.x + (card.width - card.thumbW) / 2
-        readonly property real ty: card.y + 12 + (Math.max(card.thumbH, 40) - card.thumbH) / 2
-        function mix(a, b) { return a + (b - a) * shot.fly; }
-        visible: shot.phase === "card" || (shot.phase === "out" && shot.fly > 0)
-        opacity: shot.phase === "out" ? card.opacity : 1
-        x: mix(shot.crop.x, tx)
-        y: mix(shot.crop.y, ty)
-        width: Math.max(1, mix(shot.crop.width, card.thumbW))
-        height: Math.max(1, mix(shot.crop.height, card.thumbH))
-        radius: Math.max(0, 10 * Math.min(1, shot.fly))
-        color: "transparent"
-
-        // Lo que se guarda, siempre a tamaño real; aquí solo se ve encogido
-        Item {
-            id: picture
-            property real deco: shot.framed ? 1 : 0   // 0 = tal cual, 1 = enmarcada
-            Behavior on deco { enabled: shot.animate; NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
-            readonly property real pad: Math.round(shot.framePad * deco)
-            width: shot.crop.width + pad * 2
-            height: shot.crop.height + pad * 2
-            transformOrigin: Item.TopLeft
-            scale: flyer.width / width
-            layer.enabled: true
-            layer.smooth: true
-            layer.mipmap: true      // encogida sin dientes de sierra
-
-            // Fondo de "Enmarcar": agua oscura, luz desde abajo y burbujas
-            Rectangle {
-                anchors.fill: parent
-                visible: picture.deco > 0
-                clip: true
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#041826" }
-                    GradientStop { position: 0.55; color: "#04506c" }
-                    GradientStop { position: 1.0; color: "#00b4d8" }
-                }
-                Rectangle {   // onda de luz
-                    width: parent.width * 1.6; height: width
-                    x: -parent.width * 0.5; y: parent.height * 0.62
-                    radius: width / 2
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: "#5900f2fe" }
-                        GradientStop { position: 0.25; color: "#0000f2fe" }
-                    }
-                }
-                Repeater {   // burbujas: x, y (0-1) y diámetro
-                    model: [[0.03, 0.10, 30], [0.965, 0.07, 44], [0.985, 0.55, 22], [0.015, 0.80, 46], [0.30, 0.975, 20], [0.72, 0.965, 34], [0.55, 0.03, 16]]
-                    Rectangle {
-                        required property var modelData
-                        width: modelData[2]; height: width; radius: width / 2
-                        x: modelData[0] * parent.width - width / 2
-                        y: modelData[1] * parent.height - width / 2
-                        border { width: 1; color: "#99d9fdff" }
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: "#80ffffff" }
-                            GradientStop { position: 0.5; color: "#1a00f2fe" }
-                            GradientStop { position: 1; color: "#5900f2fe" }
-                        }
-                    }
-                }
-            }
-            Repeater {   // sombra suave bajo la captura
-                model: picture.deco > 0 ? 12 : 0
-                Rectangle {
-                    required property int index
-                    x: picture.pad - index * 2; y: picture.pad - index * 2 + 8
-                    width: shot.crop.width + index * 4; height: shot.crop.height + index * 4
-                    radius: 14 + index * 2
-                    color: "#0f000810"
-                }
-            }
-            ClippingRectangle {
-                x: picture.pad; y: picture.pad
-                width: shot.crop.width; height: shot.crop.height
-                radius: 14 * picture.deco
-                color: "transparent"
-                Image { x: -shot.crop.x; y: -shot.crop.y; width: shot.width; height: shot.height; source: frozen.source; cache: false }
-            }
-            Rectangle {   // borde neón de la enmarcada
-                x: picture.pad; y: picture.pad
-                width: shot.crop.width; height: shot.crop.height
-                visible: picture.deco > 0
-                opacity: picture.deco
-                radius: 14
-                color: "transparent"
-                border { width: 2; color: "#cc9ff8ff" }
-                Halo { spread: 1 }
-                Halo { spread: 3; border.color: "#3300f2fe" }
-            }
-        }
-    }
-    Rectangle {   // borde de la miniatura, por encima
-        x: flyer.x; y: flyer.y; width: flyer.width; height: flyer.height
-        radius: flyer.radius
-        visible: flyer.visible
-        opacity: flyer.opacity
-        color: "transparent"
-        border { width: 1; color: "#bf00f2fe" }
+    // Lo que se queda en pantalla; con el ratón encima, se para
+    NumberAnimation {
+        id: life
+        property real left: 1
+        target: life; property: "left"
+        from: 1; to: 0
+        duration: shot.cardSeconds * 1000
+        paused: running && cardHover.hovered
+        onFinished: if (!shot.saved) shot.leave()
     }
 }
