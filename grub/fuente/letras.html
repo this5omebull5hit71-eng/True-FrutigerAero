@@ -1,0 +1,8 @@
+<!-- Cantarell Bold pasada a BDF: GRUB solo admite letras de un bit y grub-mkfont no sabe leer la negrita de Cantarell. Lo usa crear.sh: #tamaño -->
+<pre id=o></pre><script>document.fonts.load('bold 30px Cantarell').then(()=>{const T=+location.hash.slice(1),k=document.createElement('canvas'),x=k.getContext('2d',{willReadFrequently:true});k.width=k.height=T*3;
+x.font='bold '+T+'px Cantarell';const as=Math.ceil(T*.98),de=Math.ceil(T*.30),L=[];
+for(const[a,b]of[[32,126],[160,255],[0x2010,0x2026]])for(let c=a;c<=b;c++){const s=String.fromCharCode(c),w=Math.round(x.measureText(s).width);x.clearRect(0,0,k.width,k.height);x.fillText(s,T,T*2);const d=x.getImageData(0,0,k.width,k.height).data;let x0=1e9,x1=-1,y0=1e9,y1=-1;const on=(i,j)=>d[(j*k.width+i)*4+3]>118;
+for(let j=0;j<k.height;j++)for(let i=0;i<k.width;i++)if(on(i,j)){x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}
+if(x1<0){x0=T;x1=T;y0=y1=T*2-1}const W=x1-x0+1,H=y1-y0+1,n=Math.ceil(W/8),r=[];for(let j=y0;j<=y1;j++){let h='';for(let q=0;q<n;q++){let v=0;for(let i=0;i<8;i++)if(q*8+i<W&&on(x0+q*8+i,j))v|=128>>i;h+=v.toString(16).padStart(2,'0')}r.push(h)}
+L.push(`STARTCHAR u${c}\nENCODING ${c}\nSWIDTH ${Math.round(w*1000/T)} 0\nDWIDTH ${w} 0\nBBX ${W} ${H} ${x0-T} ${T*2-1-y1}\nBITMAP\n${r.join('\n')}\nENDCHAR`)}
+document.getElementById('o').textContent=`STARTFONT 2.1\nFONT -true-Darwin-Bold-R-Normal--${T}-${T*10}-75-75-P-0-ISO10646-1\nSIZE ${T} 75 75\nFONTBOUNDINGBOX ${T*2} ${as+de} 0 -${de}\nSTARTPROPERTIES 6\nFAMILY_NAME "Darwin"\nPIXEL_SIZE ${T}\nFONT_ASCENT ${as}\nFONT_DESCENT ${de}\nCHARSET_REGISTRY "ISO10646"\nCHARSET_ENCODING "1"\nENDPROPERTIES\nCHARS ${L.length}\n${L.join('\n')}\nENDFONT`})</script>

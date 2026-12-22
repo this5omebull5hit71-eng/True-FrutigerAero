@@ -22,6 +22,7 @@ Responde en español.
   - waywallen arranca con `--no-ui` (Startup.lua): pone el fondo sin abrir su ventana. El usuario no quiere que la app se abra sola; para elegir otro fondo, abrirla a mano.
   - Es un flatpak: su config real es `~/.var/app/org.waywallen.waywallen/config/waywallen/config.toml` (no la de `~/.config/waywallen`), fuera del repo. Escenas: `[plugin.wescene-renderer]`, `fps = "24"` (antes 30). Se aplica con `flatpak kill org.waywallen.waywallen` y volver a lanzarlo. Dibujarlo a la medida de la pantalla (768p en vez de 1080p) no ahorró nada medible.
 - `sddm/true-frutiger/` → pantalla de inicio propia (sección "Pantalla de inicio"). `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
+- `grub/` → tema del menú de arranque (sección "GRUB").
 - `zsh/`, `starship/`, `kitty/` → la terminal (sección "Terminal").
 
 ## Enlaces simbólicos
@@ -300,6 +301,12 @@ Responde en español.
 - `sddm/probar.sh [denegar]` la abre en una ventana sin comprobar contraseñas. `sddm/instalar.sh` la copia al sistema (SDDM no lee la carpeta personal: repetir tras cada cambio); `sddm/instalar.sh volver` regresa a la anterior (respaldo en `/etc/sddm-tema-anterior.conf`). No dejar copias en `/etc/sddm.conf.d`: SDDM lee todos los archivos de esa carpeta, también un `.antes`, y gana el último.
 - Para capturarla sin molestar: `hyprctl output create headless PRUEBA`, una regla que mande allí `sddm-greeter.*`, y al acabar `output remove` y `hyprctl reload`. El registro sale en `journalctl --user`, no en la terminal.
 
+## GRUB (grub/)
+- Elegido por el usuario entre cuatro maquetas (`maquetas/grub.html`): "en la penumbra". Imagen fija y sencilla: Gaster (Darwin) enorme saliendo de lo negro, menú abajo a la izquierda con un punto de luz.
+- `darwin/` = el tema. `crear.sh` lo rehace desde `fuente/` (`fondo.html` = la cara de `darwin.frag` con una máscara; `letras.html` = Cantarell Bold a BDF, porque GRUB solo admite letras de un bit y `grub-mkfont` no lee la negrita). Colores y sitios, en `darwin/theme.txt`.
+- `instalar.sh` (pide contraseña; repetir tras cada cambio) y `instalar.sh volver`. No rehace `grub.cfg`: le mete el tema entre dos marcas y pasa los nombres al español. Motivo: el equipo arranca con GRUB 2.14 y el paquete es 2.16; además `grub-mkconfig` 2.16 añadiría un "Windows Boot Manager" que ya no existe en el disco. Tras un `grub-mkconfig`, repetirlo. Respaldos: `/boot/grub/grub.cfg.antes-darwin` y `/etc/default/grub.antes-darwin`.
+- Probar sin tocar el equipo: `RAIZ=<carpeta> instalar.sh` y arrancar esa carpeta con qemu + OVMF (`fat:rw:`), con un `grub-mkstandalone` de cada versión. GRUB usa 1360x768 en este portátil. `/boot` solo lo lee root.
+
 ## Pendientes conocidos
 - **Lo que falta** (propuesto al usuario el 20/12/26, en este orden; la IA de la barra, Darwin, se hará con la instalación de Hermes):
   1. Pantalla de inicio de sesión (SDDM): hecha, instalada y probada en un arranque real (21/12/26).
@@ -309,10 +316,19 @@ Responde en español.
      - **Elegida la opción 1, "cuatro logos"**, con **Darwin** gigante detrás de los logos, como un planeta: `maquetas/entrada-gaster.html` (abrir en el navegador; la anterior, con otra cara, es `entrada-darwin.html`). En reposo, fondo de espacio. Mira hacia el logo elegido y sale en el cielo de cada mundo a su manera (letras en el hacker, píxeles en pixel art, entre edificios en el futuro). Las manos cuelgan desde arriba, como para coger algo, y van **siempre detrás de los logos** (pedido por el usuario): la del lado del ratón lo sigue y, al llegar a un logo, se cierra sobre su punta; con flechas va sola. Cara y manos cambian de material con el mundo: cristal con agua, letras, píxeles y metal con luz naranja. Para que vaya fluida, Darwin y el mundo se redibujan por turnos. Ya es un tema de SDDM (sección "Pantalla de inicio"). Las otras: `entrada-animada.html` y `encendido.html`.
      - Darwin es el nombre de la IA personal del usuario (`aiCapsule` en la barra), con la imagen de Gaster (Undertale), **fiel al videojuego** (sprite "mysteryman") y con el ambiente oscuro de los fanarts que eligió: ojo izquierdo caído con grieta hacia arriba, ojo derecho ovalado con grieta hasta la boca, pupilas = **un punto** (no una estrella), cara alargada y **boca muy abierta** en media luna negra (`boca` en el shader; con la boca cerrada no le convencía) y barbilla corta, estrecha y pegada a la boca (con quijada larga le pareció "jetón"), cuello vendado, abrigo negro, manos sueltas con un agujero en la palma. El icono de la barra ya lleva esta cara (`quickshell/assets/darwin.svg`).
   2. Instalador y README: no hay; los enlaces, paquetes y ajustes están repartidos por este archivo.
-  3. Luz nocturna, grabar pantalla con el estilo de las capturas y, al final, GRUB.
+  3. Luz nocturna, grabar pantalla con el estilo de las capturas y, al final, GRUB (hecho, instalado y arrancado de verdad el 21/12/26).
+  4. Pedido por el usuario (21/12/26): agregarle cosas a SDDM y mejorar la animación de apagar (le parece de una versión vieja).
+  - **Versión 1.0 = modo oscuro/noche** en todo. El modo claro será la **2.0** y cambiará casi todo, también SDDM: no mezclarlo ahora.
   - Sueltos: las carpetas se abren con VSCodium en vez de Dolphin (`xdg-mime query default inode/directory`); 18 GB de paquetes en caché; el repo de GitHub sigue público y el usuario lo quería privado.
   - Sin probar con lo real: Bluetooth con un aparato conectado, la bandeja con Steam y Discord, el pez de las descargas con `sudo` y `yay`.
 - Medidas en reposo (workspace vacío, sin música, % de un núcleo): antes, barra 17,6 + Hyprland 21,8 + fondo ~16 y GPU ocupada 62 %; con el número a pasos y el fondo a 24 fps, barra 1,9 + Hyprland 20 + fondo ~13 y GPU 51 %. Quitando efectos de uno en uno, con una ventana quieta (total ~38 % de CPU, GPU 60 %): fondo animado ~19 puntos de CPU y ~50 de GPU; borde que gira ~17 y ~10; blur ~4 y ~14; glow casi nada. Sin fondo ni borde en movimiento: ~2 % y ~2 %. Dejar el ratón quieto sobre un icono de la barra suma ~18 (su gesto va en bucle): al medir, apartar el puntero. La GPU se mide con `rc6_residency_ms` en `/sys/class/drm/card1/gt/gt0/` (no hay `intel_gpu_top`).
+- Revisión de rendimiento (21/12/26, una ventana quieta, sin música): total 49 % de un núcleo y gráfica al 61 %. Con borde y fondo quietos, 6 % y 3 %. Lo propuesto, medido y aún **sin aplicar**:
+  - Borde a pasos (**descartado**: el usuario lo probó el 21/12/26 y volvió al de siempre; no proponerlo otra vez): apagar `borderangle` y girar el ángulo con `hl.timer` cada 100 ms, 6° por paso (misma vuelta de 6 s). Hyprland baja de 22,7 a 11,1 con el fondo en marcha, y de 18,7 a 5,6 con el fondo parado. Hoy gasta ~12 puntos aun en un workspace vacío.
+  - Fondo: `any_window = "pause"` en `[global.auto_replay]` de waywallen lo para con una ventana delante y vuelve solo al quedar vacío (probado): ~20 puntos de CPU y ~30-50 de gráfica.
+  - Sonido: cava y el fondo (`enable_audio`, `audio_capture_enabled`) mantienen la tarjeta de sonido despierta siempre: ~5 puntos. Idea: cava solo con música sonando.
+  - `intel-media-driver` (VAAPI): instalado el 21/12/26. Sin él, el vídeo de las apps nativas va por CPU (1080p60: ~50-67 % de un núcleo; con él, ~10 %). OBS graba con x264: ~156 % contra ~32 % con VAAPI. Zen (flatpak) trae el suyo.
+  - `MAKEFLAGS` sin poner en `/etc/makepkg.conf`: yay compila con un solo hilo. GRUB espera 5 s de los ~23 del arranque.
+  - No hace falta tocar: memoria (2,3 de 16 GB), servicios, zsh (46 ms).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.
 

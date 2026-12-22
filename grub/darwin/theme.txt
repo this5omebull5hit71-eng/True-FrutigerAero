@@ -1,0 +1,40 @@
+# Tema de GRUB "Darwin": Gaster en la penumbra. Fondo, letras y punto los hace ../crear.sh
+title-text: ""
+desktop-color: "#000000"
+desktop-image: "fondo.png"
+desktop-image-scale-method: "crop"
+desktop-image-h-align: "right"
+terminal-font: "Unifont Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ boot_menu {
+    left = 5%
+    top = 100%-272
+    width = 62%
+    height = 192
+    item_font = "Darwin Regular 25"
+    item_color = "#7b8b91"
+    selected_item_color = "#ffffff"
+    selected_item_pixmap_style = "elegido_*.png"
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    item_height = 48
+    item_padding = 0
+    item_spacing = 0
+    scrollbar = false
+}
++ label {
+    id = "__timeout__"
+    left = 5%+40
+    top = 100%-62
+    width = 40%
+    height = 24
+    text = "Arranca en %d s"
+    font = "Darwin Regular 18"
+    color = "#647379"
+}
