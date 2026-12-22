@@ -14,7 +14,7 @@ Item {
     property real gap: 3         // hueco entre barras
     property int rate: 20        // datos por segundo: es lo que más gasta. La gráfica rellena
                                  // el movimiento entre uno y otro, así que se ve fluido igual
-    property bool paused: false  // modo gaming: cierra cava
+    property bool paused: false  // modo gaming o nada sonando: cierra cava
     property real level: 0       // nivel medio (0..1): la cascada del bloqueo late con él
     readonly property alias bars: fx   // las alturas (a0..b3, phase): las lee la cava de fondo del bloqueo
 
@@ -51,7 +51,7 @@ Item {
         id: cava
         onStarted: vis.startedAt = Date.now()
         onExited: {
-            if (vis.paused) return;                                       // modo gaming: cerrado a propósito
+            if (vis.paused) return;                                       // cerrado a propósito
             if (Date.now() - vis.startedAt > 10000) vis.retryMs = 1000;   // iba bien: reintento rápido
             retry.restart();
         }

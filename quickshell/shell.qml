@@ -37,6 +37,7 @@ PanelWindow {
     // Pausa cava y las animaciones para que la barra no gaste mientras juegas.
     property bool gameMode: false
     IpcHandler {
+        function power(): void { root.openPowerMenu(); }   // abre o cierra el menú de apagar (no apaga nada)
         target: "bar"
         function gamemode(on: bool): void { root.gameMode = on; }
         // Abre o cierra el panel del reproductor: quickshell ipc call bar media
@@ -127,6 +128,12 @@ PanelWindow {
     property PwNode sink: Pipewire.defaultAudioSink
     // Sin el tracker, las propiedades de audio del nodo no se rellenan
     PwObjectTracker { objects: [root.sink] }
+    // ¿Hay alguna app con sonido abierto? Solo entonces corre cava: escuchando siempre, no dejaba
+    // descansar la tarjeta de sonido. Al callar espera un poco, por si es un hueco entre canciones.
+    readonly property bool soundNow: Pipewire.nodes.values.some(n => n.type === PwNodeType.AudioOutStream)
+    property bool soundOn: false
+    onSoundNowChanged: if (soundNow) { soundRest.stop(); soundOn = true; } else soundRest.restart()
+    Timer { id: soundRest; interval: 4000; onTriggered: root.soundOn = false }
     property int volPct: sink && sink.audio ? Math.round(sink.audio.volume * 100) : -1
     property bool volMuted: sink && sink.audio ? sink.audio.muted : false
     property string volIcon: {
@@ -1422,7 +1429,7 @@ PanelWindow {
             Visualizer {
                 id: cavaRow
                 anchors.verticalCenter: parent.verticalCenter
-                paused: root.gameMode
+                paused: root.gameMode || !root.soundOn   // sin sonido, cava ni existe
             }
 
             // Canción (aparece al expandir con clic derecho)
