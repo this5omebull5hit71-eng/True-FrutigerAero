@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=True Frutiger
+Description=Darwin y los cuatro mundos: Frutiger Aero abierto, los demás dormidos
+Author=True
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6
+Theme-Id=true-frutiger
+Theme-API=2.0

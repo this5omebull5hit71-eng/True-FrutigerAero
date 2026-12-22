@@ -21,7 +21,7 @@ Responde en español.
 - `wallpapers/` → escenas de Wallpaper Engine extraídas (shaders waterripple/cursorripple), se muestran con waywallen.
   - waywallen arranca con `--no-ui` (Startup.lua): pone el fondo sin abrir su ventana. El usuario no quiere que la app se abra sola; para elegir otro fondo, abrirla a mano.
   - Es un flatpak: su config real es `~/.var/app/org.waywallen.waywallen/config/waywallen/config.toml` (no la de `~/.config/waywallen`), fuera del repo. Escenas: `[plugin.wescene-renderer]`, `fps = "24"` (antes 30). Se aplica con `flatpak kill org.waywallen.waywallen` y volver a lanzarlo. Dibujarlo a la medida de la pantalla (768p en vez de 1080p) no ahorró nada medible.
-- `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
+- `sddm/true-frutiger/` → pantalla de inicio propia (sección "Pantalla de inicio"). `sddm/qylock/` → pack de temas de login de terceros (muy pesado: vídeos .mp4).
 - `zsh/`, `starship/`, `kitty/` → la terminal (sección "Terminal").
 
 ## Enlaces simbólicos
@@ -281,9 +281,22 @@ Responde en español.
 - Lo abre `hl.dsp.global("quickshell:keys")` → `GlobalShortcut` en shell.qml. Probar: `hyprctl dispatch 'hl.dsp.global("quickshell:keys")'` (alterna).
 - Va en un `LazyLoader`: cerrado no existe. Sin animación en modo gaming. Capa `quickshell-keys`.
 
+## Pantalla de inicio (sddm/true-frutiger, SDDM en Qt 6)
+- Diseño elegido con maquetas (`maquetas/entrada-gaster.html`): Darwin gigante detrás de los cuatro logos. Solo **Frutiger Aero** se puede abrir; los otros tres salen dormidos, con candado, "como personajes bloqueados" (idea del usuario): al tocarlos tiemblan y Darwin dice que duermen. Se abren cuando exista su escritorio: `abiertos` en `theme.conf` y pasar su paisaje desde la maqueta (los shaders `hac`, `pix`, `fut`, y sus estilos de mano ya están en `mano.frag`).
+- `Main.qml`: un reloj (`tick`) mueve todo; medidas en 1366x768 escaladas. `Capa.qml` = dibujo aparte que solo se rehace al pedirlo; Darwin y el mundo se redibujan por turnos. Al tocar un shader o `comun.glsl`: `shaders/compilar.sh`.
+- Escribir directamente entra en Frutiger Aero con esa letra. ← → y Enter eligen, Esc vuelve. Botones de suspender, reiniciar y apagar abajo a la derecha.
+- Tras 90 s sin tocarla baja a 10 dibujos por segundo (`calmaTras`). Gasto: ~21 % de un núcleo y ~22 ms de GPU por dibujo con el mundo abierto (~45 fps).
+- `sddm/probar.sh [denegar]` la abre en una ventana sin comprobar contraseñas. `sddm/instalar.sh` la copia al sistema (SDDM no lee la carpeta personal: repetir tras cada cambio); `sddm/instalar.sh volver` regresa a la anterior (respaldo en `/etc/sddm-tema-anterior.conf`). No dejar copias en `/etc/sddm.conf.d`: SDDM lee todos los archivos de esa carpeta, también un `.antes`, y gana el último.
+- Para capturarla sin molestar: `hyprctl output create headless PRUEBA`, una regla que mande allí `sddm-greeter.*`, y al acabar `output remove` y `hyprctl reload`. El registro sale en `journalctl --user`, no en la terminal.
+
 ## Pendientes conocidos
 - **Lo que falta** (propuesto al usuario el 20/12/26, en este orden; la IA de la barra va aparte):
-  1. Pantalla de inicio de sesión (SDDM): sigue con `qylock-win7`, de terceros. Hacerla hermana del bloqueo, con maquetas antes.
+  1. Pantalla de inicio de sesión (SDDM): hecha, instalada y probada en un arranque real (21/12/26).
+     - Idea del usuario (20/12/26): **cuatro escritorios** (Frutiger Aero, hacker, pixel art, futurista) y elegir uno al encender, con el logo de Arch en la estética de cada uno. GRUB no anima: el selector va en SDDM, con una sesión por escritorio.
+     - Decidido: primero terminar Frutiger Aero entero; los otros tres, después. El bloqueo se queda como está (SDDM solo sale al encender, reiniciar o cerrar sesión).
+     - Lo quiere muy animado: al acercar el ratón a un logo, crece y su mundo se va construyendo (ciudad, lluvia de código, píxeles, edificios con humo); con las flechas, igual de fluido, sin cortes.
+     - **Elegida la opción 1, "cuatro logos"**, con **Darwin** gigante detrás de los logos, como un planeta: `maquetas/entrada-gaster.html` (abrir en el navegador; la anterior, con otra cara, es `entrada-darwin.html`). En reposo, fondo de espacio. Mira hacia el logo elegido y sale en el cielo de cada mundo a su manera (letras en el hacker, píxeles en pixel art, entre edificios en el futuro). Las manos cuelgan desde arriba, como para coger algo, y van **siempre detrás de los logos** (pedido por el usuario): la del lado del ratón lo sigue y, al llegar a un logo, se cierra sobre su punta; con flechas va sola. Cara y manos cambian de material con el mundo: cristal con agua, letras, píxeles y metal con luz naranja. Para que vaya fluida, Darwin y el mundo se redibujan por turnos. Ya es un tema de SDDM (sección "Pantalla de inicio"). Las otras: `entrada-animada.html` y `encendido.html`.
+     - Darwin es el nombre de la IA personal del usuario (`aiCapsule` en la barra), con la imagen de Gaster (Undertale), **fiel al videojuego** (sprite "mysteryman") y con el ambiente oscuro de los fanarts que eligió: ojo izquierdo caído con grieta hacia arriba, ojo derecho ovalado con grieta hasta la boca, pupilas = **un punto** (no una estrella), cara alargada y **boca muy abierta** en media luna negra (`boca` en el shader; con la boca cerrada no le convencía) y barbilla corta, estrecha y pegada a la boca (con quijada larga le pareció "jetón"), cuello vendado, abrigo negro, manos sueltas con un agujero en la palma. El icono de la barra (`assets/ai-mask.svg`) no le gusta: se rehará más adelante, cuando lo pida.
   2. Instalador y README: no hay; los enlaces, paquetes y ajustes están repartidos por este archivo.
   3. Luz nocturna, grabar pantalla con el estilo de las capturas y, al final, GRUB.
   - Sueltos: las carpetas se abren con VSCodium en vez de Dolphin (`xdg-mime query default inode/directory`); 18 GB de paquetes en caché; el repo de GitHub sigue público y el usuario lo quería privado.
