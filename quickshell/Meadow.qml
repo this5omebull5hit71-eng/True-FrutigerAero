@@ -5,19 +5,23 @@ import Quickshell.Wayland
 
 // MENÚ DE APAGADO "PRADERA DE NOCHE" (idea del usuario: Frutiger Aero realista y de noche,
 //   sustituye a wlogout). La escena la pinta shaders/night.frag una sola vez (cielo con
-//   nubes, luna, un planeta transparente, ciudad, lago y colinas) y se guarda como foto:
+//   nubes, un planeta con anillos, la Tierra, ciudad, lago y colinas) y se guarda como foto:
 //   después no gasta. Encima se mueven estrellas, luciérnagas, burbujas y una mariposa.
 //   Cinco briznas de hierba con una gota de rocío colgando de la punta: cada gota es un
 //   botón y dentro se ve la pradera del revés (shaders/dew.frag), como en una gota de verdad.
-//   Al pulsar una, la gota se suelta, cae a la hierba, salpica y entonces se hace la acción.
+//   Al pulsar una, su cuello se estira y se rompe, cae temblando al lago, levanta una corona de
+//   agua y un chorro (shaders/splash.frag) y abre ondas (lake.frag). Luego se hace la acción.
 //   Teclas: L E U R S (como en wlogout), ← → y Enter, Esc o clic en el cielo para salir.
 //   Todo sale de un reloj (t, en segundos). Iconos y adornos en assets/pradera.
 //   Para probar sin apagar nada: QS_PRADERA_PRUEBA=1 quickshell (solo escribe la acción).
+//   QS_PRADERA_RITMO=0.2 la pone a cámara lenta, para revisar la caída, y QS_PRADERA_PULSA=4 pulsa sola una gota (solo en prueba).
 PanelWindow {
     id: menu
 
     signal finished()             // avisa a shell.qml de que ya puede destruirlo
     property bool animate: true   // false en modo gaming: aparece quieto y sin caída
+    readonly property real pace: parseFloat(Quickshell.env("QS_PRADERA_RITMO")) || 1
+    readonly property int autoPick: parseInt(Quickshell.env("QS_PRADERA_PULSA") || "-1")   // pruebas: pulsa sola esa gota (0-4)
     readonly property bool dryRun: Quickshell.env("QS_PRADERA_PRUEBA") === "1"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -42,7 +46,11 @@ PanelWindow {
     readonly property var tipX: [263, 473, 683, 893, 1103]   // punta de cada brizna
     readonly property var tipY: [420, 392, 378, 392, 420]   // bajas: el árbol de la foto queda a la vista
     readonly property real ground: 650        // donde cae la gota (en el lago)
-    readonly property real gravity: 2600      // px/s²
+    readonly property real gravity: 1500      // px/s²
+    readonly property real tPinch: 0.34       // s que tarda en estirarse y romperse el cuello
+    readonly property real sag: 46            // px que baja mientras se estira
+    readonly property real farR: 0.64         // tamaño al llegar al lago (cae alejándose un poco)
+    readonly property real tShow: 1.05        // s que se ve la salpicadura antes de hacer la acción
     readonly property real fadeTime: 0.32     // s que tarda en irse
     // Al bloquear, la pradera se funde a negro (más despacio) y el bloqueo nace de ese negro
     // (pedido por el usuario: antes había un corte). La pradera sigue en negro `lockHold` s,
@@ -72,8 +80,9 @@ PanelWindow {
     FrameAnimation {
         running: menu.animate && !menu.done
         onTriggered: {
-            menu.t += frameTime;
-            if (menu.picked >= 0 && !menu.ran && menu.t - menu.pickT > menu.fallTime(menu.picked) + 0.3)
+            menu.t += frameTime * menu.pace;
+            if (menu.dryRun && menu.autoPick >= 0 && menu.picked < 0 && menu.t > 2) menu.pick(menu.autoPick);
+            if (menu.picked >= 0 && !menu.ran && menu.hitT > menu.tShow)
                 menu.run(menu.picked);
             if (menu.leaving) {
                 menu.fade = Math.min(1, menu.fade + frameTime / (menu.toLock ? menu.lockFade : menu.fadeTime));
@@ -95,13 +104,30 @@ PanelWindow {
     // Gelatina: crece, se pasa y tiembla hasta quedarse
     function jelly(x) { return x <= 0 ? 0 : 1 - Math.exp(-5.5 * x) * Math.cos(11 * x); }
 
-    function dropCY(i) { return tipY[i] + dropR * 1.05; }        // centro de la gota
-    function landY(i) { return ground - (dropCY(i) + dropR * 1.1); }
-    function fallTime(i) { return Math.sqrt(2 * landY(i) / gravity); }
-    function fallY(i) {
-        if (picked !== i) return 0;
-        const f = t - pickT;
-        return Math.min(0.5 * gravity * f * f, landY(i));
+    // ---- La gota que cae ----
+    // Tras romperse el cuello cae recta desde donde estaba la punta (la brizna se mece).
+    readonly property real sincePick: picked >= 0 ? t - pickT : 0
+    readonly property real freeT: sincePick - tPinch               // desde que se suelta
+    readonly property real v0: 2 * sag / tPinch                    // velocidad que ya lleva
+    readonly property point from: {
+        if (picked < 0) return Qt.point(0, 0);
+        const bx = tipX[picked] - 95, by = 768 + 20 / sy;
+        const a = swayAt(picked, pickT + tPinch, 0) * Math.PI / 180;
+        const x = 95, y = tipY[picked] + dropR * 1.05 + sag - by;
+        return Qt.point(bx + x * Math.cos(a) - y * Math.sin(a), by + x * Math.sin(a) + y * Math.cos(a));
+    }
+    readonly property real dropH: ground - dropR * farR - from.y    // lo que cae hasta tocar el agua
+    readonly property real tFall: (Math.sqrt(v0 * v0 + 2 * gravity * Math.max(dropH, 1)) - v0) / gravity
+    readonly property real hitT: picked >= 0 && animate ? freeT - tFall : -1   // desde el choque
+
+    // Inclinación de cada brizna: viento, ratón, el peso de la gota al estirarse y el latigazo al soltarla
+    function swayAt(i, time, hv) {
+        let a = (animate ? 1.3 * Math.sin(time * 1.05 + i * 1.7) : 0) + 2.5 * hv;
+        if (picked === i) {
+            const s = time - pickT, u = clamp01(s / tPinch);
+            a += s < tPinch ? 2.6 * u * u : 2.6 * Math.exp(-3.2 * (s - tPinch)) * Math.cos(13 * (s - tPinch));
+        }
+        return a;
     }
 
     function pick(i) {
@@ -132,14 +158,12 @@ PanelWindow {
     // (cielo y paisaje). Las capas se ven en pantalla y también las leen las gotas.
     // ========================================================
     Image { id: photoImg; source: "assets/pradera/pradera.jpg"; visible: false }
-    Image { id: moonImg; source: "assets/pradera/luna.jpg"; sourceSize: Qt.size(256, 243); visible: false }
     Image { id: earthImg; source: "assets/pradera/tierra.jpg"; sourceSize: Qt.size(640, 640); visible: false }
     ShaderEffect {
         id: skyPaint
         width: menu.width; height: menu.height
         property real part: 0
         property var photo: photoImg
-        property var moon: moonImg
         property var earth: earthImg
         fragmentShader: "file://" + Quickshell.shellPath("shaders/night.frag.qsb")
     }
@@ -148,7 +172,6 @@ PanelWindow {
         width: menu.width; height: menu.height
         property real part: 1
         property var photo: photoImg
-        property var moon: moonImg
         property var earth: earthImg
         fragmentShader: "file://" + Quickshell.shellPath("shaders/night.frag.qsb")
     }
@@ -184,7 +207,7 @@ PanelWindow {
                 x: h1 * menu.width
                 y: h2 * 330 * menu.sy
                 color: "#e8f4ff"
-                visible: Math.hypot(x - 1110 * menu.sx, y - 122 * menu.sy) > 90 * menu.sx
+                visible: Math.hypot(x - 1110 * menu.sx, y - 128 * menu.sy) > 135 * menu.sx
                 opacity: menu.smooth(0.3, 0.9, menu.t) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(menu.t * (1.3 + h1 * 2.5) + index * 2.1)))
             }
         }
@@ -224,7 +247,7 @@ PanelWindow {
             }
         }
 
-        // Pájaros en bandada (en V) que cruzan por delante de la luna
+        // Pájaros en bandada (en V) que cruzan por delante del planeta
         Repeater {
             model: [ { dx: 0, dy: 0, s: 1.0 }, { dx: 30, dy: 13, s: 0.85 }, { dx: 30, dy: -12, s: 0.9 }, { dx: 60, dy: 25, s: 0.75 }, { dx: 62, dy: -23, s: 0.8 } ]
             Image {
@@ -271,6 +294,8 @@ PanelWindow {
                 property real time: menu.t
                 property real waterY: shore
                 property real moonX: 1110 / 1366
+                property real dropT: menu.hitT
+                property point dropAt: Qt.point(menu.from.x, menu.ground)
                 fragmentShader: "file://" + Quickshell.shellPath("shaders/lake.frag.qsb")
             }
 
@@ -293,12 +318,15 @@ PanelWindow {
 
             // Esferas de cristal flotando en el lago (dentro, la escena del revés)
             Repeater {
-                model: [ { x: 450, y: 676, r: 40, p: 0 }, { x: 1186, y: 664, r: 30, p: 1.7 }, { x: 1316, y: 686, r: 20, p: 3.1 } ]
+                model: [ { x: 366, y: 676, r: 40, p: 0 }, { x: 1246, y: 664, r: 30, p: 1.7 }, { x: 1326, y: 690, r: 20, p: 3.1 } ]
                 Item {
                     required property var modelData
                     readonly property real rad: modelData.r * menu.sx
                     x: modelData.x * menu.sx - rad
-                    y: modelData.y * menu.sy - rad + 2.5 * Math.sin(menu.t * 1.2 + modelData.p)
+                    // al pasarle por debajo las ondas de la gota, cabecea
+                    readonly property real wave: menu.hitT - Math.hypot(modelData.x - menu.from.x, (modelData.y - menu.ground) / 0.26) / 165
+                    readonly property real bob: menu.hitT > 0 && wave > 0 ? 7 * Math.exp(-2.2 * wave) * Math.sin(13 * wave) : 0
+                    y: modelData.y * menu.sy - rad + 2.5 * Math.sin(menu.t * 1.2 + modelData.p) - bob * menu.sy
                     width: 2 * rad; height: 2 * rad
                     opacity: menu.smooth(0.9, 1.4, menu.t)
                     ShaderEffect {
@@ -309,6 +337,9 @@ PanelWindow {
                         property size radius: Qt.size(modelData.r / 1366 * 0.8, modelData.r / 768 * 0.8)
                         property real hover: 0
                         property real sphere: 1
+                        property real len: 1
+                        property real neck: 0
+                        property real thin: 0
                         fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
                     }
                 }
@@ -381,15 +412,11 @@ PanelWindow {
                 readonly property real grow: menu.backOut(0.45 + 0.07 * index, 0.9 + 0.07 * index, menu.t)
                 readonly property real form: menu.animate ? menu.jelly(menu.t - 0.85 - 0.07 * index) : 1
                 readonly property bool falling: menu.picked === index
-                readonly property real fall: menu.fallY(index)
-                readonly property bool landed: falling && fall >= menu.landY(index)
-                readonly property real since: falling ? menu.t - menu.pickT : 0
+                readonly property bool gone: falling && menu.freeT >= 0          // ya se soltó
+                readonly property real pinch: falling ? menu.clamp01(menu.sincePick / menu.tPinch) : 0
                 property real hv: menu.sel === index && !falling ? 1 : 0
                 Behavior on hv { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                // Se mece con el viento; con el ratón encima pesa más. Al soltar la gota, latigazo.
-                readonly property real sway: (menu.animate ? 1.3 * Math.sin(menu.t * 1.05 + index * 1.7) : 0)
-                    + 2.5 * hv
-                    + (falling ? -4 * Math.exp(-3.5 * since) * Math.cos(10 * since) : 0)
+                readonly property real sway: menu.swayAt(index, menu.t, hv)
 
                 anchors.fill: parent
                 transform: [
@@ -424,24 +451,29 @@ PanelWindow {
                     }
                 }
 
-                // La gota: cuelga de la punta (crece desde arriba)
+                // La gota: cuelga de la punta (crece desde arriba). Al pulsarla pesa, y el cuello se estira
                 Item {
                     id: drop
-                    visible: !dew.landed && dew.form > 0.01
-                    width: 2 * dew.rad; height: 2.2 * dew.rad
+                    readonly property real body: 1.1 * dew.rad                   // medio alto del cuerpo
+                    readonly property real len: 1 + dew.pinch * dew.pinch * menu.sag * menu.sy / body
+                    visible: !dew.gone && dew.form > 0.01
+                    width: 2 * dew.rad; height: body * (1 + len)
                     x: dew.tx - dew.rad
-                    y: dew.ty - 0.05 * dew.rad + dew.fall * menu.sy
+                    y: dew.ty - 0.05 * dew.rad
                     transformOrigin: Item.Top
-                    scale: dew.form * (1 + 0.1 * dew.hv) * (dew.falling ? 1 + 0.06 * Math.sin(dew.since * 30) : 1)
+                    scale: dew.form * (1 + 0.1 * dew.hv)
 
                     ShaderEffect {
                         anchors.fill: parent
                         property var sky: skyTex
                         property var ground: groundTex
-                        property point center: Qt.point(dew.tx / menu.width, (drop.y + drop.height / 2) / menu.height)
+                        property point center: Qt.point(dew.tx / menu.width, (drop.y + drop.body * drop.len) / menu.height)
                         property size radius: Qt.size(dew.rad / menu.width, 1.1 * dew.rad / menu.height)
                         property real hover: dew.hv
                         property real sphere: 0
+                        property real len: drop.len
+                        property real neck: menu.smooth(0, 0.8, dew.pinch)
+                        property real thin: 1 - 0.85 * menu.smooth(0.35, 1, dew.pinch)
                         fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
                     }
                     Image {
@@ -449,43 +481,87 @@ PanelWindow {
                         width: dew.rad * (0.82 + 0.14 * dew.hv); height: width
                         sourceSize: Qt.size(96, 96)
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: parent.height * 0.55 - height / 2
+                        y: drop.body * (drop.len + 0.1) - height / 2
                         opacity: 0.95
                     }
                 }
-
-                // Salpicadura al tocar la hierba
-                Item {
-                    readonly property real s: dew.since - menu.fallTime(dew.index)
-                    visible: dew.falling && s > 0 && s < 0.7
-                    x: dew.tx; y: menu.ground * menu.sy
-                    Rectangle {
-                        readonly property real k: menu.clamp01(parent.s / 0.5)
-                        width: (30 + 190 * k) * menu.sx; height: width * 0.26
-                        x: -width / 2; y: -height / 2
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: 2.5
-                        border.color: "#bfeeff"
-                        opacity: 0.9 * (1 - k)
-                    }
-                    Repeater {
-                        model: 7
-                        Rectangle {
-                            required property int index
-                            readonly property real ang: Math.PI * (0.12 + 0.76 * index / 6)
-                            readonly property real v: 260 + 90 * ((index * 37) % 5) / 4
-                            readonly property real s: parent.s
-                            width: 9 * menu.sx; height: width; radius: width / 2
-                            x: Math.cos(ang) * v * s - width / 2
-                            y: -Math.sin(ang) * v * s + 0.5 * 1800 * s * s - height / 2
-                            color: "#cfefff"
-                            border.width: 1; border.color: "#ffffff"
-                            opacity: 1 - menu.clamp01(s / 0.6)
-                        }
-                    }
+                // Lo que queda en la punta al romperse el cuello: una perlita que tiembla
+                ShaderEffect {
+                    readonly property real j: 0.30 * Math.exp(-5 * menu.freeT) * Math.cos(30 * menu.freeT)
+                    visible: dew.gone
+                    width: 15 * menu.sx * (1 - j); height: 17 * menu.sx * (1 + j)
+                    x: dew.tx - width / 2; y: dew.ty - 2
+                    property var sky: skyTex
+                    property var ground: groundTex
+                    property point center: Qt.point(dew.tx / menu.width, dew.ty / menu.height)
+                    property size radius: Qt.size(0.02, 0.035)
+                    property real hover: 0
+                    property real sphere: 0
+                    property real len: 1
+                    property real neck: 0
+                    property real thin: 0
+                    fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
                 }
             }
+        }
+
+        // La gota en el aire: recoge la cola, tiembla (alta y ancha por turnos) y entra en el lago.
+        // Se corta en la línea del agua.
+        Item {
+            visible: menu.freeT >= 0 && menu.hitT < 0.09 && menu.animate && menu.picked >= 0
+            width: menu.width; height: (menu.ground + 5) * menu.sy
+            clip: true
+            Item {
+                id: free
+                readonly property real f: Math.max(menu.freeT, 0)
+                readonly property real size: 1 - (1 - menu.farR) * menu.smooth(0, menu.tFall, f)
+                readonly property real wob: 0.13 * Math.exp(-3.5 * f) * Math.sin(24 * f)
+                readonly property real tail: Math.exp(-f / 0.035)
+                readonly property real rx: menu.dropR * menu.sx * size * (1 + wob)
+                readonly property real ry: menu.dropR * menu.sx * size * (1.1 - 0.1 * menu.smooth(0, 0.12, f)) * (1 - wob)
+                readonly property real len: 1 + tail * menu.sag / (1.1 * menu.dropR)
+                width: 2 * rx; height: ry * (1 + len)
+                x: menu.from.x * menu.sx - rx
+                y: (menu.from.y + menu.v0 * f + 0.5 * menu.gravity * f * f) * menu.sy - ry * len
+                ShaderEffect {
+                    anchors.fill: parent
+                    property var sky: skyTex
+                    property var ground: groundTex
+                    property point center: Qt.point(menu.from.x / 1366, (free.y + free.ry * free.len) / menu.height)
+                    property size radius: Qt.size(free.rx / menu.width, free.ry / menu.height)
+                    property real hover: 0
+                    property real sphere: 0
+                    property real len: free.len
+                    property real neck: 1
+                    property real thin: 0.15 * free.tail
+                    fragmentShader: "file://" + Quickshell.shellPath("shaders/dew.frag.qsb")
+                }
+                // el dibujo se disuelve en el agua durante la caída
+                Image {
+                    source: menu.picked >= 0 ? "assets/pradera/" + menu.actions[menu.picked].name + ".svg" : ""
+                    width: free.rx * 0.82; height: width
+                    sourceSize: Qt.size(96, 96)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: free.ry * (free.len + 0.1) - height / 2
+                    opacity: 0.95 * (1 - menu.smooth(0.3, 1, free.f / menu.tFall))
+                }
+            }
+        }
+
+        // Salpicadura en 3D (shaders/splash.frag). Solo existe el segundo que dura.
+        ShaderEffect {
+            readonly property real w: 460
+            readonly property real h: 230
+            visible: menu.hitT > 0 && menu.hitT < 1.1
+            x: (menu.from.x - w / 2) * menu.sx; y: (menu.ground - 180) * menu.sy
+            width: w * menu.sx; height: h * menu.sy
+            property var sky: skyTex
+            property var ground: groundTex
+            property real hitT: menu.hitT
+            property size box: Qt.size(w, h)
+            property point foot: Qt.point(w / 2, 180)
+            property point at: Qt.point(menu.from.x, menu.ground)
+            fragmentShader: "file://" + Quickshell.shellPath("shaders/splash.frag.qsb")
         }
 
         // Etiquetas: pastillas brillantes tipo Aero, quietas bajo cada gota

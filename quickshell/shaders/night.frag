@@ -1,8 +1,9 @@
 #version 440
+#extension GL_GOOGLE_include_directive : enable
 // PRADERA DE NOCHE (Meadow.qml): se pinta una sola vez y se guarda como foto.
 // La base es una foto real de día (assets/pradera/pradera.jpg) pasada a noche
 // ("noche americana", como en el cine): se oscurece y enfría, y su cielo se cambia
-// por uno nocturno con estrellas, nubes, la luna (luna.jpg) y la Tierra (tierra.jpg).
+// por uno nocturno con estrellas, nubes, un planeta con anillos (world.glsl) y la Tierra (tierra.jpg).
 // part = 0: cielo (opaco)
 // part = 1: colinas, árbol y lago de la foto (transparente donde la foto tenía cielo)
 // Medidas en px de una pantalla de 1366x768; la foto es 16:9 y se estira igual.
@@ -16,28 +17,23 @@ layout(std140, binding = 0) uniform buf {
     float part;
 };
 layout(binding = 1) uniform sampler2D photo;
-layout(binding = 2) uniform sampler2D moon;
-layout(binding = 3) uniform sampler2D earth;
+layout(binding = 2) uniform sampler2D earth;
 
-const vec2 MOON = vec2(1110.0, 112.0);
-const float MOON_R = 44.0;
+#include "world.glsl"
+
+const vec2 MOON = vec2(1110.0, 128.0);   // el planeta: da la luz de la escena, como antes la luna
+const float MOON_R = 58.0;
 const vec2 EARTH = vec2(250.0, 205.0);
 const float EARTH_R = 185.0;
 const vec2 TV = vec2(1252.0, 322.0);     // televisor tirado en la loma (su imagen la pone Meadow.qml)
 const float WATER = 0.792;               // donde empieza el lago en la foto (0..1)
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
-}
 float fbm(vec2 p) {
     float v = 0.0, a = 0.5;
     for (int i = 0; i < 6; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
     return v;
 }
-float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
 // ¿Este punto de la foto es cielo? (cian o muy claro y arriba; la hierba y el árbol son verdes)
 float skyAt(vec2 uv) {
@@ -81,7 +77,7 @@ vec3 sky(vec2 P) {
     float g = clamp(P.y / 420.0, 0.0, 1.0);
     vec3 col = mix(vec3(0.004, 0.012, 0.045), vec3(0.03, 0.09, 0.2), pow(g, 1.6));
     float dm = length(P - MOON);
-    col += vec3(0.55, 0.72, 1.0) * 0.32 * exp(-dm / 110.0) + vec3(0.25, 0.42, 0.85) * 0.14 * exp(-dm / 430.0);
+    col += vec3(0.55, 0.72, 1.0) * 0.10 * exp(-dm / 150.0) + vec3(0.25, 0.42, 0.85) * 0.14 * exp(-dm / 430.0);
 
     // estrellas
     vec2 c = floor(P / 3.0);
@@ -115,13 +111,11 @@ vec3 sky(vec2 P) {
         col = mix(col, inside, smoothstep(1.0, 0.99, r));
     }
 
-    // la luna
-    vec2 m = (P - MOON) / MOON_R;
-    float mr = length(m);
-    if (mr < 1.02) {
-        vec3 mc = texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb;
-        mc = mc * vec3(0.95, 0.98, 1.08) * 1.35;
-        col = mix(col, mc, smoothstep(1.0, 0.97, mr));
+    // el planeta de cristal con anillos, el mismo del historial de avisos
+    vec2 m = vec2(P.x - MOON.x, MOON.y - P.y);
+    if (length(m) < MOON_R * 2.4) {
+        vec4 pl = world(m, MOON_R);
+        col = mix(col, pl.rgb, pl.a);
     }
     // resplandor sobre las colinas (el horizonte nunca es negro del todo)
     col += vec3(0.1, 0.2, 0.38) * 0.4 * smoothstep(200.0, 470.0, P.y);

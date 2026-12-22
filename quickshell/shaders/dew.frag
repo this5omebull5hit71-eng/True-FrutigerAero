@@ -14,6 +14,10 @@ layout(std140, binding = 0) uniform buf {
     vec2 radius;
     float hover;
     float sphere;  // 1 = esfera de cristal (sin pico arriba)
+    // Al soltarse (en reposo: 1, 0, 0): el cuerpo sigue redondo y lo de arriba se estira en un cuello
+    float len;     // largo de la mitad de arriba, en radios
+    float neck;    // 0 = gota colgando, 1 = bola con cuello
+    float thin;    // grosor del cuello
 };
 layout(binding = 1) uniform sampler2D sky;
 layout(binding = 2) uniform sampler2D ground;
@@ -25,12 +29,20 @@ vec3 scene(vec2 uv) {
 }
 
 void main() {
-    vec2 p = (qt_TexCoord0 - 0.5) * 2.0;           // -1..1
-    // Forma de gota colgante: arriba se estrecha hacia la brizna
-    float up = max(-p.y, 0.0);
-    vec2 q = vec2(p.x * (1.0 + 0.55 * (1.0 - sphere) * up * up * up), p.y);
+    float x = (qt_TexCoord0.x - 0.5) * 2.0;                     // -1..1
+    float y = qt_TexCoord0.y * (1.0 + len) - len;               // -len..1, con el cuerpo en 0
+    float up = max(-y, 0.0) / len;
+    // Medio ancho a esta altura: colgando se estrecha hacia la brizna; al soltarse, bola y cuello
+    float arc = sqrt(max(1.0 - up * up, 0.0));
+    float hang = arc / (1.0 + 0.55 * (1.0 - sphere) * up * up * up);
+    float ball = sqrt(max(1.0 - y * y, 0.0));
+    float cord = thin * (0.16 + 0.55 * pow(abs(up - 0.62) / 0.62, 2.0)) * sqrt(clamp((1.0 - up) / 0.25, 0.0, 1.0));
+    float g = max(0.22 - abs(ball - cord), 0.0) / 0.22;
+    float w = mix(hang, max(ball, cord) + g * g * 0.055 * thin, neck);
+    if (w < 0.004) { fragColor = vec4(0.0); return; }
+    vec2 q = y > 0.0 ? vec2(x, y) : vec2(x / w * arc, -up);
     float r = length(q);
-    float a = smoothstep(1.0, 0.955, r);
+    float a = smoothstep(1.0, 1.0 - max(0.045, fwidth(r)), r);
     if (a <= 0.0) { fragColor = vec4(0.0); return; }
 
     // Refracción: imagen invertida, con ojo de pez hacia el borde

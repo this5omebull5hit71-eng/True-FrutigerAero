@@ -13,7 +13,9 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float time;
     float waterY;       // dónde empieza el agua (0..1 de la pantalla)
-    float moonX;        // x de la luna (0..1)
+    float moonX;        // x del planeta (0..1)
+    float dropT;        // segundos desde que cae la gota (negativo = no ha caído)
+    vec2 dropAt;        // dónde cae (px de 1366x768)
 };
 layout(binding = 1) uniform sampler2D sky;
 layout(binding = 2) uniform sampler2D ground;
@@ -42,6 +44,18 @@ float waves(vec2 uv) {
     return 0.75 * n + 0.25 * ph;
 }
 
+// Ondas de la gota: un tren de anillos que se abre y se apaga (r = distancia sobre el agua)
+float train(float r, float s, float amp) {
+    if (s <= 0.0) return 0.0;
+    float front = 165.0 * s, w = 20.0 + 75.0 * s;            // el tren se alarga al viajar
+    float x = (r - front) / w;
+    return amp * sin((r - front) * 0.20 / (1.0 + 0.5 * s)) * exp(-x * x * 2.2) / (1.0 + r / 130.0) * exp(-0.9 * s);
+}
+float rings(float r) {
+    float hole = exp(-pow(r / (30.0 + 95.0 * sqrt(dropT)), 2.0) * 2.0) * smoothstep(0.0, 0.05, dropT) * smoothstep(0.34, 0.16, dropT);
+    return train(r, dropT, 7.0) + train(r, dropT - 0.26, 4.5) + train(r, dropT - 0.87, 3.5) - 20.0 * hole;
+}
+
 vec3 scene(vec2 uv) {
     uv = clamp(uv, vec2(0.001), vec2(0.999));
     vec4 g = texture(ground, uv);
@@ -55,6 +69,16 @@ void main() {
     float px = 1.0 / 768.0;
     float hy = (waves(uv + vec2(0.0, 2.0 * px)) - h) * 0.5;
     float hx = (waves(uv + vec2(2.0 / 1366.0, 0.0)) - h) * 0.5;
+
+    // La gota: sus anillos inclinan el agua, así que tuercen el reflejo como las demás ondas
+    float glint = 0.0;
+    if (dropT > 0.0) {
+        vec2 v = (uv * vec2(1366.0, 768.0) - dropAt) / vec2(1.0, 0.26);    // 0.26 = PITCH en splash.frag
+        float r = max(length(v), 0.5);
+        vec2 sl = (rings(r + 1.5) - rings(r - 1.5)) / 3.0 * v / r;
+        hx += sl.x * 0.17; hy += sl.y * 0.17;
+        glint = dot(sl, vec2(-0.55, 0.85));
+    }
 
     // Reflejo: espejo respecto a la orilla (estirado, para que llegue al cielo, la luna
     // y la ciudad), torcido por la pendiente de las ondas
@@ -74,6 +98,9 @@ void main() {
     float path = exp(-abs(uv.x - moonX) * 1366.0 / (12.0 + d * 768.0 * 0.8));
     col += vec3(0.65, 0.78, 1.0) * crest * path * 0.9;
     col += vec3(0.4, 0.5, 0.7) * crest * 0.05;
+
+    col *= 1.0 - 0.6 * clamp(-glint, 0.0, 1.0);
+    col += vec3(0.42, 0.78, 0.92) * pow(clamp(glint, 0.0, 1.2), 1.5) * 1.0;
 
     // Borde con la orilla: se funde en 3 px
     float a = smoothstep(0.0, 3.0 * px, d);
