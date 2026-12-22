@@ -47,6 +47,8 @@ PanelWindow {
         function notifs(): void { root.toggleNotifs(); }
         // Bandeja de apps
         function tray(): void { if (root.trayItems.length) root.togglePanel(trayLoader); }
+        // Navegador, con la burbuja del mundo
+        function browser(): void { root.openBrowser(); }
         // Vista previa del fondo del bloqueo (LockScene.qml), sin bloquear nada
         function lockpreview(): void { lockPreviewLoader.active = !lockPreviewLoader.active; }
         function lock(): void { lockLoader.active = true; }
@@ -604,6 +606,23 @@ PanelWindow {
             lead: root.appDrop.lead
             onLaunch: Quickshell.execDetached(root.appDrop.command)
             onFinished: Qt.callLater(() => appDropLoader.active = false)
+        }
+    }
+    // NAVEGADOR (Super + B, Keybinds.lua): burbuja con un mundo (WebBubble.qml). Siempre abre una
+    // ventana nueva, como antes. Pulsado dos veces seguidas, la segunda se ignora: ya viene.
+    // Para probar con otro perfil: QS_NAVEGADOR="orden completa" quickshell
+    readonly property var webCommand: Quickshell.env("QS_NAVEGADOR") ? ["sh", "-c", Quickshell.env("QS_NAVEGADOR")] : ["flatpak", "run", "app.zen_browser.zen"]
+    function openBrowser() {
+        if (webLoader.active) return;
+        if (ambientMotion) webLoader.active = true;
+        else Quickshell.execDetached(webCommand);
+    }
+    LazyLoader {
+        id: webLoader
+        WebBubble {
+            appId: "app.zen_browser.zen"
+            onLaunch: Quickshell.execDetached(root.webCommand)
+            onFinished: Qt.callLater(() => webLoader.active = false)
         }
     }
     // Centro de una pieza de la barra, en px de pantalla

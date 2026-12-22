@@ -206,6 +206,14 @@ Responde en español.
   - Para otra app: pasar a `toggleApp/toggleTerm` el tercer dato, `root.midX(pieza)`. La ventana debe abrirse centrada.
 - `root.toggleApp/toggleTerm` en shell.qml: una ventana por app; otro clic la cierra. Tamaños en WindowRules.lua (reglas `barra-*`). nmtui se colorea con `NEWT_COLORS`.
 
+## Navegador: burbuja con un mundo (quickshell/WebBubble.qml)
+- Idea del usuario: Super+B saca del borde de abajo una burbuja con un mundo dentro (como el icono de un navegador), se despega, sube girando y se hincha hasta ser la ventana de Zen. Atajo → `quickshell ipc call bar browser`; si Quickshell no está, abre Zen sin más. En modo gaming, sin burbuja.
+- `shaders/webbubble.frag` pinta todo: la silueta es una sola curva tangente a la burbuja (`shape`; uniendo formas sueltas salían picos) y el mundo es una esfera con el mapa `assets/mundo/mapa.png` (dibujo propio, `crear.py`), con meridianos de luz.
+- Ajustes: `radius`, `gap` (largo del cuello), `tSnap` (se despega), `tOpen` (cuándo debe salir la ventana), `whirl` (giro) y `leadCold/leadWarm` (lo que tarda Zen: 1,2 s cerrado y 0,55 s abierto; se lanza con esa antelación). Si tarda más, el mundo sigue girando hasta `patience`.
+- Más Frutiger Aero y **nada marino** (pedido por el usuario): caen margaritas de colores (alrededor y dentro de la burbuja, como en un globo de nieve), otras brotan en los continentes y giran con el mundo, cuatro palomas le dan la vuelta por delante y por detrás, y hay mariposas. Dentro del cristal hay cielo con sol y luz verde de pradera, no agua. Son las fotos de `assets/osd/`. Al abrirse, todo sale volando hacia fuera (`burst`). Añadir una paloma, una mariposa o una flor del mundo = otra línea en su `model`.
+- Va hacia el sitio real de la ventana (`box`), aunque quede en media pantalla. La clase de Zen es `app.zen_browser.zen`. Mientras gira suma ~45 puntos de CPU (casi todo, las ~60 piezas que se mueven); cerrada, nada.
+- Probar sin tocar el perfil del usuario: `QS_NAVEGADOR="flatpak run app.zen_browser.zen --profile <carpeta>" quickshell`; volver a arrancarla normal al terminar.
+
 ## Menú de apagado "pradera de noche" (quickshell/Meadow.qml)
 - Elegido por el usuario (idea 3 de cinco). Lo quiere Frutiger Aero **realista, que no parezca un dibujo, y de noche** por el modo oscuro. Sus referencias: praderas Aero de día (lomas verdes, árbol, burbujas, mariposas) y una noche con luna, planeta y burbujas. Con dibujos o shaders salía "de dibujos animados": por eso la base son **fotos reales**. No volver a dibujos planos ni a cielo de día.
 - Fotos en `assets/pradera/`: `pradera.jpg` (lomas, árbol y lago; Unsplash), `luna.jpg` y `tierra.jpg` (Wikimedia, NASA), `tele.png` y `mariposa.png` (pngimg, sin fondo). El usuario dijo que no importa la licencia porque hará el repo privado.
