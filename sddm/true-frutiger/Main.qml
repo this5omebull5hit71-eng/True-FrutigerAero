@@ -105,7 +105,7 @@ Rectangle {
     Timer { interval: 300; running: true; repeat: true; onTriggered: if (!clave.activeFocus) clave.forceActiveFocus() }
 
     Image { id: iPradera; source: "assets/pradera.jpg"; visible: false }
-    Image { id: iLuna; source: "assets/luna.jpg"; visible: false; mipmap: true }
+    Image { id: iLuna; source: "assets/luna.jpg"; sourceSize: Qt.size(120, 114); visible: false; mipmap: true }
     Image { id: iTierra; source: "assets/tierra.jpg"; visible: false }
     Image { id: iLogo; source: "assets/logo.png"; visible: false }
     Image { id: iLetras; source: "assets/letras.png"; visible: false; mipmap: true }
@@ -152,7 +152,7 @@ Rectangle {
             id: pFondo; width: 1366; height: 768; clip: true
             ShaderEffect { width: 1366; height: 768; blending: false; property var source: cFru1 }
             ShaderEffect { id: suelo; width: 1366; height: 768; property var source: cSuelo }
-            ShaderEffect { id: lago; y: 608; width: 1366; height: 160; property real time: 0; property real waterY: 0.792; property real moonX: 1110 / 1366; property var sky: cFru1; property var ground: cSuelo; property var photo: iPradera; fragmentShader: "shaders/lake.frag.qsb" }
+            ShaderEffect { id: lago; y: 608; width: 1366; height: 160; property real time: 0; property real waterY: 0.792; property real moonX: 1130 / 1366; property var sky: cFru1; property var ground: cSuelo; property var photo: iPradera; fragmentShader: "shaders/lake.frag.qsb" }
         }
         Capa { id: cFondo; sourceItem: pFondo }
         ShaderEffect { id: pMundo; width: 1366; height: 768; property real t: 0; property real e: 0; property vector4d reg: Qt.vector4d(0, 0, 1366, 768); property var bg: cFondo; fragmentShader: "shaders/fru2.frag.qsb" }

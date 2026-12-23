@@ -19,8 +19,8 @@ layout(binding = 1) uniform sampler2D photo;
 layout(binding = 2) uniform sampler2D moon;
 layout(binding = 3) uniform sampler2D earth;
 
-const vec2 MOON = vec2(1110.0, 112.0);
-const float MOON_R = 44.0;
+const vec2 MOON = vec2(1130.0, 215.0);   // si se mueve, cambiar moonX en Main.qml
+const float MOON_R = 122.0;
 const vec2 EARTH = vec2(250.0, 205.0);
 const float EARTH_R = 185.0;
 const vec2 TV = vec2(1252.0, 322.0);     // televisor tirado en la loma (su imagen la pone Meadow.qml)
@@ -81,7 +81,7 @@ vec3 sky(vec2 P) {
     float g = clamp(P.y / 420.0, 0.0, 1.0);
     vec3 col = mix(vec3(0.004, 0.012, 0.045), vec3(0.03, 0.09, 0.2), pow(g, 1.6));
     float dm = length(P - MOON);
-    col += vec3(0.55, 0.72, 1.0) * 0.32 * exp(-dm / 110.0) + vec3(0.25, 0.42, 0.85) * 0.14 * exp(-dm / 430.0);
+    col += vec3(0.25, 0.42, 0.85) * 0.10 * exp(-dm / 430.0);
 
     // estrellas
     vec2 c = floor(P / 3.0);
@@ -90,13 +90,13 @@ vec3 sky(vec2 P) {
         float d = length(fract(P / 3.0) - vec2(hash2(c + 1.3), hash2(c + 2.7)));
         star = smoothstep(0.55, 0.0, d) * (0.25 + 0.75 * pow(hash2(c + 5.1), 3.0));
     }
-    star *= smoothstep(60.0, 200.0, dm) * (1.0 - smoothstep(0.6, 1.0, g));
+    star *= (1.0 - smoothstep(0.6, 1.0, g));
 
     // nubes finas, plateadas cerca de la luna
     vec2 q = P / vec2(320.0, 90.0) + vec2(3.0, 1.0);
     float n = fbm(q + 0.6 * vec2(fbm(q * 1.7), fbm(q * 1.7 + 4.0)));
     float cl = smoothstep(0.54, 0.84, n) * smoothstep(40.0, 260.0, P.y) * (1.0 - smoothstep(330.0, 420.0, P.y));
-    float lit = exp(-dm / 380.0);
+    float lit = 0.6 * exp(-max(dm - MOON_R, 0.0) / 220.0);
     vec3 cloudCol = mix(vec3(0.05, 0.08, 0.17), vec3(0.42, 0.52, 0.72), 0.2 + 0.8 * lit);
     col = mix(col, cloudCol, cl * 0.7);
     col += vec3(0.85, 0.9, 1.0) * star * (1.0 - cl);
@@ -115,13 +115,23 @@ vec3 sky(vec2 P) {
         col = mix(col, inside, smoothstep(1.0, 0.99, r));
     }
 
-    // la luna
+    // la luna: la esfera de cristal del bloqueo (lockscene.frag). De la foto solo se toma el dibujo
+    // de los mares, suave; deja ver las estrellas, sin aura, y por abajo se pierde en la bruma.
     vec2 m = (P - MOON) / MOON_R;
     float mr = length(m);
-    if (mr < 1.02) {
-        vec3 mc = texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb;
-        mc = mc * vec3(0.95, 0.98, 1.08) * 1.35;
-        col = mix(col, mc, smoothstep(1.0, 0.97, mr));
+    float haze = smoothstep(110.0, 350.0, P.y);
+    if (mr < 1.0) {
+        float L = luma(texture(moon, vec2(0.5 + m.x * 0.438, 0.5 + m.y * 0.461)).rgb);
+        float detail = clamp(mix(0.42, L, 0.85) + 0.05, 0.0, 1.0);
+        vec3 mc = mix(vec3(0.2, 0.32, 0.52), vec3(0.82, 0.9, 1.0), detail);
+        float z = sqrt(1.0 - mr * mr);
+        float body = 0.62 * pow(z, 0.35) * (1.0 - 0.75 * haze) * smoothstep(1.0, 0.95, mr);
+        vec3 inside = mix(col, mc, body);
+        inside += vec3(0.3, 0.6, 0.95) * pow(1.0 - z, 3.0) * 0.05 * (1.0 - 0.5 * haze);
+        float spec = smoothstep(1.0, 0.0, length((m - vec2(-0.38, -0.46)) / vec2(0.42, 0.26)));
+        inside += vec3(0.75, 0.88, 1.0) * spec * spec * 0.22;
+        inside = mix(inside, cloudCol, cl * 0.35);              // las nubes pasan por delante
+        col = mix(col, inside, smoothstep(1.0, 0.985, mr));
     }
     // resplandor sobre las colinas (el horizonte nunca es negro del todo)
     col += vec3(0.1, 0.2, 0.38) * 0.4 * smoothstep(200.0, 470.0, P.y);
