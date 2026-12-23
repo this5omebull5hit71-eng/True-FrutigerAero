@@ -68,6 +68,9 @@ disable_gamemode() {
     # 4. Barra
     quickshell ipc call bar gamemode false >/dev/null 2>&1
 
+    # 5. Si el modo lectura seguía puesto, el fondo que acaba de volver se queda en pausa
+    (sleep 1; "$(dirname "$0")/lectura.sh" fondo) >/dev/null 2>&1 &
+
     rm -f "$STATE_FILE"
     notify "Modo Gaming" "DESACTIVADO: entorno restaurado." "video-display"
 }

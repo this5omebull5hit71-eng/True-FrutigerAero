@@ -46,7 +46,7 @@ Item {
         radius: 7
         clip: true
         border.width: 1
-        border.color: leaf.hover ? "#ffffff" : "#bf7ff6ff"
+        border.color: leaf.hover ? Paleta.c("#ffffff") : Paleta.c("#bf7ff6ff")
         transform: [
             Scale { origin.x: 14; origin.y: 32; xScale: 1 + leaf.wob; yScale: 1 - leaf.wob },
             Rotation {
@@ -56,24 +56,24 @@ Item {
             }
         ]
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f2f2feff" }
-            GradientStop { position: 1.0; color: leaf.hover ? "#f2c8f8ff" : "#e6a8e8f4" }
+            GradientStop { position: 0.0; color: Paleta.c("#f2f2feff") }
+            GradientStop { position: 1.0; color: leaf.hover ? Paleta.c("#f2c8f8ff") : Paleta.c("#e6a8e8f4") }
         }
         // Cabecera con el mes (redonda arriba, recta abajo)
         Rectangle {
             width: parent.width; height: 11
             radius: 7
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 5; color: "#0090b4" }
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 5; color: Paleta.c("#0090b4") }
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#3ad8f0" }
-                GradientStop { position: 1.0; color: "#0090b4" }
+                GradientStop { position: 0.0; color: Paleta.c("#3ad8f0") }
+                GradientStop { position: 1.0; color: Paleta.c("#0090b4") }
             }
             Text {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 0.5
                 z: 1
                 text: leaf.month
-                color: "#ffffff"
+                color: Paleta.c("#ffffff")
                 font.bold: true
                 font.pixelSize: 8
                 font.family: "JetBrainsMono Nerd Font"
@@ -83,12 +83,12 @@ Item {
         Rectangle {
             x: 4; y: 13; width: 8; height: 3; radius: 1.5
             rotation: -15
-            color: "#b3ffffff"
+            color: Paleta.c("#b3ffffff")
         }
         Text {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
             text: leaf.shown.getDate()
-            color: "#04384c"
+            color: Paleta.c("#04384c")
             font.bold: true
             font.pixelSize: 15
             font.family: "JetBrainsMono Nerd Font"
@@ -100,8 +100,8 @@ Item {
         Rectangle {
             required property int modelData
             x: modelData; y: -2; width: 3; height: 5; radius: 1.5
-            color: "#d9e8fbff"
-            border.width: 0.5; border.color: "#0090b4"
+            color: Paleta.c("#d9e8fbff")
+            border.width: 0.5; border.color: Paleta.c("#0090b4")
         }
     }
 
@@ -127,16 +127,16 @@ Item {
                 scale: 0.5 + 0.5 * k
                 opacity: Math.min(1, k * 1.5)
                 border.width: 1
-                border.color: "#bf00f2fe"
+                border.color: Paleta.c("#bf00f2fe")
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#f2062a3a" }
-                    GradientStop { position: 1.0; color: "#f20a5a74" }
+                    GradientStop { position: 0.0; color: Paleta.c("#f2062a3a") }
+                    GradientStop { position: 1.0; color: Paleta.c("#f20a5a74") }
                 }
                 Text {
                     id: label
                     anchors.centerIn: parent
                     text: { const s = leaf.es.toString(leaf.date, "dddd d 'de' MMMM"); return s.charAt(0).toUpperCase() + s.slice(1); }
-                    color: "#e6faff"
+                    color: Paleta.c("#e6faff")
                     font.bold: true
                     font.pixelSize: 12
                     font.family: "JetBrainsMono Nerd Font"

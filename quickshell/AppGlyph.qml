@@ -57,7 +57,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: String.fromCodePoint(glyph.code)
-                color: parent.modelData
+                color: Paleta.c(parent.modelData)
                 font.family: "JetBrainsMono Nerd Font Propo"   // Propo = cada dibujo con su ancho real: centrado
                 font.pixelSize: glyph.height
                 renderType: Text.CurveRendering   // bordes limpios: el normal deja un hilo naranja

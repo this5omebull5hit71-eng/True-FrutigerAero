@@ -78,6 +78,8 @@ Item {
         property real pitch: vis.barW + vis.gap
         property size size: Qt.size(width, height)
         property real phase: 1
+        property color tone: Paleta.c("#00f2ff")    // el cuerpo de las barras y su brillo
+        property color deep: Paleta.c("#0078a8")    // abajo
         property vector4d a0
         property vector4d a1
         property vector4d a2

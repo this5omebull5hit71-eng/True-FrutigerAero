@@ -40,6 +40,11 @@ PanelWindow {
         function power(): void { root.openPowerMenu(); }   // abre o cierra el menú de apagar (no apaga nada)
         target: "bar"
         function gamemode(on: bool): void { root.gameMode = on; }
+        // Modo lectura: lo llama hypr/scripts/lectura.sh (ver Paleta.qml)
+        function reading(on: bool, kelvin: int): void { Paleta.warmth = kelvin; Paleta.reading = on; }
+        // Las luciérnagas (Fireflies.qml). "si" = ellas llevan el cambio y llamarán al guion.
+        function fireflies(kelvin: int): string { return root.startFireflies(kelvin); }
+        function lightGo(): void { if (flyLoader.item) flyLoader.item.lightGo(); }
         // Abre o cierra el panel del reproductor: quickshell ipc call bar media
         function media(): void { root.toggleMedia(); }
         // Lo mismo con el calendario
@@ -67,7 +72,7 @@ PanelWindow {
     // ESTILO "DARK AERO · SOLO CIAN" (variante C de las maquetas)
     // Colores en QML: #AARRGGBB (la transparencia va DELANTE, al revés que en CSS)
     // ========================================================
-    readonly property color neon: "#00f2fe"
+    readonly property color neon: Paleta.c("#00f2fe")
 
     // Halo de neón "falso": un anillo fino alrededor del padre.
     // Dos anillos (cerca y lejos, cada vez más transparentes) imitan el brillo
@@ -79,7 +84,7 @@ PanelWindow {
         radius: parent.radius + spread
         color: "transparent"
         border.width: 1
-        border.color: "#5900f2fe"
+        border.color: Paleta.c("#5900f2fe")
     }
 
     // CÁPSULA DE CRISTAL
@@ -94,15 +99,15 @@ PanelWindow {
         transform: Translate { x: root.slamX(cap); y: root.slamY(cap) }
         radius: height / 2
         gradient: Gradient {
-            GradientStop { position: 0.0;  color: "#4d03101c" }
-            GradientStop { position: 0.6;  color: "#4d03101c" }
-            GradientStop { position: 1.0;  color: "#6600a0c8" }
+            GradientStop { position: 0.0;  color: Paleta.c("#4d03101c") }
+            GradientStop { position: 0.6;  color: Paleta.c("#4d03101c") }
+            GradientStop { position: 1.0;  color: Paleta.c("#6600a0c8") }
         }
         border.width: 1
-        border.color: "#bf00f2fe"
+        border.color: Paleta.c("#bf00f2fe")
 
-        Halo { spread: 1; border.color: "#5900f2fe" }
-        Halo { spread: 3; border.color: "#1a00f2fe" }
+        Halo { spread: 1; border.color: Paleta.c("#5900f2fe") }
+        Halo { spread: 3; border.color: Paleta.c("#1a00f2fe") }
 
         // Reflejo especular: línea blanca que se desvanece hacia los lados
         Rectangle {
@@ -110,9 +115,9 @@ PanelWindow {
             height: 1
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00ffffff" }
-                GradientStop { position: 0.5; color: "#ccffffff" }
-                GradientStop { position: 1.0; color: "#00ffffff" }
+                GradientStop { position: 0.0; color: Paleta.c("#00ffffff") }
+                GradientStop { position: 0.5; color: Paleta.c("#ccffffff") }
+                GradientStop { position: 1.0; color: Paleta.c("#00ffffff") }
             }
         }
     }
@@ -529,6 +534,48 @@ PanelWindow {
     }
 
     // ========================================================
+    // LUCIÉRNAGAS del modo lectura (Fireflies.qml): solo existen mientras dura el paso (~2,5 s)
+    // ========================================================
+    property bool flyBook: true       // el libro espera a que lleguen
+    property bool flyAgain: false     // Super+N otra vez a mitad de camino: se cambia al acabar
+    function readScript(step) { Quickshell.execDetached([Quickshell.env("HOME") + "/True-Frutiger-Glass/hypr/scripts/lectura.sh"].concat(step ? [step] : [])); }
+    function startFireflies(kelvin) {
+        if (!ambientMotion || lockLoader.active) return "no";
+        if (flyLoader.active) { flyAgain = !flyAgain; return "si"; }
+        flyLoader.entering = !Paleta.reading;
+        flyLoader.kelvin = kelvin;
+        flyLoader.active = true;
+        return "si";
+    }
+    LazyLoader {
+        id: flyLoader
+        property bool entering: true
+        property int kelvin: 4200
+        Fireflies {
+            screen: root.screen
+            entering: flyLoader.entering
+            kelvin: flyLoader.kelvin
+            barTop: aiCapsule.mapToItem(null, 0, 0).y
+            barH: aiCapsule.height
+            // El libro va siempre pegado a la izquierda de la red: su sitio se sabe antes de que salga
+            book: Qt.point(netMouse.mapToItem(null, 0, 0).x - 8 - 19, barTop + barH / 2)
+            caps: {
+                const out = [];
+                for (const c of [aiCapsule, wsCapsule, clockPill, mediaCapsule, sysCapsule, powerCapsule]) out.push(c.mapToItem(null, 0, 0).x, c.width);
+                return out;
+            }
+            onBegin: { if (entering) root.flyBook = false; root.readScript("ya"); }
+            onWarmUp: root.readScript("luz")
+            onArrive: root.flyBook = true
+            onFinished: Qt.callLater(() => {
+                root.flyBook = true;
+                flyLoader.active = false;
+                if (root.flyAgain) { root.flyAgain = false; root.readScript(""); }
+            })
+        }
+    }
+
+    // ========================================================
     // CAVA EN EL ESCRITORIO (DesktopCava.qml): con música y el escritorio a la vista, es decir,
     // sin ventanas en el workspace o solo flotantes. Tapado no se vería y gastaría igual.
     // ========================================================
@@ -538,7 +585,7 @@ PanelWindow {
         target: Hyprland
         function onRawEvent(e) { if (e.name === "changefloatingmode") Hyprland.refreshToplevels(); }
     }
-    readonly property bool deskCava: ambientMotion && playingNow !== null && !lockLoader.active
+    readonly property bool deskCava: ambientMotion && !Paleta.reading && playingNow !== null && !lockLoader.active
         && deskWins.every(t => t.lastIpcObject && t.lastIpcObject.floating === true)
     onDeskCavaChanged: if (deskCava) deskCavaLoader.active = true
     LazyLoader {
@@ -717,7 +764,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         radius: height / 2
                         color: "transparent"
-                        border { width: 1.5; color: "#9ff7ff" }
+                        border { width: 1.5; color: Paleta.c("#9ff7ff") }
                         opacity: 0.6 * Math.min(1, raw * 6) * (1 - raw)   // aparece y se desvanece, sin cortes
                     }
                 }
@@ -790,20 +837,20 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 radius: height / 2
                 gradient: Gradient {
-                    GradientStop { position: 0.0;  color: "#9ff7ff" }
-                    GradientStop { position: 0.55; color: "#00c8e8" }
-                    GradientStop { position: 1.0;  color: "#0086b0" }
+                    GradientStop { position: 0.0;  color: Paleta.c("#9ff7ff") }
+                    GradientStop { position: 0.55; color: Paleta.c("#00c8e8") }
+                    GradientStop { position: 1.0;  color: Paleta.c("#0086b0") }
                 }
-                border { width: 1; color: "#ffffff" }
-                Halo { spread: 1; border.color: "#b300f2fe" }
-                Halo { spread: 3; border.color: "#3300f2fe" }
+                border { width: 1; color: Paleta.c("#ffffff") }
+                Halo { spread: 1; border.color: Paleta.c("#b300f2fe") }
+                Halo { spread: 3; border.color: Paleta.c("#3300f2fe") }
                 Rectangle {   // reflejo del gel
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 2 }
                     height: parent.height * 0.45
                     radius: height / 2
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#c0ffffff" }
-                        GradientStop { position: 1.0; color: "#10ffffff" }
+                        GradientStop { position: 0.0; color: Paleta.c("#c0ffffff") }
+                        GradientStop { position: 1.0; color: Paleta.c("#10ffffff") }
                     }
                 }
             }
@@ -913,7 +960,7 @@ PanelWindow {
                         onIsActiveChanged: if (!isActive) floatY = 0
                         Timer {
                             interval: 100; repeat: true
-                            running: root.ambientMotion && wsBtn.isActive
+                            running: root.ambientMotion && wsBtn.isActive && !Paleta.reading
                             onTriggered: {
                                 const period = 2 * (1200 + wsBtn.modelData * 150);
                                 const v = Math.round(3 * Math.sin(2 * Math.PI * Date.now() / period)) / 2;
@@ -925,11 +972,11 @@ PanelWindow {
                         // Hover = cristal tenue. El gel del activo es wsDrop, que va por debajo.
                         readonly property bool glow: isHovered && !isActive
                         gradient: Gradient {
-                            GradientStop { position: 0.0;  color: wsBtn.glow ? "#3300f2fe" : "transparent" }
-                            GradientStop { position: 0.55; color: wsBtn.glow ? "#2200b4d8" : "transparent" }
-                            GradientStop { position: 1.0;  color: wsBtn.glow ? "#1a0077b6" : "transparent" }
+                            GradientStop { position: 0.0;  color: wsBtn.glow ? Paleta.c("#3300f2fe") : "transparent" }
+                            GradientStop { position: 0.55; color: wsBtn.glow ? Paleta.c("#2200b4d8") : "transparent" }
+                            GradientStop { position: 1.0;  color: wsBtn.glow ? Paleta.c("#1a0077b6") : "transparent" }
                         }
-                        border.color: wsBtn.glow ? "#8000f2fe" : "transparent"
+                        border.color: wsBtn.glow ? Paleta.c("#8000f2fe") : "transparent"
                         border.width: 1
 
                         // Sombra del número activo
@@ -937,7 +984,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: 1 + wsBtn.floatY - wsBtn.lift
                             text: wsBtn.modelData
-                            color: "#66003a5c"
+                            color: Paleta.c("#66003a5c")
                             font.weight: Font.ExtraBold
                             font.pixelSize: wsBtn.sizeMax
                             font.family: root.numFam
@@ -952,7 +999,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: wsBtn.floatY - wsBtn.lift
                             text: wsBtn.modelData
-                            color: wsBtn.isActive ? "#ffffff" : (wsBtn.isHovered ? "#e6faff" : (wsBtn.isOccupied ? "#d4f6ff" : "#6fb4c8"))
+                            color: wsBtn.isActive ? Paleta.c("#ffffff") : (wsBtn.isHovered ? Paleta.c("#e6faff") : (wsBtn.isOccupied ? Paleta.c("#d4f6ff") : Paleta.c("#6fb4c8")))
                             font.weight: Font.ExtraBold
                             font.pixelSize: wsBtn.sizeMax
                             font.family: root.numFam
@@ -967,8 +1014,8 @@ PanelWindow {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: 8
                             width: 4; height: 4; radius: 2
-                            color: "#bffcff"
-                            Halo { spread: 1; border.color: "#9900f2fe" }
+                            color: Paleta.c("#bffcff")
+                            Halo { spread: 1; border.color: Paleta.c("#9900f2fe") }
                         }
 
                         // Siluetas (AppGlyph): una app, una; dos, juntas; tres o más, tres ventanitas apiladas
@@ -1036,18 +1083,18 @@ PanelWindow {
 
             readonly property var pool: calLoader.item   // el acuario abierto, o null
             gradient: Gradient {        // el mismo cristal que GlassCapsule
-                GradientStop { position: 0.0; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
-                GradientStop { position: 0.6; color: clockMouse.containsMouse ? "#66064a62" : "#4d03101c" }
-                GradientStop { position: 1.0; color: "#6600a0c8" }
+                GradientStop { position: 0.0; color: clockMouse.containsMouse ? Paleta.c("#66064a62") : Paleta.c("#4d03101c") }
+                GradientStop { position: 0.6; color: clockMouse.containsMouse ? Paleta.c("#66064a62") : Paleta.c("#4d03101c") }
+                GradientStop { position: 1.0; color: Paleta.c("#6600a0c8") }
             }
             Rectangle {                 // reflejo de arriba
                 anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 1 }
                 height: 1
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#00ffffff" }
-                    GradientStop { position: 0.5; color: "#ccffffff" }
-                    GradientStop { position: 1.0; color: "#00ffffff" }
+                    GradientStop { position: 0.0; color: Paleta.c("#00ffffff") }
+                    GradientStop { position: 0.5; color: Paleta.c("#ccffffff") }
+                    GradientStop { position: 1.0; color: Paleta.c("#00ffffff") }
                 }
             }
 
@@ -1075,9 +1122,9 @@ PanelWindow {
                     radius: height / 2
                     color: "transparent"
                     border.width: 1
-                    border.color: clockMouse.containsMouse && !clockPill.pool ? "#ffffff" : "#bf00f2fe"
-                    Halo { spread: 1; border.color: "#5900f2fe" }
-                    Halo { spread: 3; border.color: "#1a00f2fe" }
+                    border.color: clockMouse.containsMouse && !clockPill.pool ? Paleta.c("#ffffff") : Paleta.c("#bf00f2fe")
+                    Halo { spread: 1; border.color: Paleta.c("#5900f2fe") }
+                    Halo { spread: 3; border.color: Paleta.c("#1a00f2fe") }
                 }
             }
 
@@ -1085,9 +1132,9 @@ PanelWindow {
                 id: clockText
                 anchors.centerIn: parent
                 text: Qt.formatDateTime(sysClock.date, "hh:mm")
-                color: "#ffffff"
+                color: Paleta.c("#ffffff")
                 style: Text.Outline
-                styleColor: clockPill.pool ? "#b3003048" : "#5900f2fe"   // con agua detrás, contorno oscuro
+                styleColor: clockPill.pool ? Paleta.c("#b3003048") : Paleta.c("#5900f2fe")   // con agua detrás, contorno oscuro
                 font.bold: true
                 font.pixelSize: 16
                 font.family: root.fontFam
@@ -1110,6 +1157,7 @@ PanelWindow {
         // DERECHA: ESTADO DEL SISTEMA
         // ========================================================
         GlassCapsule {
+            id: sysCapsule
             implicitWidth: sysRow.implicitWidth + 16
 
             Row {
@@ -1215,6 +1263,48 @@ PanelWindow {
                     }
                 }
 
+                // Modo lectura (Super+N): solo sale con el modo puesto, como la bandeja.
+                // Scroll = más o menos cálida; clic = quitarlo.
+                MouseArea {
+                    id: readMouse
+                    property real grow: Paleta.reading && root.flyBook ? 1 : 0
+                    Behavior on grow { enabled: root.ambientMotion; Gotita {} }
+                    visible: grow > 0.02 || Paleta.reading && root.flyBook
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 38 * Math.max(0, grow)
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    property real accum: 0
+                    onClicked: if (Paleta.reading) Quickshell.execDetached([Quickshell.env("HOME") + "/True-Frutiger-Glass/hypr/scripts/lectura.sh"])
+                    onExited: accum = 0
+                    onWheel: (wheel) => {
+                        if (!Paleta.reading) return;
+                        accum += wheel.angleDelta.y / 120;
+                        const step = Math.trunc(accum);
+                        if (step === 0) return;
+                        accum -= step;
+                        // hacia arriba, más cálida; los pasos seguidos se juntan en uno (warmSend)
+                        Paleta.warmth = Math.max(2500, Math.min(6000, Paleta.warmth - step * 200));
+                        warmSend.restart();
+                    }
+                    Timer {
+                        id: warmSend
+                        interval: 120
+                        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/True-Frutiger-Glass/hypr/scripts/lectura.sh", "calor", String(Paleta.warmth)])
+                    }
+                    OrbIcon {
+                        anchors.centerIn: parent
+                        scale: Math.max(0, readMouse.grow)
+                        kind: "read"
+                        hover: readMouse.containsMouse
+                        animate: root.ambientMotion
+                        level: (6000 - Paleta.warmth) / 3500
+                        ring: true
+                        tip: "Cálida " + Math.round((6000 - Paleta.warmth) / 35) + "%"
+                    }
+                }
+
                 // Red: clic = nmtui (elegir WiFi)
                 MouseArea {
                     id: netMouse
@@ -1296,9 +1386,9 @@ PanelWindow {
                         visible: notifs.unread > 0
                         x: parent.width - 9; y: 5
                         width: 6; height: 6; radius: 3
-                        color: "#ffffff"
-                        Halo { spread: 1; border.color: "#e600f2fe" }
-                        Halo { spread: 2; border.color: "#6600f2fe" }
+                        color: Paleta.c("#ffffff")
+                        Halo { spread: 1; border.color: Paleta.c("#e600f2fe") }
+                        Halo { spread: 2; border.color: Paleta.c("#6600f2fe") }
                     }
                 }
 
@@ -1348,8 +1438,8 @@ PanelWindow {
                     width: 14; height: 22 - 8 * k; radius: 7
                     x: -7; y: -46 + 40 * k * k
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#9ff7ff" }
-                        GradientStop { position: 1.0; color: "#00c8e8" }
+                        GradientStop { position: 0.0; color: Paleta.c("#9ff7ff") }
+                        GradientStop { position: 1.0; color: Paleta.c("#00c8e8") }
                     }
                 }
                 Repeater {
@@ -1368,7 +1458,7 @@ PanelWindow {
                     }
                 }
             }
-            border.color: powerMouse.containsMouse ? "#ffffff" : "#bf00f2fe"
+            border.color: powerMouse.containsMouse ? Paleta.c("#ffffff") : Paleta.c("#bf00f2fe")
 
             OrbIcon {
                 anchors.centerIn: parent
@@ -1444,7 +1534,7 @@ PanelWindow {
                 // Títulos largos: se cortan con "…" para no desbordar la cápsula
                 width: Math.min(implicitWidth, 172)   // más ancho choca con la hora si hay muchos workspaces
                 elide: Text.ElideRight
-                color: "#ffffff"
+                color: Paleta.c("#ffffff")
                 font.bold: true
                 font.pixelSize: 12
                 font.family: root.fontFam
@@ -1460,7 +1550,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 // Con la gota abierta no se aclara: marcaría el corte con el cuello
-                color: parent.containsMouse && !mediaLoader.active ? "#14ffffff" : "transparent"
+                color: parent.containsMouse && !mediaLoader.active ? Paleta.c("#14ffffff") : "transparent"
                 Behavior on color { enabled: root.ambientMotion; ColorAnimation { duration: 150 } }
                 radius: height / 2
             }

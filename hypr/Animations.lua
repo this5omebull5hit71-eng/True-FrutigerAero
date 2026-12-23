@@ -25,7 +25,10 @@ hl.animation({ leaf = "global",        enabled = true,  speed = 10,    bezier = 
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
 -- Giro del borde "luz viva" (Theme.lua). speed va en décimas de segundo: 60 = una vuelta cada 6 s.
 -- style = "loop" gira sin parar; sin él, solo gira al cambiar de ventana.
-hl.animation({ leaf = "borderangle",   enabled = true,  speed = 60,   bezier = "linear",       style = "loop" })
+-- En modo lectura (scripts/lectura.sh) se queda quieto.
+local lectura = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/hypr_lectura.state")
+if lectura then lectura:close() end
+hl.animation({ leaf = "borderangle",   enabled = not lectura,  speed = 60,   bezier = "linear",       style = "loop" })
 hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "gotaSuave" })
 -- Abrir y cerrar = FUSIÓN: la forma (windowsIn/Out: nace de un punto y rebota) y la
 -- transparencia (fadeIn/Out: se funde) van a la vez. popin 1% = desde un punto; 70% = casi su tamaño.
@@ -55,6 +58,7 @@ hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "
 -- El giro del borde se para al recargar la config (y al salir del modo gaming) y no vuelve
 -- hasta cambiar de ventana. Re-enfocar la ventana activa lo arranca otra vez.
 hl.on("config.reloaded", function()
+    if lectura then return end
     hl.timer(function()
         local w = hl.get_active_window()
         if not w then return end

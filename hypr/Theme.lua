@@ -9,6 +9,15 @@ local luzViva = {
     angle  = 45,
 }
 local bordeApagado = "rgba(1c4a5a99)"  -- ventanas sin foco: azul apagado, quieto
+local resplandor   = "rgba(00f2fe77)"
+-- MODO LECTURA (scripts/lectura.sh, Super+N): si existe su archivo de estado, borde ámbar suave
+local estado = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/hypr_lectura.state")
+if estado then
+    estado:close()
+    luzViva      = { colors = { "rgba(f0cf9add)", "rgba(b9803fdd)", "rgba(6a4520dd)" }, angle = 45 }
+    bordeApagado = "rgba(4a382899)"
+    resplandor   = "rgba(d9963a33)"
+end
 
 hl.config({
     -- Configuración general del gestor de ventanas y bordes
@@ -50,7 +59,7 @@ hl.config({
             enabled        = true,
             range          = 14,                -- Alcance en píxeles
             render_power   = 3,                 -- Caída: más alto = se apaga antes
-            color          = "rgba(00f2fe77)",
+            color          = resplandor,
             color_inactive = "rgba(00000000)",  -- Sin foco, sin resplandor
         },
 

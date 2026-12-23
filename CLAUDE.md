@@ -122,6 +122,17 @@ Responde en español.
 - `kitty.conf`: `transparent_background_colors #000000@0.55` mantiene el cristal en btop, que pinta su fondo de negro. `cursor_trail` = estela del cursor.
 - Abrir zsh: 24 ms antes, 47 ms ahora con Fede. Probar sin tocar el historial del usuario: `ZDOTDIR` con un `.zshrc` que cargue el del repo y cambie `HISTFILE`.
 
+## Modo lectura (hypr/scripts/lectura.sh, Super+N)
+- Pedido por el usuario. Pantalla cálida con `hyprsunset` (paquete; no gasta), barra y borde en ámbar suave, borde quieto y fondo en pausa (D-Bus de waywallen: `Pause`/`Resume`). Barra + Hyprland + fondo bajan de ~37 a ~9 puntos de CPU y la gráfica de 58 % a 16 %.
+- El libro de la barra (`readMouse`) solo sale con el modo puesto, como la bandeja (pedido por el usuario: no lo quiere fijo). Scroll = más o menos cálida (2500-6000 K, se recuerda en `~/.local/state/true-frutiger/lectura`); clic = quitarlo.
+- **Luciérnagas** (`Fireflies.qml`, elegidas por el usuario entre cuatro maquetas, `maquetas/lectura.html`): al encender entran por los bordes, cada una calienta su trozo y se juntan en el libro; al apagar salen de él y enfrían la pantalla.
+  - `hyprsunset` calienta toda la pantalla a la vez, así que se toma una foto (`ScreencopyView`), se pinta encima cambiada por zonas (`shaders/fireflies.frag`) y el modo cambia de verdad por debajo. La pantalla queda congelada ~1,6 s; el teclado y los clics siguen pasando.
+  - El guion pregunta a la barra (`bar fireflies`); si dice "si", ella lo vuelve a llamar con `ya` (cambiar el modo) y `luz` (calentar). El guion avisa con `lightGo` y el shader va quitando su tono mientras Hyprland funde el suyo (`ramp` = 0,5 s, `ctm_animation`).
+  - El recorrido está dos veces, en `path()` y en `shaders/flyfield.frag` (la luz, en pequeño): cambiar los dos a la vez. En modo gaming, bloqueado o sin barra, cambia sin animación. Suma ~45 puntos de CPU durante ~2,5 s; después, nada.
+- Estado en `$XDG_RUNTIME_DIR/hypr_lectura.state`: lo miran Theme.lua y Animations.lua al recargar, y la barra al arrancar. Se puede combinar con el modo gaming.
+- **Paleta central** (`quickshell/Paleta.qml`): los colores se escriben como siempre (noche) y pasan por `Paleta.c("#...")`, que los funde según el modo. Hecho en la barra (shell.qml, OrbIcon, CalendarLeaf, AppGlyph, MiniWindow, visualizador); los paneles aún no. Es la base del modo claro (2.0): todo color nuevo, con `Paleta.c`.
+- Las capturas de `grim` no muestran lo cálido de la pantalla (se aplica al final), solo los colores de la barra y el borde.
+
 ## Cursor y apps GTK (cursor/, gtk/, hypr/ENVs.lua, hypr/Startup.lua)
 - Cursor: **Gota de cristal** (`TrueFrutiger-Gota`, 32 px), dibujo propio elegido por el usuario (probó Chrome Glass Remastered, plateado, y no le gustó). Todo sale de `cursor/crear.py`: dibuja 25 formas y las instala en `~/.local/share/icons/` como hyprcursor (Hyprland) y Xcursor (apps). Tarda ~25 s; en una instalación nueva hay que ejecutarlo una vez. Ver cambios: `python3 cursor/crear.py` y `hyprctl setcursor TrueFrutiger-Gota 32`.
 - Al añadir una forma, poner en `CURSORES` la punta (cuadrícula de 32) y los otros nombres con que la piden las apps. Capturar con cursor: `grim -c`.
@@ -331,7 +342,7 @@ Responde en español.
   - Fondo: `any_window = "pause"` en `[global.auto_replay]` de waywallen lo para con una ventana delante y vuelve solo al quedar vacío (probado): ~20 puntos de CPU y ~30-50 de gráfica.
   - Sonido (**hecho** el 21/12/26): cava solo corre si alguna app tiene sonido abierto (`soundOn` en shell.qml; espera 4 s al callar) y el fondo ya no usa audio (`enable_audio` y `audio_capture_enabled` en `false`, en la config de waywallen, fuera del repo; la escena no suena). Así la tarjeta de sonido duerme.
   - `intel-media-driver` (VAAPI): instalado el 21/12/26. Sin él, el vídeo de las apps nativas va por CPU (1080p60: ~50-67 % de un núcleo; con él, ~10 %). OBS graba con x264: ~156 % contra ~32 % con VAAPI. Zen (flatpak) trae el suyo.
-  - `MAKEFLAGS` sin poner en `/etc/makepkg.conf`: yay compila con un solo hilo. GRUB espera 5 s de los ~23 del arranque.
+  - `MAKEFLAGS="-j$(nproc)"` en `/etc/makepkg.conf` y `GRUB_TIMEOUT=2` en `/etc/default/grub`: puestos el 21/12/26 (lo de GRUB, sin confirmar en un arranque).
   - No hace falta tocar: memoria (2,3 de 16 GB), servicios, zsh (46 ms).
 - Hibernar no está en el menú: solo hay swap en zram. Haría falta swap en disco y configurar el arranque (resume).
 - El historial de git pesa ~590 MB por `sddm/qylock` (vídeos). Valorar submódulo o dejar solo el tema usado.

@@ -156,6 +156,13 @@ hl.layer_rule({
     no_anim = true,   -- la animación ya la pone Quickshell
 })
 
+-- Paso al modo lectura (quickshell/Fireflies.qml): sin blur ni animación, se funde con la pantalla
+hl.layer_rule({
+    name  = "luciernagas",
+    match = { namespace = "^quickshell-luciernagas$" },
+    no_anim = true,
+})
+
 -- Volumen y brillo (quickshell/Osd.qml): sin blur, sus luces se funden con lo que haya detrás
 hl.layer_rule({
     name  = "osd",

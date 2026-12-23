@@ -25,6 +25,7 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.global("quickshell:shot"), { descripti
 hl.bind("Print", hl.dsp.global("quickshell:shotfull"), { description = "Sistema: Capturar toda la pantalla" })
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.global("quickshell:clipboard"), { description = "Sistema: Historial de lo copiado" })
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("/home/true/True-Frutiger-Glass/hypr/scripts/gamemode.sh"), { description = "Sistema: Modo gaming sí/no" })
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("/home/true/True-Frutiger-Glass/hypr/scripts/lectura.sh"), { description = "Sistema: Modo lectura sí/no" })
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("sh -c 'pkill quickshell && quickshell'"), { description = "Sistema: Reiniciar la barra" })
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), { description = "Sistema: Cerrar sesión (¡al instante!)" })
 

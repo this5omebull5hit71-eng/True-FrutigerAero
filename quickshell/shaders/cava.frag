@@ -20,6 +20,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 b1;
     vec4 b2;
     vec4 b3;
+    vec4 tone;
+    vec4 deep;
 };
 
 float level(float i) {
@@ -39,9 +41,9 @@ void main() {
     float d = length(vec2(x, max(abs(p.y) - (h - r), 0.0))) - r; // distancia al borde
 
     float t = clamp((p.y + h) / (2.0 * h), 0.0, 1.0);
-    vec3 tube = t < 0.4 ? mix(vec3(1.0), vec3(0.0, 0.95, 1.0), t / 0.4)
-                        : mix(vec3(0.0, 0.95, 1.0), vec3(0.0, 0.47, 0.66), (t - 0.4) / 0.6);
+    vec3 tube = t < 0.4 ? mix(vec3(1.0), tone.rgb, t / 0.4)
+                        : mix(tone.rgb, deep.rgb, (t - 0.4) / 0.6);
     float body = clamp(0.5 - d, 0.0, 1.0);
     float glow = 0.38 * exp(-max(d, 0.0) * 1.1) * (1.0 - body);
-    fragColor = vec4(tube * body + vec3(0.0, 0.95, 1.0) * glow, body + glow) * qt_Opacity;
+    fragColor = vec4(tube * body + tone.rgb * glow, body + glow) * qt_Opacity;
 }

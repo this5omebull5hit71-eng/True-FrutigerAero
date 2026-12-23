@@ -11,7 +11,7 @@ import Quickshell
 Item {
     id: orb
 
-    property string kind: "vol"  // vol, bri, net, wired, bt, tray, bell, power
+    property string kind: "vol"  // vol, bri, read, net, wired, bt, tray, bell, power
     property bool hover: false
     property bool animate: true  // false en modo gaming
     property real level: 1       // volumen o señal, de 0 a 1
@@ -22,7 +22,7 @@ Item {
     property string tip: ""      // texto que sale debajo al pasar el ratón
 
     implicitWidth: size + 8; implicitHeight: size + 8
-    readonly property color ink: hover ? "#ffffff" : (off ? "#806fb4c8" : "#00f2fe")
+    readonly property color ink: hover ? Paleta.c("#ffffff") : (off ? Paleta.c("#806fb4c8") : Paleta.c("#00f2fe"))
 
     // ---- Relojes: solo corren con el ratón encima ----
     property real p: 0           // gesto del dibujo, de 0 a 1, en bucle
@@ -54,9 +54,9 @@ Item {
                 startAngle: -90; sweepAngle: 360 * Math.max(0.001, Math.min(1, part))
             }
         }
-        Arc { strokeColor: "#cc0f4a60" }                                  // carril
-        Arc { strokeColor: "#4000f2fe"; strokeWidth: 5; part: orb.shown } // halo
-        Arc { strokeColor: orb.off ? "#806fb4c8" : (orb.hover ? "#bffcff" : "#00f2fe"); part: orb.shown }
+        Arc { strokeColor: Paleta.c("#cc0f4a60") }                                  // carril
+        Arc { strokeColor: Paleta.c("#4000f2fe"); strokeWidth: 5; part: orb.shown } // halo
+        Arc { strokeColor: orb.off ? Paleta.c("#806fb4c8") : (orb.hover ? Paleta.c("#bffcff") : Paleta.c("#00f2fe")); part: orb.shown }
     }
 
     // ---- La burbuja ----
@@ -66,11 +66,11 @@ Item {
         radius: width / 2
         transform: Scale { origin.x: width / 2; origin.y: height / 2; xScale: 1 + orb.wob; yScale: 1 - orb.wob }
         border.width: 1
-        border.color: orb.hover ? "#e6bffcff" : "#a65fe8f8"
+        border.color: orb.hover ? Paleta.c("#e6bffcff") : Paleta.c("#a65fe8f8")
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#cc03202e" }
-            GradientStop { position: 0.6; color: "#cc04384c" }
-            GradientStop { position: 1.0; color: orb.hover ? "#e60ab4d4" : "#cc0a90b0" }
+            GradientStop { position: 0.0; color: Paleta.c("#cc03202e") }
+            GradientStop { position: 0.6; color: Paleta.c("#cc04384c") }
+            GradientStop { position: 1.0; color: orb.hover ? Paleta.c("#e60ab4d4") : Paleta.c("#cc0a90b0") }
         }
         // Brillo: un óvalo pequeño arriba a la izquierda
         Rectangle {
@@ -78,7 +78,7 @@ Item {
             width: parent.width * 0.26; height: parent.height * 0.11
             radius: height / 2
             rotation: -18
-            color: "#99ffffff"
+            color: Paleta.c("#99ffffff")
         }
     }
 
@@ -118,6 +118,10 @@ Item {
         Line { d: orb.kind === "net" ? "M5.3 12.8a9.5 9.5 0 0 1 13.4 0" : ""; lit: art.wave(1) * (orb.off || orb.level < 0.4 ? 0.3 : 1) }
         Line { d: orb.kind === "net" ? "M2.2 9.6a14 14 0 0 1 19.6 0" : ""; lit: art.wave(2) * (orb.off || orb.level < 0.7 ? 0.3 : 1) }
         Line { d: orb.kind === "net" && orb.off ? "M4 4l16 16" : "" }
+        // Lectura: un libro abierto; con el ratón, los renglones se encienden por turnos
+        Line { d: orb.kind === "read" ? "M12 7C9.5 5 6 4.6 3 5.2v12.6c3-.6 6.500-.2 9 1.700 2.500-1.900 6-2.300 9-1.700V5.200C18 4.600 14.500 5 12 7z M12 7v12.500" : "" }
+        Line { d: orb.kind === "read" && (orb.hover || !orb.off) ? "M6 9.500h2.800M15.200 9.500h2.800" : ""; lit: art.wave(0) }
+        Line { d: orb.kind === "read" && (orb.hover || !orb.off) ? "M6 13.500h2.800M15.200 13.500h2.800" : ""; lit: art.wave(1) }
         // Cable
         Line { d: orb.kind === "wired" ? "M6 8h12v9H6z M9 17v-3M12 17v-3M15 17v-3M10 8V5.5h4V8" : "" }
         // Bluetooth: la runa; a los lados, dos puntos con algo conectado (y pulsos con el ratón)
@@ -186,22 +190,22 @@ Item {
                 scale: 0.5 + 0.5 * k
                 opacity: Math.min(1, k * 1.5)
                 border.width: 1
-                border.color: "#bf00f2fe"
+                border.color: Paleta.c("#bf00f2fe")
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#f2062a3a" }
-                    GradientStop { position: 1.0; color: "#f20a5a74" }
+                    GradientStop { position: 0.0; color: Paleta.c("#f2062a3a") }
+                    GradientStop { position: 1.0; color: Paleta.c("#f20a5a74") }
                 }
                 Rectangle {   // halo
                     anchors { fill: parent; margins: -2 }
                     radius: 13; color: "transparent"
-                    border.width: 1; border.color: "#3300f2fe"
+                    border.width: 1; border.color: Paleta.c("#3300f2fe")
                 }
                 Text {
                     id: label
                     anchors.centerIn: parent
                     text: orb.tip
                     textFormat: Text.PlainText   // el nombre del WiFi viene de fuera
-                    color: "#e6faff"
+                    color: Paleta.c("#e6faff")
                     font.bold: true
                     font.pixelSize: 12
                     font.family: "JetBrainsMono Nerd Font"
